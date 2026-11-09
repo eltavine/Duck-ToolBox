@@ -160,7 +160,22 @@
     "unknown": "Indisponible / non défini",
     "observed": "La révision et un processus actif de ce démarrage correspondent. Diagnostic local, pas un verdict Google.",
     "runtimeError": "Lecture des processus indisponible. Ouvrez ou relancez les applications cibles, puis actualisez.",
-    "hook": "Hook de rappel des propriétés installé"
+    "hook": "Hook de rappel des propriétés installé",
+    "targetState": {
+      "unknown": "État du processus inconnu",
+      "not_running": "Processus cible introuvable",
+      "running_unobserved": "Processus actif sans instantané de démarrage correspondant",
+      "stale_revision": "Processus observé avec une configuration antérieure",
+      "current": "Configuration actuelle observée au démarrage"
+    },
+    "configuredBuild": "Valeur Build configurée",
+    "configuredProperty": "Propriété configurée",
+    "buildReadback": "Lecture Java de Build",
+    "callbackReadback": "Lecture de propriété via callback",
+    "directReadback": "Lecture directe de propriété",
+    "plannedBuild": "Valeur Build demandée",
+    "plannedProperty": "Propriété demandée",
+    "sdkCeiling": "Limite de SDK demandée"
   },
   "history": {
     "title": "Historique des tests",
@@ -183,7 +198,18 @@
     "importHelp": "Collez le JSON Play Integrity décodé. Seuls les labels et les informations d’application et de licence sont conservés. Un label absent ne signifie pas un échec.",
     "report": "Rapport d’intégrité décodé JSON",
     "installationSource": "Source d’installation de l’application de test (facultatif)",
-    "unverified": "Rapport importé par l’utilisateur ; authenticité non vérifiée."
+    "unverified": "Rapport importé par l’utilisateur ; authenticité non vérifiée.",
+    "requestMode": "Type de requête",
+    "contextUnknown": "Inconnu",
+    "requestTime": "Heure de requête rapportée",
+    "providerState": "État du fournisseur Standard",
+    "apiError": "Code d’erreur API",
+    "invalidApiError": "Saisissez un code d’erreur entier de 32 bits non nul.",
+    "importContext": "La configuration et l’environnement ci-dessous ont été relevés lors de l’importation.",
+    "provider": {
+      "prepared": "Fournisseur nouvellement préparé",
+      "reused": "Réutilisation du fournisseur préparé"
+    }
   },
   "guide": {
     "title": "Règles et références",

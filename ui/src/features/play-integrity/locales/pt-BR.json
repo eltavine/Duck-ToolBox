@@ -160,7 +160,22 @@
     "unknown": "Indisponível / não definido",
     "observed": "A revisão e um processo ativo desta inicialização correspondem. Diagnóstico local, não um veredito Google.",
     "runtimeError": "Não foi possível ler os processos. Abra ou reinicie os apps de destino e atualize.",
-    "hook": "Hook de retorno das propriedades instalado"
+    "hook": "Hook de retorno das propriedades instalado",
+    "targetState": {
+      "unknown": "Estado do processo desconhecido",
+      "not_running": "Processo alvo não encontrado",
+      "running_unobserved": "Processo em execução sem captura de inicialização correspondente",
+      "stale_revision": "Processo observado com uma configuração anterior",
+      "current": "Configuração atual observada na inicialização"
+    },
+    "configuredBuild": "Valor Build configurado",
+    "configuredProperty": "Propriedade configurada",
+    "buildReadback": "Leitura Java de Build",
+    "callbackReadback": "Leitura da propriedade por callback",
+    "directReadback": "Leitura direta da propriedade",
+    "plannedBuild": "Valor Build solicitado",
+    "plannedProperty": "Propriedade solicitada",
+    "sdkCeiling": "Limite de SDK solicitado"
   },
   "history": {
     "title": "Histórico de testes",
@@ -183,7 +198,18 @@
     "importHelp": "Cole o JSON Play Integrity decodificado. Só são mantidos rótulos e dados do app e da licença. Rótulos ausentes não são tratados como falhas.",
     "report": "Relatório de integridade decodificado JSON",
     "installationSource": "Origem de instalação do app de teste (opcional)",
-    "unverified": "Relatório importado pelo usuário; autenticidade não verificada."
+    "unverified": "Relatório importado pelo usuário; autenticidade não verificada.",
+    "requestMode": "Tipo de solicitação",
+    "contextUnknown": "Desconhecido",
+    "requestTime": "Horário informado da solicitação",
+    "providerState": "Estado do provedor Standard",
+    "apiError": "Código de erro da API",
+    "invalidApiError": "Insira um código de erro inteiro de 32 bits diferente de zero.",
+    "importContext": "A configuração e o ambiente abaixo foram capturados durante a importação do relatório.",
+    "provider": {
+      "prepared": "Provedor recém-preparado",
+      "reused": "Reuso de provedor preparado"
+    }
   },
   "guide": {
     "title": "Regras e referências",

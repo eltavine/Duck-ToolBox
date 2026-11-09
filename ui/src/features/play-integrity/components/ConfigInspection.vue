@@ -35,9 +35,23 @@ async function refresh() {
       <p v-if="data.data.value?.runtime_error" role="status" class="mt-2 text-sm">
         {{ t("inspection.runtimeError") }}
       </p>
+      <ul v-if="data.data.value?.targets.length" class="mt-3 space-y-2 text-sm">
+        <li v-for="target in data.data.value.targets" :key="`${target.process}:${target.pid}`">
+          <span dir="ltr" class="font-mono text-xs break-all">
+            {{ target.process }}<template v-if="target.pid"> · PID {{ target.pid }}</template>
+          </span>
+          <p>{{ t(`inspection.targetState.${target.state}`) }}</p>
+          <p
+            v-if="target.state === 'stale_revision'"
+            class="text-muted-foreground font-mono text-xs break-all"
+          >
+            {{ target.revision }}
+          </p>
+        </li>
+      </ul>
       <div
         v-for="process in data.data.value?.processes"
-        :key="process.process"
+        :key="process.pid"
         class="mt-3 rounded-xl border p-3 text-sm"
       >
         <p class="break-all font-mono text-xs">{{ process.process }} · PID {{ process.pid }}</p>
@@ -72,8 +86,8 @@ async function refresh() {
               <div
                 v-for="[label, value] in [
                   [t('inspection.system'), row.system],
-                  ['Build', row.saved_build],
-                  [t('editing.property'), row.saved_property],
+                  [t('inspection.configuredBuild'), row.saved_build],
+                  [t('inspection.configuredProperty'), row.saved_property],
                 ]"
                 :key="label ?? ''"
               >
@@ -83,15 +97,38 @@ async function refresh() {
             </dd>
             <dd
               v-for="process in data.data.value?.processes"
-              :key="process.process"
+              :key="process.pid"
               class="mt-3 border-t pt-2"
             >
-              <p class="text-muted-foreground break-all font-mono text-xs">{{ process.process }}</p>
-              <p class="mt-1 break-all font-mono text-xs">
-                Build: {{ process.build[row.field] || t("inspection.unknown") }}
+              <p class="text-muted-foreground break-all font-mono text-xs">
+                {{ process.process }} · PID {{ process.pid }}
+              </p>
+              <p v-if="process.planned?.[row.field]" class="mt-1 break-all font-mono text-xs">
+                {{ t("inspection.plannedBuild") }} · {{ process.planned[row.field] }}
+              </p>
+              <p
+                v-if="row.field === 'SDK_INT' && process.planned?.sdk_ceiling"
+                class="mt-1 break-all font-mono text-xs"
+              >
+                {{ t("inspection.sdkCeiling") }} · {{ process.planned.sdk_ceiling }}
+              </p>
+              <p v-if="process.planned?.[row.property]" class="mt-1 break-all font-mono text-xs">
+                {{ t("inspection.plannedProperty") }} · {{ process.planned[row.property] }}
               </p>
               <p class="mt-1 break-all font-mono text-xs">
-                Props: {{ process.properties[row.property] || t("inspection.unknown") }}
+                {{ t("inspection.buildReadback") }} ·
+                {{ process.build[row.field] || t("inspection.unknown") }}
+              </p>
+              <p class="mt-1 break-all font-mono text-xs">
+                {{ t("inspection.callbackReadback") }} ·
+                {{ process.properties[row.property] || t("inspection.unknown") }}
+              </p>
+              <p
+                v-if="row.property === 'ro.product.first_api_level'"
+                class="mt-1 break-all font-mono text-xs"
+              >
+                {{ t("inspection.directReadback") }} ·
+                {{ process.first_api_direct || t("inspection.unknown") }}
               </p>
             </dd>
           </div>

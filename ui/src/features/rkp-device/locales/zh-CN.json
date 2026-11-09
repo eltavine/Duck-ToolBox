@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "前置条件",
-    "description": "全部在本地检查，不会向 KeyMint 或服务器发送任何内容。",
+    "description": "在本地检查前置条件和 HAL 元数据。证书签发单独执行。",
     "reload": "重新检查",
     "platform": "平台",
     "root": "Root 权限",
@@ -34,7 +34,10 @@
     "otherVendor": "其他厂商",
     "conflicting": "信息冲突",
     "compatibility": "固件／服务兼容性",
-    "unverified": "尚未验证"
+    "unverified": "尚未验证",
+    "bridgeFiles": "V1 AIDL 桥接文件",
+    "halVersion": "报告的 HAL 版本",
+    "removed": "HAL 已移除"
   },
   "blockers": {
     "android_arm64_required": "必须在 Android arm64 上运行。",

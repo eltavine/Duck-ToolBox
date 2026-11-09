@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Wymagania wstępne",
-    "description": "Sprawdzono lokalnie bez wysyłania jakichkolwiek danych do KeyMint ani do serwera.",
+    "description": "Lokalne sprawdzenie wymagań i metadanych HAL. Wydawanie certyfikatów odbywa się osobno.",
     "reload": "Sprawdź ponownie",
     "platform": "Platforma",
     "root": "Dostęp root",
@@ -34,7 +34,10 @@
     "otherVendor": "Inny producent",
     "conflicting": "Sprzeczne informacje",
     "compatibility": "Zgodność firmware'u / serwera",
-    "unverified": "Niezweryfikowano"
+    "unverified": "Niezweryfikowano",
+    "bridgeFiles": "Pliki mostu AIDL V1",
+    "halVersion": "Zgłoszona wersja HAL",
+    "removed": "Usunięto z HAL"
   },
   "blockers": {
     "android_arm64_required": "Ta kompilacja musi być uruchomiona na Androidzie arm64.",

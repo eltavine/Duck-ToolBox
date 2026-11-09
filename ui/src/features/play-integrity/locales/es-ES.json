@@ -160,7 +160,22 @@
     "unknown": "No disponible / sin definir",
     "observed": "Coinciden la revisión y un proceso activo de este arranque. Diagnóstico local, no veredicto de Google.",
     "runtimeError": "No se pudieron leer los procesos. Abre o reinicia las aplicaciones de destino y actualiza.",
-    "hook": "Hook de lectura de propiedades instalado"
+    "hook": "Hook de lectura de propiedades instalado",
+    "targetState": {
+      "unknown": "Estado del proceso desconocido",
+      "not_running": "No se encontró el proceso objetivo",
+      "running_unobserved": "Proceso en ejecución sin captura de inicio coincidente",
+      "stale_revision": "Proceso observado con una configuración anterior",
+      "current": "Configuración actual observada al iniciar el proceso"
+    },
+    "configuredBuild": "Valor Build configurado",
+    "configuredProperty": "Propiedad configurada",
+    "buildReadback": "Lectura Java de Build",
+    "callbackReadback": "Lectura de propiedad mediante callback",
+    "directReadback": "Lectura directa de propiedad",
+    "plannedBuild": "Valor Build solicitado",
+    "plannedProperty": "Propiedad solicitada",
+    "sdkCeiling": "Límite de SDK solicitado"
   },
   "history": {
     "title": "Historial de pruebas",
@@ -183,7 +198,18 @@
     "importHelp": "Pega el JSON de Play Integrity decodificado. Solo se guardan etiquetas y datos de aplicación y licencia. La ausencia de etiquetas no se trata como fallo.",
     "report": "Informe de integridad decodificado JSON",
     "installationSource": "Origen de instalación de la aplicación de prueba (opcional)",
-    "unverified": "Informe importado por el usuario; autenticidad no verificada."
+    "unverified": "Informe importado por el usuario; autenticidad no verificada.",
+    "requestMode": "Tipo de solicitud",
+    "contextUnknown": "Desconocido",
+    "requestTime": "Hora de solicitud informada",
+    "providerState": "Estado del proveedor Standard",
+    "apiError": "Código de error de la API",
+    "invalidApiError": "Introduce un código de error entero de 32 bits distinto de cero.",
+    "importContext": "La configuración y el entorno indicados se capturaron al importar el informe.",
+    "provider": {
+      "prepared": "Proveedor recién preparado",
+      "reused": "Proveedor preparado reutilizado"
+    }
   },
   "guide": {
     "title": "Reglas y referencias",

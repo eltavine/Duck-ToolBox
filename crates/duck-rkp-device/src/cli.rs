@@ -16,7 +16,7 @@ pub static FEATURE: ClapFeature<Command> = ClapFeature::new(
 
 #[derive(Debug, Subcommand)]
 pub enum Command {
-    /// Check prerequisites without sending commands to KeyMint or contacting a server.
+    /// Check prerequisites and read registered AIDL HAL metadata without generating a CSR.
     Status,
     /// Issue one RKP ECDSA keybox using this device's KeyMint TA (compatible firmware only).
     Provision {
@@ -51,8 +51,16 @@ fn dispatch<'a>(command: Command, ctx: &'a Context) -> BoxFuture<'a, CommandResu
     Box::pin(async move {
         match command {
             Command::Status => {
-                let status: anyhow::Result<status::DeviceStatus> = Ok(status::detect(ctx));
-                status.into_command("rkp-device.status", code_of)
+                let mut status = status::detect(ctx);
+                if status.android_arm64 && ctx.sysroot.root() == std::path::Path::new("/") {
+                    let apk = status
+                        .aidl_apk
+                        .as_deref()
+                        .filter(|_| status.root && status.v1_available)
+                        .map(std::path::Path::new);
+                    status.aidl_capabilities = Some(crate::v1::probe(&ctx.paths, apk));
+                }
+                Ok::<_, anyhow::Error>(status).into_command("rkp-device.status", code_of)
             }
             Command::Provision {
                 protocol,

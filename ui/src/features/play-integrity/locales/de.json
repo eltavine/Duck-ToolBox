@@ -160,7 +160,22 @@
     "unknown": "Nicht verfügbar / nicht gesetzt",
     "observed": "Revision und laufender Prozess dieses Starts stimmen überein. Lokale Diagnose, kein Google-Ergebnis.",
     "runtimeError": "Prozesswerte nicht verfügbar. Ziel-Apps öffnen oder neu starten und aktualisieren.",
-    "hook": "Property-Callback-Hook installiert"
+    "hook": "Property-Callback-Hook installiert",
+    "targetState": {
+      "unknown": "Prozessstatus unbekannt",
+      "not_running": "Zielprozess nicht gefunden",
+      "running_unobserved": "Prozess läuft ohne passenden Start-Schnappschuss",
+      "stale_revision": "Prozess mit älterer Konfiguration beobachtet",
+      "current": "Aktuelle Konfiguration beim Prozessstart beobachtet"
+    },
+    "configuredBuild": "Konfigurierter Build-Wert",
+    "configuredProperty": "Konfigurierte Eigenschaft",
+    "buildReadback": "Java-Build ausgelesen",
+    "callbackReadback": "Eigenschaft per Callback ausgelesen",
+    "directReadback": "Eigenschaft direkt ausgelesen",
+    "plannedBuild": "Angeforderter Build-Wert",
+    "plannedProperty": "Angeforderte Eigenschaft",
+    "sdkCeiling": "Angeforderte SDK-Obergrenze"
   },
   "history": {
     "title": "Testverlauf",
@@ -183,7 +198,18 @@
     "importHelp": "Entschlüsseltes Play-Integrity-JSON einfügen. Nur Labels sowie App- und Lizenzdaten werden gespeichert. Fehlende Labels gelten nicht als Fehlschlag.",
     "report": "Entschlüsselter Integritätsbericht als JSON",
     "installationSource": "Installationsquelle der Test-App (optional)",
-    "unverified": "Vom Benutzer importiert; Echtheit nicht geprüft."
+    "unverified": "Vom Benutzer importiert; Echtheit nicht geprüft.",
+    "requestMode": "Anfragetyp",
+    "contextUnknown": "Unbekannt",
+    "requestTime": "Gemeldeter Anfragezeitpunkt",
+    "providerState": "Status des Standard-Providers",
+    "apiError": "API-Fehlercode",
+    "invalidApiError": "Gib einen 32-Bit-Ganzzahl-Fehlercode ungleich null ein.",
+    "importContext": "Konfiguration und Geräteumgebung wurden beim Import des Berichts erfasst.",
+    "provider": {
+      "prepared": "Neu vorbereiteter Provider",
+      "reused": "Vorbereiteter Provider wiederverwendet"
+    }
   },
   "guide": {
     "title": "Regeln und Quellen",

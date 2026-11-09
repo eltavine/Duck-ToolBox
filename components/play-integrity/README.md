@@ -213,16 +213,25 @@ known boot identity clears requirements from the previous boot. Missing boot
 identity does not prove a reboot. Status includes `process_restart_required`.
 
 `inspect` additionally reads bounded `PIF/Observation` log records. Native injection
-emits a single snapshot after specialization: actual Build values, existing property
-callback readings, hook installation result, configuration SHA-256, PID/start time,
-boot identity and observation time. Only observations matching the saved revision,
-current boot and a currently live target process are returned. A snapshot can be
-unavailable because of log rotation, permissions or a process that has not restarted.
-It does not cover subsequent mutations, every property API or server acceptance.
+emits one snapshot after specialization with Build values, property callback
+readings, a direct read of the launch API property, and requested values for the
+relevant process. The reader matches the logging PID, process name, start time and
+boot identity. It reads logs for live target PIDs under a shared deadline and
+rechecks their identities after the read. Values from the current configuration
+appear in `processes`.
+The `targets` list also distinguishes an observed older revision, a running process
+without a matching snapshot, and a target absent from a complete process scan.
+An incomplete scan leaves absent targets unknown. Readbacks describe startup.
+[Android property JNI](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/jni/android_os_SystemProperties.cpp)
 
 `record-import` accepts a decoded Play Integrity report and the current configuration
 `revision`. It stores only an allowlisted summary, never the token, nonce or account
 identifiers. Present labels are reported as passes; missing labels are `omitted`
 with an unknown cause, not failures. Imported reports remain user-supplied and
-unverified. Test context includes available system SDK, GMS/Play Store version codes,
-boot identity, activation requirements and optional `installation_source`.
+unverified. The importer records the reported request timestamp and infers the
+request type from the presence of either request binding field. Ambiguous reports
+keep an unknown type. Saved configuration and device context describe the import
+time. Manual records can include a reported Standard provider state or an API
+error with no verdict labels. A prepared or reused provider does not prove which
+signals were cached.
+[Play Integrity request details](https://developer.android.com/google/play/integrity/verdicts#request-details-field)

@@ -20,7 +20,7 @@ mod bridge;
 mod discovery;
 pub(crate) mod native;
 mod wire;
-pub(crate) use bridge::sign;
+pub(crate) use bridge::{AidlCapabilities, probe, sign};
 pub(crate) use discovery::{APP_PROCESS, find_aidl_apk};
 
 pub(crate) struct Request {

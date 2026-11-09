@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Requisitos",
-    "description": "Se comprueban en local sin enviar nada a KeyMint ni a un servidor.",
+    "description": "Comprobación local de requisitos y metadatos de HAL. La emisión de certificados se realiza por separado.",
     "reload": "Comprobar de nuevo",
     "platform": "Plataforma",
     "root": "Acceso root",
@@ -34,7 +34,10 @@
     "otherVendor": "Otro fabricante",
     "conflicting": "Información contradictoria",
     "compatibility": "Compatibilidad del firmware / servidor",
-    "unverified": "Sin verificar"
+    "unverified": "Sin verificar",
+    "bridgeFiles": "Archivos del puente AIDL V1",
+    "halVersion": "Versión de HAL informada",
+    "removed": "Eliminado por HAL"
   },
   "blockers": {
     "android_arm64_required": "Esta compilación debe ejecutarse en Android arm64.",

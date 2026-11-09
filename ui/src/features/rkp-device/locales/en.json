@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Prerequisites",
-    "description": "Checked locally without sending anything to KeyMint or to a server.",
+    "description": "Local prerequisite and HAL metadata checks. Certificate issuance is separate.",
     "reload": "Check again",
     "platform": "Platform",
     "root": "Root access",
@@ -34,7 +34,10 @@
     "otherVendor": "Other vendor",
     "conflicting": "Conflicting information",
     "compatibility": "Firmware / server compatibility",
-    "unverified": "Unverified"
+    "unverified": "Unverified",
+    "bridgeFiles": "V1 AIDL bridge files",
+    "halVersion": "Reported HAL version",
+    "removed": "Removed by HAL"
   },
   "blockers": {
     "android_arm64_required": "This build must run on Android arm64.",

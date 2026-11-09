@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "前提条件",
-    "description": "すべてローカルで確認します。KeyMint やサーバーには何も送信しません。",
+    "description": "前提条件と HAL メタデータをローカルで確認します。証明書の発行は別に行います。",
     "reload": "再確認",
     "platform": "プラットフォーム",
     "root": "root 権限",
@@ -34,7 +34,10 @@
     "otherVendor": "他のベンダー",
     "conflicting": "情報の矛盾",
     "compatibility": "ファームウェア／サーバー互換性",
-    "unverified": "未検証"
+    "unverified": "未検証",
+    "bridgeFiles": "V1 AIDL ブリッジファイル",
+    "halVersion": "報告された HAL バージョン",
+    "removed": "HAL で削除済み"
   },
   "blockers": {
     "android_arm64_required": "Android arm64 上で実行する必要があります。",

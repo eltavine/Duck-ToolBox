@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "前置條件",
-    "description": "全部在本機檢查，不會向 KeyMint 或伺服器傳送任何內容。",
+    "description": "在本機檢查前置條件和 HAL 中繼資料。憑證簽發另行執行。",
     "reload": "重新檢查",
     "platform": "平台",
     "root": "Root 權限",
@@ -34,7 +34,10 @@
     "otherVendor": "其他廠商",
     "conflicting": "資訊衝突",
     "compatibility": "韌體／服務相容性",
-    "unverified": "尚未驗證"
+    "unverified": "尚未驗證",
+    "bridgeFiles": "V1 AIDL 橋接檔案",
+    "halVersion": "回報的 HAL 版本",
+    "removed": "HAL 已移除"
   },
   "blockers": {
     "android_arm64_required": "必須在 Android arm64 上執行。",

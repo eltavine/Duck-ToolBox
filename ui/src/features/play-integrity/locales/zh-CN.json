@@ -160,7 +160,22 @@
     "unknown": "未读取／未设置",
     "observed": "读回数据已匹配保存的配置版本及本次启动中的存活进程；属于本地诊断，不代表 Google 判定。",
     "runtimeError": "无法读取进程观测数据，请重启或打开目标应用后刷新。",
-    "hook": "属性回调 hook 已安装"
+    "hook": "属性回调 hook 已安装",
+    "targetState": {
+      "unknown": "进程状态未知",
+      "not_running": "目标进程未启动",
+      "running_unobserved": "进程运行中，暂无可匹配的启动快照",
+      "stale_revision": "观测到进程加载了旧配置",
+      "current": "启动快照已观测到当前配置"
+    },
+    "configuredBuild": "配置中的 Build 值",
+    "configuredProperty": "配置中的属性值",
+    "buildReadback": "Java Build 回读",
+    "callbackReadback": "属性 callback 回读",
+    "directReadback": "直接属性回读",
+    "plannedBuild": "该进程请求的 Build 值",
+    "plannedProperty": "该进程请求的属性值",
+    "sdkCeiling": "该进程请求的 SDK 上限"
   },
   "history": {
     "title": "测试记录",
@@ -183,7 +198,18 @@
     "importHelp": "粘贴已解码的 Play Integrity JSON，仅保留判定标签及应用、许可信息。缺失标签不会自动记为失败。",
     "report": "已解码的完整性报告 JSON",
     "installationSource": "检测应用安装来源（可选）",
-    "unverified": "报告由用户导入，尚未验证真实性。"
+    "unverified": "报告由用户导入，尚未验证真实性。",
+    "requestMode": "请求类型",
+    "contextUnknown": "未知",
+    "requestTime": "报告中的请求时间",
+    "providerState": "Standard provider 状态",
+    "provider": {
+      "prepared": "新预热的 provider",
+      "reused": "复用已预热的 provider"
+    },
+    "apiError": "API 错误码",
+    "invalidApiError": "请输入非零的 32 位整数错误码。",
+    "importContext": "下方配置和设备环境取自导入时。"
   },
   "guide": {
     "title": "规则与依据",

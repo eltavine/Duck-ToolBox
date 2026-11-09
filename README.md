@@ -346,9 +346,14 @@ WebUI asks for confirmation before submitting either operation.
 `rkp-device status` identifies the SoC from manufacturer aliases, SoC part numbers,
 hardware properties and the kernel's [SoC family/machine attributes](https://www.kernel.org/doc/rustdoc/latest/kernel/soc/struct.Attributes.html). It reports the raw
 evidence and distinguishes Qualcomm, MediaTek, another vendor, unknown and conflicting information.
-Unknown or conflicting information blocks issuance rather than guessing. These local
-checks do not establish firmware ABI compatibility or server acceptance. The status format
-uses feature contract 6; update the backend and WebUI together.
+Unknown or conflicting information blocks issuance. On supported Android hosts the status
+also reads AIDL `getHardwareInfo` from the default and StrongBox services when accessible.
+HAL versions 3 and newer report the legacy CSR entry as removed and the V2 entry as
+supported. Older versions leave V2 support unknown. The native issuer prerequisites
+are reported separately from AIDL capabilities. The probe reads metadata without
+generating a CSR or contacting the provisioning server. The status uses feature
+contract 7 with optional AIDL capability fields.
+[AOSP RKP AIDL](https://android.googlesource.com/platform/hardware/interfaces/+/1a56e38edc2f2f6189ef405ee1edce554e15cbc0/security/rkp/aidl/android/hardware/security/keymint/IRemotelyProvisionedComponent.aidl)
 
 For offline identity checks, raw input must contain exactly 32 bytes unless `--offset`
 selects a 32-byte slice of a larger capture. Hex input must contain exactly 64 hexadecimal

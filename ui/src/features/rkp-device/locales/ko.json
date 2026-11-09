@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "사전 조건",
-    "description": "모두 로컬에서 확인하며 KeyMint나 서버로 아무것도 보내지 않습니다.",
+    "description": "필수 조건과 HAL 메타데이터를 로컬에서 확인합니다. 인증서 발급은 별도로 진행됩니다.",
     "reload": "다시 확인",
     "platform": "플랫폼",
     "root": "Root 권한",
@@ -34,7 +34,10 @@
     "otherVendor": "다른 제조사",
     "conflicting": "정보 충돌",
     "compatibility": "펌웨어 / 서버 호환성",
-    "unverified": "미검증"
+    "unverified": "미검증",
+    "bridgeFiles": "V1 AIDL 브리지 파일",
+    "halVersion": "보고된 HAL 버전",
+    "removed": "HAL에서 제거됨"
   },
   "blockers": {
     "android_arm64_required": "Android arm64에서 실행해야 합니다.",

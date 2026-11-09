@@ -19,6 +19,8 @@ public class ServiceSpecificException extends RuntimeException {
 package android.os;
 public class ServiceManager {
     public static IBinder checkService(String name) {
+        if (name.equals("android.hardware.security.keymint.IRemotelyProvisionedComponent/strongbox"))
+            return null;
         if (!name.equals("android.hardware.security.keymint.IRemotelyProvisionedComponent/default"))
             throw new AssertionError("wrong service");
         return Boolean.getBoolean("test.missing") ? null : new IBinder() {};
@@ -26,7 +28,10 @@ public class ServiceManager {
 } """,
     "android/hardware/security/keymint/RpcHardwareInfo.java": """
 package android.hardware.security.keymint;
-public class RpcHardwareInfo { public int supportedEekCurve = Integer.getInteger("test.curve", 2); }
+public class RpcHardwareInfo {
+    public int versionNumber = Integer.getInteger("test.version", 2);
+    public int supportedEekCurve = Integer.getInteger("test.curve", 2);
+}
 """,
     "android/hardware/security/keymint/MacedPublicKey.java": """
 package android.hardware.security.keymint;
@@ -115,6 +120,18 @@ class BridgeContract(unittest.TestCase):
                 response = self.run_bridge([f"-Dtest.curve={curve}"])
                 self.assertEqual(response, struct.pack(">i", 0) + frame(bytes(32))
                                  + frame(bytes([11, 12])) + frame(bytes([21, 22, 23])))
+
+    def test_probe_does_not_read_a_csr_request_or_call_csr(self):
+        with tempfile.TemporaryDirectory(dir=self.root) as directory:
+            subprocess.run(["java", "-Dtest.version=3", "-Dtest.error=99", "-cp",
+                            str(self.classes), "duck.rkp.RkpV1Bridge", directory, "probe"],
+                           check=True, timeout=10)
+            reply = (pathlib.Path(directory) / "reply.bin").read_bytes()
+            self.assertEqual(struct.unpack(">ii", reply), (3, 0))
+
+    def test_modern_hardware_rejects_legacy_csr_before_request(self):
+        response = self.run_bridge(["-Dtest.version=3", "-Dtest.curve=0", "-Dtest.error=99"])
+        self.assertEqual(struct.unpack(">ii", response[:8]), (1, 6))
 
     def test_aidl_exception_preserves_service_error_code(self):
         for error in [2, 6, -40]:

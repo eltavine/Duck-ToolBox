@@ -160,7 +160,22 @@
     "unknown": "Tidak tersedia / tidak diatur",
     "observed": "Revisi dan proses aktif pada boot ini cocok. Ini diagnostik lokal, bukan putusan Google.",
     "runtimeError": "Pembacaan proses tidak tersedia. Buka atau mulai ulang aplikasi tujuan lalu segarkan.",
-    "hook": "Hook callback properti terpasang"
+    "hook": "Hook callback properti terpasang",
+    "targetState": {
+      "unknown": "Status proses tidak diketahui",
+      "not_running": "Proses sasaran tidak ditemukan",
+      "running_unobserved": "Proses berjalan tanpa snapshot awal yang cocok",
+      "stale_revision": "Proses teramati dengan konfigurasi lama",
+      "current": "Konfigurasi saat ini teramati saat proses dimulai"
+    },
+    "configuredBuild": "Nilai Build yang dikonfigurasi",
+    "configuredProperty": "Properti yang dikonfigurasi",
+    "buildReadback": "Pembacaan Build melalui Java",
+    "callbackReadback": "Pembacaan properti melalui callback",
+    "directReadback": "Pembacaan properti langsung",
+    "plannedBuild": "Nilai Build yang diminta",
+    "plannedProperty": "Properti yang diminta",
+    "sdkCeiling": "Batas SDK yang diminta"
   },
   "history": {
     "title": "Riwayat pengujian",
@@ -183,7 +198,18 @@
     "importHelp": "Tempel JSON Play Integrity terdekode. Hanya label serta informasi aplikasi dan lisensi yang disimpan. Label yang hilang tidak dianggap gagal.",
     "report": "Laporan integritas terdekode JSON",
     "installationSource": "Sumber pemasangan aplikasi uji (opsional)",
-    "unverified": "Laporan diimpor pengguna; keaslian belum diverifikasi."
+    "unverified": "Laporan diimpor pengguna; keaslian belum diverifikasi.",
+    "requestMode": "Jenis permintaan",
+    "contextUnknown": "Tidak diketahui",
+    "requestTime": "Waktu permintaan yang dilaporkan",
+    "providerState": "Status penyedia Standard",
+    "apiError": "Kode galat API",
+    "invalidApiError": "Masukkan kode galat bilangan bulat 32-bit selain nol.",
+    "importContext": "Konfigurasi dan lingkungan perangkat di bawah dicatat saat laporan diimpor.",
+    "provider": {
+      "prepared": "Penyedia baru disiapkan",
+      "reused": "Menggunakan kembali penyedia yang telah disiapkan"
+    }
   },
   "guide": {
     "title": "Aturan dan referensi",

@@ -75,15 +75,36 @@ static void includeField(nlohmann::json &fields, size_t &remaining, const char *
     fields[key] = std::move(value);
 }
 
+nlohmann::json observationPlan(const Settings &settings, const std::string *firstApi) {
+    auto plan = nlohmann::json::object();
+    size_t budget = 480;
+    if (settings.nativeBuild || settings.spoofBuild) {
+        includeField(plan, budget, "FINGERPRINT", settings.build.value("FINGERPRINT", std::string()));
+        if (!settings.vending) {
+            for (const auto *field : {"SDK_INT", "DEVICE_INITIAL_SDK_INT"}) {
+                includeField(plan, budget, field, settings.build.value(field, std::string()));
+            }
+        }
+    } else if (settings.vending && settings.spoofVendingSdk > 0) {
+        // The legacy Java path clamps the current SDK to this ceiling.
+        const int sdk = settings.spoofVendingSdk == 1 ? 32 : settings.spoofVendingSdk;
+        includeField(plan, budget, "sdk_ceiling", std::to_string(sdk));
+    } else if (settings.vending && settings.spoofVendingFinger > 0) {
+        includeField(plan, budget, "FINGERPRINT", settings.vendingFingerprint);
+    }
+    if (firstApi) includeField(plan, budget, "ro.product.first_api_level", *firstApi);
+    return plan;
+}
+
 void observe(JNIEnv *env,const std::string &raw,const std::string &process,
              const std::string &boot,const std::string &start,bool propertyHook,
-             size_t privateRequested,size_t privateMatching) {
+             size_t privateRequested,size_t privateMatching,const nlohmann::json &planned) {
     if(raw.size()>max_config||env->PushLocalFrame(128)<0) {env->ExceptionClear();return;}
     const auto revision=digest(env,raw);
     nlohmann::json build=nlohmann::json::object(),props=nlohmann::json::object();
     // Give each readback group its own budget so long fields cannot hide the
     // process identity or private-property result from the diagnostics.
-    size_t buildBudget=1400, propertyBudget=1400;
+    size_t buildBudget=1180, propertyBudget=1180;
     for(const auto *key:{"SDK_INT","DEVICE_INITIAL_SDK_INT"}) {
         auto type=env->FindClass("android/os/Build$VERSION");
         if(error(env)||!type) continue;
@@ -93,7 +114,7 @@ void observe(JNIEnv *env,const std::string &raw,const std::string &process,
         if(!error(env)) includeField(build,buildBudget,key,std::to_string(value));
         env->DeleteLocalRef(type);
     }
-    for(const auto *key:{"MODEL","FINGERPRINT","SECURITY_PATCH","BRAND","MANUFACTURER","PRODUCT","DEVICE","ID","RELEASE","INCREMENTAL","TYPE","TAGS"}) {
+    for(const auto *key:{"FINGERPRINT","SECURITY_PATCH","MODEL","BRAND","MANUFACTURER","PRODUCT","DEVICE","ID","RELEASE","INCREMENTAL","TYPE","TAGS"}) {
         const bool version=std::string_view(key)=="RELEASE"||std::string_view(key)=="SECURITY_PATCH";
         auto type=env->FindClass(version?"android/os/Build$VERSION":"android/os/Build");
         if(error(env)||!type) continue;
@@ -104,7 +125,7 @@ void observe(JNIEnv *env,const std::string &raw,const std::string &process,
         includeField(build,buildBudget,key,utf8(env,value));
         env->DeleteLocalRef(type); if(value) env->DeleteLocalRef(value);
     }
-    for(const auto *key:{"ro.product.model","ro.build.fingerprint","ro.product.first_api_level","ro.build.version.security_patch","ro.product.brand","ro.product.manufacturer","ro.product.name","ro.product.device","ro.build.id","ro.build.version.release","ro.build.version.incremental","ro.build.type","ro.build.tags"}) {
+    for(const auto *key:{"ro.product.first_api_level","ro.build.version.sdk","ro.build.fingerprint","ro.build.version.security_patch","ro.product.model","ro.product.brand","ro.product.manufacturer","ro.product.name","ro.product.device","ro.build.id","ro.build.version.release","ro.build.version.incremental","ro.build.type","ro.build.tags"}) {
         if(const auto *info=__system_property_find(key)) {
             std::string value;
             __system_property_read_callback(info,[](void *cookie,const char *,const char *text,uint32_t) {
@@ -113,10 +134,19 @@ void observe(JNIEnv *env,const std::string &raw,const std::string &process,
             includeField(props,propertyBudget,key,std::move(value));
         }
     }
-    auto record=nlohmann::json({{"revision",revision},{"boot_id",boot},{"start",start},{"pid",getpid()},
+    auto observation=nlohmann::json({{"revision",revision},{"boot_id",boot},{"start",start},{"pid",getpid()},
         {"process",process},{"build",build},{"properties",props},{"property_hook",propertyHook},
         {"private_requested",privateRequested},{"private_matching",privateMatching},
-        {"observed_at",std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count()}}).dump();
+        {"observed_at",std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count()}});
+    char firstApi[PROP_VALUE_MAX]{};
+    const auto length = __system_property_get("ro.product.first_api_level", firstApi);
+    size_t directBudget = 128;
+    if (length > 0 && length < static_cast<int>(sizeof(firstApi))) {
+        includeField(observation, directBudget, "first_api_direct",
+                     std::string(firstApi, static_cast<size_t>(length)));
+    }
+    if (!planned.empty()) observation["planned"] = planned;
+    const auto record=observation.dump();
     if(revision.size()==64 && !boot.empty() && !start.empty() && record.size()<3500)
         __android_log_write(ANDROID_LOG_INFO,"PIF/Observation",record.c_str());
     env->PopLocalFrame(nullptr);

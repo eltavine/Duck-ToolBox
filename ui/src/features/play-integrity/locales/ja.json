@@ -160,7 +160,22 @@
     "unknown": "未取得／未設定",
     "observed": "設定リビジョンと今回の起動の生存プロセスを照合済みです。ローカル診断であり、Google の判定ではありません。",
     "runtimeError": "プロセスの読取結果を取得できません。対象アプリを起動または再起動して更新してください。",
-    "hook": "プロパティコールバック hook の導入"
+    "hook": "プロパティコールバック hook の導入",
+    "targetState": {
+      "unknown": "プロセスの状態は不明",
+      "not_running": "対象プロセスは見つかりません",
+      "running_unobserved": "実行中ですが対応する起動スナップショットがありません",
+      "stale_revision": "以前の設定で起動したプロセスを確認",
+      "current": "現在の設定を起動時に確認"
+    },
+    "configuredBuild": "設定された Build 値",
+    "configuredProperty": "設定されたプロパティ値",
+    "buildReadback": "Java Build の読み取り",
+    "callbackReadback": "コールバックでのプロパティ読み取り",
+    "directReadback": "プロパティの直接読み取り",
+    "plannedBuild": "要求された Build 値",
+    "plannedProperty": "要求されたプロパティ値",
+    "sdkCeiling": "要求された SDK の上限"
   },
   "history": {
     "title": "テスト履歴",
@@ -183,7 +198,18 @@
     "importHelp": "Play Integrity のデコード済み JSON を貼り付けます。ラベルとアプリ・ライセンス情報のみ保存し、欠落ラベルを失敗とは扱いません。",
     "report": "デコード済み完全性レポート JSON",
     "installationSource": "テストアプリのインストール元（任意）",
-    "unverified": "ユーザーが取り込んだレポートです。真正性は未検証です。"
+    "unverified": "ユーザーが取り込んだレポートです。真正性は未検証です。",
+    "requestMode": "リクエストの種類",
+    "contextUnknown": "不明",
+    "requestTime": "報告されたリクエスト時刻",
+    "providerState": "Standard プロバイダの状態",
+    "apiError": "API エラーコード",
+    "invalidApiError": "0 以外の 32 ビット整数のエラーコードを入力してください。",
+    "importContext": "以下の設定と端末環境はレポートの取り込み時に取得しました。",
+    "provider": {
+      "prepared": "新たに準備したプロバイダ",
+      "reused": "準備済みプロバイダを再利用"
+    }
   },
   "guide": {
     "title": "ルールと根拠",

@@ -160,7 +160,22 @@
     "unknown": "Not available / not set",
     "observed": "Readbacks match the saved configuration revision and a live process in this boot. They are local diagnostics, not a Google verdict.",
     "runtimeError": "Process readbacks could not be loaded. Restart or open the target apps and refresh.",
-    "hook": "Property callback hook installed"
+    "hook": "Property callback hook installed",
+    "targetState": {
+      "unknown": "Process state unknown",
+      "not_running": "Target process is not running",
+      "running_unobserved": "Process running without a matching startup snapshot",
+      "stale_revision": "Process observed with an older configuration",
+      "current": "Current configuration observed at process startup"
+    },
+    "configuredBuild": "Configured Build",
+    "configuredProperty": "Configured property",
+    "buildReadback": "Java Build readback",
+    "callbackReadback": "Property callback readback",
+    "directReadback": "Direct property readback",
+    "plannedBuild": "Requested Build",
+    "plannedProperty": "Requested property",
+    "sdkCeiling": "Requested SDK ceiling"
   },
   "history": {
     "title": "Test history",
@@ -183,7 +198,18 @@
     "importHelp": "Paste decoded Play Integrity JSON. Only verdict labels and app/license details are retained. Missing labels are not treated as failed checks.",
     "report": "Decoded integrity report JSON",
     "installationSource": "Test app installation source (optional)",
-    "unverified": "Imported report supplied by the user; authenticity has not been verified."
+    "unverified": "Imported report supplied by the user; authenticity has not been verified.",
+    "requestMode": "Request type",
+    "contextUnknown": "Unknown",
+    "requestTime": "Reported request time",
+    "providerState": "Standard provider context",
+    "provider": {
+      "prepared": "Newly prepared provider",
+      "reused": "Previously prepared provider"
+    },
+    "apiError": "API error code",
+    "invalidApiError": "Enter a nonzero 32-bit integer API error code.",
+    "importContext": "Configuration and device environment below were captured when this report was imported."
   },
   "guide": {
     "title": "Rules and references",

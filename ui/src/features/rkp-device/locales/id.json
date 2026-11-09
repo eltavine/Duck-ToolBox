@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Prasyarat",
-    "description": "Diperiksa secara lokal tanpa mengirim apa pun ke KeyMint atau server.",
+    "description": "Prasyarat dan metadata HAL diperiksa secara lokal. Penerbitan sertifikat dilakukan terpisah.",
     "reload": "Periksa lagi",
     "platform": "Platform",
     "root": "Akses root",
@@ -34,7 +34,10 @@
     "otherVendor": "Produsen lain",
     "conflicting": "Informasi bertentangan",
     "compatibility": "Kompatibilitas firmware / server",
-    "unverified": "Belum diverifikasi"
+    "unverified": "Belum diverifikasi",
+    "bridgeFiles": "File jembatan AIDL V1",
+    "halVersion": "Versi HAL yang dilaporkan",
+    "removed": "Dihapus oleh HAL"
   },
   "blockers": {
     "android_arm64_required": "Build ini harus berjalan di Android arm64.",

@@ -160,7 +160,22 @@
     "unknown": "未讀取／未設定",
     "observed": "讀回資料已核對設定版本及本次啟動的存活程序，僅供本機診斷，不代表 Google 判定。",
     "runtimeError": "無法取得程序觀測資料，請重啟或開啟目標應用程式後重新整理。",
-    "hook": "屬性回呼 hook 已安裝"
+    "hook": "屬性回呼 hook 已安裝",
+    "targetState": {
+      "unknown": "進程狀態未知",
+      "not_running": "未發現目標進程",
+      "running_unobserved": "進程運行中，缺少匹配的啟動快照",
+      "stale_revision": "觀測到進程載入了舊設定",
+      "current": "啟動快照已觀測到目前設定"
+    },
+    "configuredBuild": "設定中的 Build 值",
+    "configuredProperty": "設定中的屬性值",
+    "buildReadback": "Java Build 讀回",
+    "callbackReadback": "屬性 callback 讀回",
+    "directReadback": "直接屬性讀回",
+    "plannedBuild": "此進程要求的 Build 值",
+    "plannedProperty": "此進程要求的屬性值",
+    "sdkCeiling": "此進程要求的 SDK 上限"
   },
   "history": {
     "title": "測試記錄",
@@ -183,7 +198,18 @@
     "importHelp": "貼上已解碼的 Play Integrity JSON。僅保留標籤及應用程式、授權資料，缺少標籤不視為失敗。",
     "report": "已解碼的完整性報告 JSON",
     "installationSource": "測試應用程式安裝來源（選填）",
-    "unverified": "報告由使用者匯入，尚未驗證真實性。"
+    "unverified": "報告由使用者匯入，尚未驗證真實性。",
+    "requestMode": "請求類型",
+    "contextUnknown": "未知",
+    "requestTime": "報告中的請求時間",
+    "providerState": "Standard provider 狀態",
+    "apiError": "API 錯誤碼",
+    "invalidApiError": "請輸入非零的 32 位元整數錯誤碼。",
+    "importContext": "下方設定和裝置環境取自匯入時。",
+    "provider": {
+      "prepared": "新預熱的 provider",
+      "reused": "重用已預熱的 provider"
+    }
   },
   "guide": {
     "title": "規則與依據",

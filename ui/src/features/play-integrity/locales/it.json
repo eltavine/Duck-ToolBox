@@ -160,7 +160,22 @@
     "unknown": "Non disponibile / non impostato",
     "observed": "La revisione e un processo attivo di questo avvio corrispondono. Diagnostica locale, non un verdetto Google.",
     "runtimeError": "Letture dei processi non disponibili. Apri o riavvia le app di destinazione e aggiorna.",
-    "hook": "Hook del callback delle proprietà installato"
+    "hook": "Hook del callback delle proprietà installato",
+    "targetState": {
+      "unknown": "Stato del processo sconosciuto",
+      "not_running": "Processo di destinazione non trovato",
+      "running_unobserved": "Processo in esecuzione senza istantanea di avvio corrispondente",
+      "stale_revision": "Processo osservato con una configurazione precedente",
+      "current": "Configurazione corrente osservata all’avvio"
+    },
+    "configuredBuild": "Valore Build configurato",
+    "configuredProperty": "Proprietà configurata",
+    "buildReadback": "Lettura di Build tramite Java",
+    "callbackReadback": "Lettura della proprietà tramite callback",
+    "directReadback": "Lettura diretta della proprietà",
+    "plannedBuild": "Valore Build richiesto",
+    "plannedProperty": "Proprietà richiesta",
+    "sdkCeiling": "Limite SDK richiesto"
   },
   "history": {
     "title": "Cronologia dei test",
@@ -183,7 +198,18 @@
     "importHelp": "Incolla il JSON Play Integrity decodificato. Vengono conservati solo etichette e dati di app e licenza. Le etichette mancanti non sono errori.",
     "report": "Rapporto di integrità decodificato JSON",
     "installationSource": "Origine di installazione dell’app di test (facoltativa)",
-    "unverified": "Rapporto importato dall’utente; autenticità non verificata."
+    "unverified": "Rapporto importato dall’utente; autenticità non verificata.",
+    "requestMode": "Tipo di richiesta",
+    "contextUnknown": "Sconosciuto",
+    "requestTime": "Ora della richiesta riportata",
+    "providerState": "Stato del provider Standard",
+    "apiError": "Codice di errore API",
+    "invalidApiError": "Inserisci un codice di errore intero a 32 bit diverso da zero.",
+    "importContext": "Configurazione e ambiente del dispositivo sono stati rilevati durante l’importazione del rapporto.",
+    "provider": {
+      "prepared": "Provider appena preparato",
+      "reused": "Riutilizzo del provider preparato"
+    }
   },
   "guide": {
     "title": "Regole e riferimenti",

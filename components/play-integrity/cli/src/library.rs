@@ -196,6 +196,8 @@ struct TestRecord {
     report: Value,
     #[serde(default)]
     installation_source: String,
+    #[serde(default)]
+    request: crate::reports::RequestContext,
 }
 fn read_records(engine: &Engine) -> Result<Vec<TestRecord>> {
     let raw = files::read(&engine.data.join("test-records.json"))?;
@@ -238,6 +240,7 @@ fn save_observation(
     let version = field(input, "version", 40, false)?;
     let note = field(input, "note", 240, false)?;
     let installation_source = field(input, "installation_source", 80, false)?;
+    let request = crate::reports::RequestContext::reported(input)?;
     let mut results = [String::new(), String::new(), String::new()];
     for (i, key) in ["basic", "device", "strong"].iter().enumerate() {
         let value = text(input, key)?;
@@ -245,6 +248,9 @@ fn save_observation(
             bail!("invalid reported result: {key}");
         }
         results[i] = value.into();
+    }
+    if request.api_error.is_some() && results.iter().any(|value| value != "unknown") {
+        bail!("an API error has no verdict labels");
     }
     let current = config::current(engine)?;
     if input["revision"] != current["revision"] {
@@ -286,6 +292,7 @@ fn save_observation(
             environment: crate::test_environment::capture(engine)?,
             report,
             installation_source,
+            request,
         },
     );
     previous.truncate(24);

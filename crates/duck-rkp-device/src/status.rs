@@ -30,6 +30,8 @@ pub(crate) struct DeviceStatus {
     pub v1_native_available: bool,
     pub v2_available: bool,
     pub aidl_apk: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub aidl_capabilities: Option<v1::AidlCapabilities>,
     pub qualcomm_soc: bool,
     pub mediatek_soc: bool,
     pub library_path: &'static str,
@@ -100,6 +102,7 @@ fn detect_with_properties(ctx: &Context, properties: &BTreeMap<String, String>) 
         v1_native_available: v2_available,
         v2_available,
         aidl_apk,
+        aidl_capabilities: None,
         qualcomm_soc,
         mediatek_soc,
         library_path: LIBRARY_PATH,

@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Điều kiện tiên quyết",
-    "description": "Được kiểm tra cục bộ, không gửi gì tới KeyMint hay máy chủ.",
+    "description": "Kiểm tra điều kiện tiên quyết và siêu dữ liệu HAL tại chỗ. Việc cấp chứng chỉ được thực hiện riêng.",
     "reload": "Kiểm tra lại",
     "platform": "Nền tảng",
     "root": "Quyền root",
@@ -34,7 +34,10 @@
     "otherVendor": "Nhà sản xuất khác",
     "conflicting": "Thông tin mâu thuẫn",
     "compatibility": "Tương thích firmware / máy chủ",
-    "unverified": "Chưa xác minh"
+    "unverified": "Chưa xác minh",
+    "bridgeFiles": "Tệp cầu nối AIDL V1",
+    "halVersion": "Phiên bản HAL được báo cáo",
+    "removed": "HAL đã loại bỏ"
   },
   "blockers": {
     "android_arm64_required": "Bản dựng này phải chạy trên Android arm64.",

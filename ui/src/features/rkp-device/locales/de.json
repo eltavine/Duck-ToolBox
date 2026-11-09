@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Voraussetzungen",
-    "description": "Wird lokal geprüft, ohne etwas an KeyMint oder einen Server zu senden.",
+    "description": "Lokale Prüfung der Voraussetzungen und HAL-Metadaten. Zertifikate werden separat ausgestellt.",
     "reload": "Erneut prüfen",
     "platform": "Plattform",
     "root": "Root-Zugriff",
@@ -34,7 +34,10 @@
     "otherVendor": "Anderer Hersteller",
     "conflicting": "Widersprüchliche Angaben",
     "compatibility": "Firmware-/Serverkompatibilität",
-    "unverified": "Ungeprüft"
+    "unverified": "Ungeprüft",
+    "bridgeFiles": "V1-AIDL-Brückendateien",
+    "halVersion": "Gemeldete HAL-Version",
+    "removed": "Vom HAL entfernt"
   },
   "blockers": {
     "android_arm64_required": "Dieser Build muss auf Android arm64 laufen.",

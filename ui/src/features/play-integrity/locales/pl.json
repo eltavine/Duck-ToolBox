@@ -160,7 +160,22 @@
     "unknown": "Niedostępne / nieustawione",
     "observed": "Rewizja i aktywny proces bieżącego rozruchu są zgodne. To diagnostyka lokalna, nie werdykt Google.",
     "runtimeError": "Nie można odczytać procesów. Otwórz lub uruchom ponownie aplikacje docelowe i odśwież.",
-    "hook": "Przechwytywanie wywołań właściwości zainstalowane"
+    "hook": "Przechwytywanie wywołań właściwości zainstalowane",
+    "targetState": {
+      "unknown": "Stan procesu nieznany",
+      "not_running": "Nie znaleziono procesu docelowego",
+      "running_unobserved": "Proces działa bez pasującego zapisu startowego",
+      "stale_revision": "Zaobserwowano proces ze starszą konfiguracją",
+      "current": "Zaobserwowano bieżącą konfigurację przy starcie procesu"
+    },
+    "configuredBuild": "Skonfigurowana wartość Build",
+    "configuredProperty": "Skonfigurowana właściwość",
+    "buildReadback": "Odczyt Build przez Java",
+    "callbackReadback": "Odczyt właściwości przez callback",
+    "directReadback": "Bezpośredni odczyt właściwości",
+    "plannedBuild": "Żądana wartość Build",
+    "plannedProperty": "Żądana właściwość",
+    "sdkCeiling": "Żądany limit SDK"
   },
   "history": {
     "title": "Historia testów",
@@ -183,7 +198,18 @@
     "importHelp": "Wklej zdekodowany JSON Play Integrity. Zapisywane są tylko etykiety oraz dane aplikacji i licencji. Brak etykiety nie oznacza niepowodzenia.",
     "report": "Zdekodowany raport integralności JSON",
     "installationSource": "Źródło instalacji aplikacji testowej (opcjonalne)",
-    "unverified": "Raport zaimportowany przez użytkownika; autentyczność niezweryfikowana."
+    "unverified": "Raport zaimportowany przez użytkownika; autentyczność niezweryfikowana.",
+    "requestMode": "Typ żądania",
+    "contextUnknown": "Nieznane",
+    "requestTime": "Zgłoszony czas żądania",
+    "providerState": "Stan dostawcy Standard",
+    "apiError": "Kod błędu API",
+    "invalidApiError": "Wpisz niezerowy 32-bitowy całkowity kod błędu.",
+    "importContext": "Poniższą konfigurację i środowisko urządzenia zapisano podczas importu raportu.",
+    "provider": {
+      "prepared": "Nowo przygotowany dostawca",
+      "reused": "Ponowne użycie przygotowanego dostawcy"
+    }
   },
   "guide": {
     "title": "Reguły i dokumentacja",

@@ -17,7 +17,7 @@ import QueryState from "@/core/components/QueryState.vue"
 import ConfirmDialog from "@/core/components/ConfirmDialog.vue"
 import { notifyError, notifySuccess } from "@/core/notify"
 import { libraryApi } from "../library-api"
-import type { ReportedResult } from "../library-api"
+import type { ReportedResult, RequestContext } from "../library-api"
 import { useIntegrityI18n } from "../i18n"
 import SettingDetails from "./SettingDetails.vue"
 const props = defineProps<{ revision?: string }>()
@@ -33,6 +33,10 @@ const form = reactive({
   basic: "unknown" as ReportedResult,
   device: "unknown" as ReportedResult,
   strong: "unknown" as ReportedResult,
+  requestMode: "unknown" as RequestContext["mode"],
+  provider: "unknown" as RequestContext["provider"],
+  apiError: "",
+  requestTime: "",
 })
 const busy = ref(false),
   confirm = ref(false)
@@ -61,7 +65,27 @@ async function work(clear = false) {
   busy.value = true
   try {
     if (clear) await libraryApi.clearRecords()
-    else await libraryApi.saveRecord({ ...form, revision: props.revision ?? "" })
+    else {
+      const { requestMode, provider, apiError, requestTime, ...fields } = form
+      const rawError = apiError.trim()
+      const error = rawError ? Number(rawError) : null
+      if (
+        error !== null &&
+        (!/^-?\d+$/.test(rawError) || error === 0 || error < -2147483648 || error > 2147483647)
+      )
+        throw new Error(t("history.invalidApiError"))
+      await libraryApi.saveRecord({
+        ...fields,
+        ...(error === null ? {} : { basic: "unknown", device: "unknown", strong: "unknown" }),
+        revision: props.revision ?? "",
+        request: {
+          mode: requestMode,
+          provider: requestMode === "standard" ? provider : "unknown",
+          api_error: error,
+          timestamp_ms: requestTime ? Date.parse(requestTime) : null,
+        },
+      })
+    }
     await client.invalidateQueries({ queryKey: ["play-integrity.records"] })
     notifySuccess(t("history.saved"))
   } catch (error) {
@@ -100,12 +124,52 @@ async function work(clear = false) {
             ><Input id="pif-test-version" v-model="form.version" maxlength="40"
           /></Field>
         </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <Field>
+            <FieldLabel for="pif-request-mode">{{ t("history.requestMode") }}</FieldLabel>
+            <Select v-model="form.requestMode">
+              <SelectTrigger id="pif-request-mode" class="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="unknown">{{ t("history.contextUnknown") }}</SelectItem>
+                <SelectItem value="classic">Classic</SelectItem>
+                <SelectItem value="standard">Standard</SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field v-if="form.requestMode === 'standard'">
+            <FieldLabel for="pif-provider-state">{{ t("history.providerState") }}</FieldLabel>
+            <Select v-model="form.provider">
+              <SelectTrigger id="pif-provider-state" class="w-full"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem
+                  v-for="state in ['unknown', 'prepared', 'reused'] as const"
+                  :key="state"
+                  :value="state"
+                >
+                  {{
+                    state === "unknown"
+                      ? t("history.contextUnknown")
+                      : t(`history.provider.${state}`)
+                  }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        <Field>
+          <FieldLabel for="pif-api-error">{{ t("history.apiError") }}</FieldLabel>
+          <Input id="pif-api-error" v-model="form.apiError" maxlength="11" />
+        </Field>
+        <Field>
+          <FieldLabel for="pif-request-time">{{ t("history.requestTime") }}</FieldLabel>
+          <Input id="pif-request-time" v-model="form.requestTime" type="datetime-local" />
+        </Field>
         <div class="grid gap-4 sm:grid-cols-3">
           <Field v-for="key in ['basic', 'device', 'strong'] as const" :key="key">
             <FieldLabel :for="`pif-test-${key}`">{{
               { basic: "Basic", device: "Device", strong: "Strong" }[key]
             }}</FieldLabel>
-            <Select v-model="form[key]"
+            <Select v-model="form[key]" :disabled="!!form.apiError.trim()"
               ><SelectTrigger :id="`pif-test-${key}`" class="w-full"><SelectValue /></SelectTrigger
               ><SelectContent
                 ><SelectItem
@@ -151,7 +215,10 @@ async function work(clear = false) {
         <p class="text-muted-foreground mt-1 text-xs">
           {{ new Date(record.created * 1000).toLocaleString(global.locale.value) }}
         </p>
-        <p class="mt-2">
+        <p v-if="record.request?.api_error != null" class="mt-2">
+          {{ t("history.apiError") }} · {{ record.request.api_error }}
+        </p>
+        <p v-else class="mt-2">
           {{
             ["Basic", "Device", "Strong"]
               .map(
@@ -160,11 +227,34 @@ async function work(clear = false) {
               .join(" · ")
           }}
         </p>
+        <p v-if="record.report" class="text-muted-foreground mt-2 text-xs">
+          {{ t("history.importContext") }}
+        </p>
         <p class="text-muted-foreground mt-2 break-words">
           {{ record.model }} · {{ t(record.enabled ? "on" : "off") }} ·
           {{ t(record.mode === "full" ? "full" : "scriptsOnly") }}
         </p>
         <SettingDetails :title="t('history.context')">
+          <p v-if="record.request" class="mb-2">
+            {{ t("history.requestMode") }} ·
+            {{
+              { classic: "Classic", standard: "Standard", unknown: t("history.contextUnknown") }[
+                record.request.mode
+              ]
+            }}
+          </p>
+          <p v-if="record.request?.timestamp_ms" class="mb-2">
+            {{ t("history.requestTime") }} ·
+            {{ new Date(record.request.timestamp_ms).toLocaleString(global.locale.value) }}
+          </p>
+          <p v-if="record.request?.mode === 'standard'" class="mb-2">
+            {{ t("history.providerState") }} ·
+            {{
+              record.request.provider === "unknown"
+                ? t("history.contextUnknown")
+                : t(`history.provider.${record.request.provider}`)
+            }}
+          </p>
           <p class="font-mono text-xs break-all">{{ record.revision }}</p>
           <p class="mt-2 font-mono text-xs break-all">{{ record.fingerprint }}</p>
           <p v-if="record.note" class="mt-2 break-words">{{ record.note }}</p>

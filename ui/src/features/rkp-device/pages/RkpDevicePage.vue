@@ -68,15 +68,21 @@ watch(
   },
   { flush: "sync" },
 )
+const canRunV1 = computed(() => {
+  const data = status.data.value
+  return !!data?.v1_available && data.aidl_capabilities?.default.legacy_csr !== false
+})
 const canRun = computed(() => {
   const data = status.data.value
   return (
     data &&
     prerequisitesMet.value &&
-    (protocol.value === "auto" ||
-      { v1: data.v1_available, v2: data.v2_available, "v1-native": data.v1_native_available }[
-        protocol.value
-      ])
+    {
+      auto: canRunV1.value || data.v2_available || data.v1_native_available,
+      v1: canRunV1.value,
+      v2: data.v2_available,
+      "v1-native": data.v1_native_available,
+    }[protocol.value]
   )
 })
 
@@ -133,6 +139,28 @@ const statusRows = computed<Row[]>(() => {
   if (!data) return []
   const yes = t("status.yes")
   const no = t("status.no")
+  const aidl = data.aidl_capabilities
+  const aidlRows: Row[] = aidl
+    ? (["default", "strongbox"] as const).flatMap((instance) => [
+        {
+          label: `AIDL ${instance} · ${t("status.halVersion")}`,
+          value: aidl[instance].hardware_version?.toString() ?? t("status.unknown"),
+        },
+        {
+          label: `AIDL ${instance} · V1`,
+          value:
+            aidl[instance].legacy_csr === true
+              ? yes
+              : aidl[instance].legacy_csr === false
+                ? t("status.removed")
+                : t("status.unknown"),
+        },
+        {
+          label: `AIDL ${instance} · V2`,
+          value: aidl[instance].csr_v2 === true ? yes : t("status.unknown"),
+        },
+      ])
+    : []
   return [
     { label: t("status.platform"), value: data.android_arm64 ? yes : no },
     { label: t("status.root"), value: data.root ? yes : no },
@@ -150,9 +178,10 @@ const statusRows = computed<Row[]>(() => {
     },
     { label: t("status.library"), value: data.library_path, mono: true },
     { label: t("status.device"), value: data.device_path, mono: true },
-    { label: "V1 AIDL", value: data.v1_available ? yes : no },
+    { label: t("status.bridgeFiles"), value: data.v1_available ? yes : no },
+    ...aidlRows,
     { label: "V1 Native (0x311e)", value: data.v1_native_available ? yes : no },
-    { label: "CSR_V2", value: data.v2_available ? yes : no },
+    { label: "CSR_V2 Native", value: data.v2_available ? yes : no },
     { label: t("status.fingerprint"), value: data.fingerprint },
     { label: t("status.compatibility"), value: t("status.unverified") },
   ]
@@ -283,10 +312,10 @@ const resultRows = computed<Row[]>(() => {
             <SelectTrigger id="rkp-protocol" class="w-full"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="auto">{{ t("run.auto") }}</SelectItem>
-              <SelectItem value="v1" :disabled="!status.data.value.v1_available"
-                >V1 AIDL</SelectItem
+              <SelectItem value="v1" :disabled="!canRunV1">V1 AIDL</SelectItem>
+              <SelectItem value="v2" :disabled="!status.data.value.v2_available"
+                >CSR_V2 Native</SelectItem
               >
-              <SelectItem value="v2" :disabled="!status.data.value.v2_available">CSR_V2</SelectItem>
               <SelectItem value="v1-native" :disabled="!status.data.value.v1_native_available">
                 V1 Native (0x311e)
               </SelectItem>

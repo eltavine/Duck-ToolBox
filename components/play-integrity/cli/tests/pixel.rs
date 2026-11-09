@@ -162,12 +162,29 @@ fn activation_and_sanitized_report_survive_independent_requests() {
     let result = request(
         root,
         "record-import",
-        json!({"revision":revision,"report":{"requestDetails":{"requestPackageName":"example.checker","nonce":"do-not-store"},"deviceIntegrity":{"deviceRecognitionVerdict":["MEETS_DEVICE_INTEGRITY"]},"accountDetails":{"appLicensingVerdict":"UNLICENSED"}}}),
+        json!({
+            "revision": revision,
+            "token": "do-not-store-outer-token",
+            "report": {"tokenPayloadExternal": {
+                "requestDetails": {
+                    "requestPackageName":"example.checker",
+                    "requestHash":"do-not-store-request-hash",
+                    "timestampMillis":"1794211200000",
+                },
+                "deviceIntegrity":{"deviceRecognitionVerdict":["MEETS_DEVICE_INTEGRITY"]},
+                "accountDetails":{"appLicensingVerdict":"UNLICENSED"},
+            }},
+        }),
     );
     assert_eq!(result["ok"], true, "{result}");
     assert_eq!(
         result["data"]["records"][0]["results"],
         json!(["omitted", "pass", "omitted"])
+    );
+    assert_eq!(result["data"]["records"][0]["request"]["mode"], "standard");
+    assert_eq!(
+        result["data"]["records"][0]["request"]["timestamp_ms"],
+        1_794_211_200_000_u64
     );
     assert!(
         !std::fs::read_to_string(root.join("data/test-records.json"))

@@ -2,6 +2,12 @@ import { z } from "zod"
 
 import { duckd } from "@/core/duckd"
 
+const aidlInstanceSchema = z.object({
+  hardware_version: z.number().int().positive().nullable(),
+  legacy_csr: z.boolean().nullable(),
+  csr_v2: z.boolean().nullable(),
+})
+
 const deviceStatusSchema = z
   .object({
     prerequisites_met: z.boolean(),
@@ -13,6 +19,12 @@ const deviceStatusSchema = z
     v1_native_available: z.boolean(),
     v2_available: z.boolean(),
     aidl_apk: z.string().nullable(),
+    aidl_capabilities: z
+      .object({
+        default: aidlInstanceSchema,
+        strongbox: aidlInstanceSchema,
+      })
+      .optional(),
     qualcomm_soc: z.boolean(),
     mediatek_soc: z.boolean(),
     library_path: z.string(),

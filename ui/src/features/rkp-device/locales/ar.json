@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "المتطلبات",
-    "description": "تُفحص محليًا دون إرسال أي شيء إلى KeyMint أو إلى خادم.",
+    "description": "فحص المتطلبات وبيانات HAL الوصفية محليًا. إصدار الشهادات خطوة منفصلة.",
     "reload": "إعادة الفحص",
     "platform": "المنصة",
     "root": "صلاحية root",
@@ -34,7 +34,10 @@
     "otherVendor": "مصنّع آخر",
     "conflicting": "معلومات متعارضة",
     "compatibility": "توافق البرنامج الثابت / الخادم",
-    "unverified": "لم يُتحقق منه"
+    "unverified": "لم يُتحقق منه",
+    "bridgeFiles": "ملفات جسر AIDL V1",
+    "halVersion": "إصدار HAL المُبلّغ عنه",
+    "removed": "أُزيل من HAL"
   },
   "blockers": {
     "android_arm64_required": "يجب تشغيل هذا البناء على Android arm64.",

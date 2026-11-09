@@ -39,6 +39,15 @@ const invalidProfiles = new URLSearchParams(location.search).has("corrupt-pif-li
   : []
 let corruptHistory = new URLSearchParams(location.search).has("corrupt-pif-history")
 const records: Awaited<ReturnType<typeof libraryApi.records>>["records"] = []
+type DecodedReport = {
+  requestDetails: {
+    requestPackageName: string
+    requestHash?: string
+    nonce?: string
+    timestampMillis?: string | number
+  }
+  deviceIntegrity: { deviceRecognitionVerdict?: string[] }
+}
 const options: Options = {
   enabled: new URLSearchParams(location.search).get("pif-enabled") === "1",
   mode: "full",
@@ -215,20 +224,34 @@ const mock: MockModule = {
     "play-integrity.record-import": (args, flags, input) => {
       const value = input as {
         revision: string
-        report: {
-          requestDetails: { requestPackageName: string }
-          deviceIntegrity: { deviceRecognitionVerdict?: string[] }
-        }
+        installation_source?: string
+        report: DecodedReport | { tokenPayloadExternal: DecodedReport }
       }
-      const labels = value.report.deviceIntegrity.deviceRecognitionVerdict ?? []
+      const report =
+        "tokenPayloadExternal" in value.report ? value.report.tokenPayloadExternal : value.report
+      const { requestHash, nonce, timestampMillis } = report.requestDetails
+      const timestamp = /^\d+$/.test(String(timestampMillis)) ? Number(timestampMillis) : NaN
+      const labels = report.deviceIntegrity.deviceRecognitionVerdict ?? []
       return mock.handlers["play-integrity.record-save"]!(args, flags, {
-        app: value.report.requestDetails.requestPackageName,
+        app: report.requestDetails.requestPackageName,
         version: "",
         note: "",
         revision: value.revision,
+        installation_source: value.installation_source,
+        report: { labels, licensing: null, recognition: null, sdk: null },
         basic: labels.includes("MEETS_BASIC_INTEGRITY") ? "pass" : "omitted",
         device: labels.includes("MEETS_DEVICE_INTEGRITY") ? "pass" : "omitted",
         strong: labels.includes("MEETS_STRONG_INTEGRITY") ? "pass" : "omitted",
+        request: {
+          mode:
+            requestHash && nonce === undefined
+              ? "standard"
+              : nonce && requestHash === undefined
+                ? "classic"
+                : "unknown",
+          timestamp_ms: timestamp > 0 && timestamp <= 253402300799999 ? timestamp : null,
+          provider: "unknown",
+        },
       })
     },
     "play-integrity.profile-list": () => ({
@@ -289,7 +312,9 @@ const mock: MockModule = {
       }
     },
     "play-integrity.record-save": (_args, _flags, input) => {
-      const v = input as Parameters<typeof libraryApi.saveRecord>[0]
+      const v = input as Parameters<typeof libraryApi.saveRecord>[0] & {
+        report?: (typeof records)[number]["report"]
+      }
       if (v.revision !== revision)
         throw new MockFailure(
           "engine_error",
@@ -308,6 +333,8 @@ const mock: MockModule = {
         enabled: options.enabled,
         mode: options.mode,
         installation_source: v.installation_source ?? "",
+        report: v.report,
+        request: v.request,
       })
       records.splice(24)
       return { records: [...records], user_reported: true, verdict_verified: false }

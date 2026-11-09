@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Prerequisiti",
-    "description": "Verificati in locale senza inviare nulla a KeyMint o a un server.",
+    "description": "Verifica locale dei requisiti e dei metadati HAL. I certificati vengono emessi separatamente.",
     "reload": "Controlla di nuovo",
     "platform": "Piattaforma",
     "root": "Accesso root",
@@ -34,7 +34,10 @@
     "otherVendor": "Altro produttore",
     "conflicting": "Informazioni in conflitto",
     "compatibility": "Compatibilità firmware / server",
-    "unverified": "Non verificata"
+    "unverified": "Non verificata",
+    "bridgeFiles": "File del bridge AIDL V1",
+    "halVersion": "Versione HAL riportata",
+    "removed": "Rimosso dall’HAL"
   },
   "blockers": {
     "android_arm64_required": "Questa build deve girare su Android arm64.",

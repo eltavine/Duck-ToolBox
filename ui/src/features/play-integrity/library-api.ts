@@ -16,6 +16,12 @@ const profilesSchema = z.object({
   ),
 })
 const resultSchema = z.enum(["unknown", "pass", "fail", "omitted"])
+const requestSchema = z.object({
+  mode: z.enum(["unknown", "classic", "standard"]),
+  timestamp_ms: z.number().int().positive().max(253402300799999).nullable().optional(),
+  provider: z.enum(["unknown", "prepared", "reused"]),
+  api_error: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+})
 const recordsSchema = z.object({
   records: z.array(
     z.object({
@@ -51,6 +57,7 @@ const recordsSchema = z.object({
         .nullable()
         .optional(),
       installation_source: z.string().default(""),
+      request: requestSchema.optional(),
     }),
   ),
   user_reported: z.literal(true),
@@ -61,6 +68,22 @@ export const inspectionSchema = z.object({
   read_error: z.string().nullable(),
   runtime_observed: z.boolean(),
   runtime_error: z.string().nullable().optional(),
+  targets: z
+    .array(
+      z.object({
+        process: z.string(),
+        pid: z.number().int().positive().nullable(),
+        state: z.enum([
+          "unknown",
+          "not_running",
+          "running_unobserved",
+          "stale_revision",
+          "current",
+        ]),
+        revision: z.string().nullable(),
+      }),
+    )
+    .default([]),
   processes: z
     .array(
       z.object({
@@ -73,6 +96,8 @@ export const inspectionSchema = z.object({
         private_requested: z.number().int().nonnegative().max(1024).default(0),
         private_matching: z.number().int().nonnegative().max(1024).default(0),
         observed_at: z.number().optional(),
+        first_api_direct: z.string().optional(),
+        planned: z.record(z.string(), z.string()).optional(),
         build: z.record(z.string(), z.string()),
         properties: z.record(z.string(), z.string()),
       }),
@@ -91,6 +116,7 @@ export const inspectionSchema = z.object({
   ),
 })
 export type ReportedResult = z.infer<typeof resultSchema>
+export type RequestContext = z.infer<typeof requestSchema>
 export type TestRecordInput = {
   app: string
   version: string
@@ -100,6 +126,7 @@ export type TestRecordInput = {
   strong: ReportedResult
   revision: string
   installation_source?: string
+  request?: RequestContext
 }
 const command = (op: string) => ["play-integrity", op]
 export const libraryApi = {

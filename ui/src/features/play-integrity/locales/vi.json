@@ -160,7 +160,22 @@
     "unknown": "Chưa đọc / chưa đặt",
     "observed": "Đã khớp phiên bản cấu hình và tiến trình đang chạy trong lần khởi động này. Đây là chẩn đoán cục bộ, không phải kết quả Google.",
     "runtimeError": "Không đọc được tiến trình. Mở hoặc khởi động lại ứng dụng đích rồi làm mới.",
-    "hook": "Đã cài hook hàm gọi lại thuộc tính"
+    "hook": "Đã cài hook hàm gọi lại thuộc tính",
+    "targetState": {
+      "unknown": "Không rõ trạng thái tiến trình",
+      "not_running": "Không tìm thấy tiến trình đích",
+      "running_unobserved": "Tiến trình đang chạy nhưng thiếu ảnh chụp khởi động khớp",
+      "stale_revision": "Đã quan sát tiến trình dùng cấu hình cũ",
+      "current": "Đã quan sát cấu hình hiện tại khi tiến trình khởi động"
+    },
+    "configuredBuild": "Giá trị Build đã cấu hình",
+    "configuredProperty": "Thuộc tính đã cấu hình",
+    "buildReadback": "Giá trị Build đọc qua Java",
+    "callbackReadback": "Giá trị thuộc tính đọc qua callback",
+    "directReadback": "Giá trị thuộc tính đọc trực tiếp",
+    "plannedBuild": "Giá trị Build được yêu cầu",
+    "plannedProperty": "Thuộc tính được yêu cầu",
+    "sdkCeiling": "Giới hạn SDK được yêu cầu"
   },
   "history": {
     "title": "Lịch sử kiểm tra",
@@ -183,7 +198,18 @@
     "importHelp": "Dán JSON Play Integrity đã giải mã. Chỉ giữ nhãn cùng dữ liệu ứng dụng và giấy phép. Nhãn thiếu không được xem là thất bại.",
     "report": "Báo cáo tính toàn vẹn đã giải mã JSON",
     "installationSource": "Nguồn cài ứng dụng kiểm tra (tùy chọn)",
-    "unverified": "Báo cáo do người dùng nhập; chưa xác minh tính xác thực."
+    "unverified": "Báo cáo do người dùng nhập; chưa xác minh tính xác thực.",
+    "requestMode": "Loại yêu cầu",
+    "contextUnknown": "Không rõ",
+    "requestTime": "Thời điểm yêu cầu được báo cáo",
+    "providerState": "Trạng thái nhà cung cấp Standard",
+    "apiError": "Mã lỗi API",
+    "invalidApiError": "Nhập mã lỗi nguyên 32 bit khác 0.",
+    "importContext": "Cấu hình và môi trường thiết bị bên dưới được ghi khi nhập báo cáo.",
+    "provider": {
+      "prepared": "Nhà cung cấp vừa được chuẩn bị",
+      "reused": "Dùng lại nhà cung cấp đã chuẩn bị"
+    }
   },
   "guide": {
     "title": "Quy tắc và nguồn",

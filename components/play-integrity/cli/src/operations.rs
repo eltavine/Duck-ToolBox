@@ -351,7 +351,7 @@ fn restart(engine: &Engine) -> Result<Value> {
         .unwrap_or("")
         .to_owned();
     let mut results = Vec::new();
-    for process in ["com.google.android.gms.unstable", "com.android.vending"] {
+    for process in crate::observation::TARGETS {
         let output = crate::command::run(
             Command::new("killall").arg(process),
             std::time::Duration::from_secs(2),

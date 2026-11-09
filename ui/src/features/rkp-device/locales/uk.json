@@ -13,7 +13,7 @@
   },
   "status": {
     "title": "Передумови",
-    "description": "Перевіряються локально без надсилання даних до KeyMint чи на сервер.",
+    "description": "Локальна перевірка передумов і метаданих HAL. Сертифікати випускаються окремо.",
     "reload": "Перевірити знову",
     "platform": "Платформа",
     "root": "Root-доступ",
@@ -34,7 +34,10 @@
     "otherVendor": "Інший виробник",
     "conflicting": "Суперечливі відомості",
     "compatibility": "Сумісність прошивки / сервера",
-    "unverified": "Не перевірено"
+    "unverified": "Не перевірено",
+    "bridgeFiles": "Файли моста AIDL V1",
+    "halVersion": "Зазначена версія HAL",
+    "removed": "Вилучено з HAL"
   },
   "blockers": {
     "android_arm64_required": "Ця збірка має працювати на Android arm64.",

@@ -160,7 +160,22 @@
     "unknown": "읽지 못함 / 미설정",
     "observed": "저장된 설정 버전과 이번 부팅의 실행 중인 프로세스를 확인했습니다. 로컬 진단이며 Google 판정은 아닙니다.",
     "runtimeError": "프로세스 값을 읽지 못했습니다. 대상 앱을 열거나 재시작한 후 새로 고치세요.",
-    "hook": "속성 콜백 hook 설치됨"
+    "hook": "속성 콜백 hook 설치됨",
+    "targetState": {
+      "unknown": "프로세스 상태를 알 수 없음",
+      "not_running": "대상 프로세스를 찾을 수 없음",
+      "running_unobserved": "실행 중이나 일치하는 시작 스냅샷이 없음",
+      "stale_revision": "이전 구성으로 시작한 프로세스가 관측됨",
+      "current": "시작 시 현재 구성이 관측됨"
+    },
+    "configuredBuild": "설정된 Build 값",
+    "configuredProperty": "설정된 속성 값",
+    "buildReadback": "Java Build 확인 값",
+    "callbackReadback": "속성 콜백 확인 값",
+    "directReadback": "속성 직접 확인 값",
+    "plannedBuild": "요청한 Build 값",
+    "plannedProperty": "요청한 속성 값",
+    "sdkCeiling": "요청한 SDK 상한"
   },
   "history": {
     "title": "테스트 기록",
@@ -183,7 +198,18 @@
     "importHelp": "해독된 Play Integrity JSON을 붙여 넣으세요. 라벨과 앱·라이선스 정보만 저장하며 누락 라벨은 실패로 처리하지 않습니다.",
     "report": "해독된 무결성 보고서 JSON",
     "installationSource": "테스트 앱 설치 출처(선택)",
-    "unverified": "사용자가 가져온 보고서로 진위는 검증되지 않았습니다."
+    "unverified": "사용자가 가져온 보고서로 진위는 검증되지 않았습니다.",
+    "requestMode": "요청 유형",
+    "contextUnknown": "알 수 없음",
+    "requestTime": "보고된 요청 시간",
+    "providerState": "Standard 제공자 상태",
+    "apiError": "API 오류 코드",
+    "invalidApiError": "0이 아닌 32비트 정수 오류 코드를 입력하세요.",
+    "importContext": "아래 구성과 기기 환경은 보고서를 가져올 때 기록했습니다.",
+    "provider": {
+      "prepared": "새로 준비한 제공자",
+      "reused": "이전에 준비한 제공자 재사용"
+    }
   },
   "guide": {
     "title": "규칙 및 근거",

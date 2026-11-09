@@ -203,13 +203,21 @@ test("imports decoded report without treating omitted labels as failed", async (
   await page.getByRole("button", { name: "Import decoded report", exact: true }).click()
   await page.getByLabel("Decoded integrity report JSON", { exact: true }).fill(
     JSON.stringify({
-      requestDetails: { requestPackageName: "example.checker" },
+      requestDetails: {
+        requestPackageName: "example.checker",
+        requestHash: "binding-value",
+        timestampMillis: "1794211200000",
+      },
       deviceIntegrity: { deviceRecognitionVerdict: ["MEETS_DEVICE_INTEGRITY"] },
     }),
   )
   await page.getByRole("button", { name: "Import decoded report", exact: true }).last().click()
   await expect(page.getByText("example.checker", { exact: true })).toBeVisible()
   await expect(page.getByText(/Strong: Not returned · reason unknown/)).toBeVisible()
+  await expect(page.getByText(/were captured when this report was imported/)).toBeVisible()
+  await page.getByRole("button", { name: "Configuration at recording", exact: true }).click()
+  await expect(page.getByText(/Request type · Standard/)).toBeVisible()
+  await expect(page.getByText(/Reported request time/)).toBeVisible()
 })
 
 for (const [locale, fetch, preview] of [

@@ -31,6 +31,7 @@ void __system_property_read_callback(const prop_info *property,void (*callback)(
     else callback(cookie,property->name.c_str(),property->callback.c_str(),1);
 }
 int __system_property_get(const char *name, char *value) {
+    if (fixture.empty()) return 0;
     auto property = __system_property_find(name);
     if (!property) return 0;
     assert(property->direct.size() < PROP_VALUE_MAX);
@@ -113,6 +114,24 @@ int main(int argc,char **argv) {
     assert(record["build"]["MODEL"]=="Pixel \xf0\x9f\x98\x80");
     assert(record["build"]["SDK_INT"]=="36");
     assert(record["properties"]["ro.product.model"]=="readback");
+    fixture = {{"ro.product.first_api_level","34","33"}};
+    pif::Settings scoped;
+    scoped.build = {{"FINGERPRINT","test/build"},{"SDK_INT","36"},{"DEVICE_INITIAL_SDK_INT","34"}};
+    const std::string expected = "34";
+    auto plan = pif::observationPlan(scoped, &expected);
+    pif::observe(env,"abc","com.google.android.gms.unstable","boot","start",true,0,0,plan);
+    record=nlohmann::json::parse(observation);
+    assert(record["properties"]["ro.product.first_api_level"]=="34");
+    assert(record["first_api_direct"]=="33");
+    assert(record["planned"]["ro.product.first_api_level"]=="34" && record["planned"]["SDK_INT"]=="36");
+    fixture[0].direct = "\xff";
+    pif::observe(env,"abc","com.google.android.gms.unstable","boot","start",true);
+    assert(!nlohmann::json::parse(observation).contains("first_api_direct"));
+    fixture.clear();
+    scoped.vending = true; scoped.nativeBuild = true;
+    assert(pif::observationPlan(scoped, nullptr) == nlohmann::json({{"FINGERPRINT","test/build"}}));
+    scoped.nativeBuild = false; scoped.spoofBuild = 0; scoped.spoofVendingSdk = 1;
+    assert(pif::observationPlan(scoped, nullptr) == nlohmann::json({{"sdk_ceiling","32"}}));
     pif::applyBuildFields(env,{{"MODEL","Native \xf0\x9f\x98\x80"},{"SECURITY_PATCH","2026-11-05"},{"SDK_INT","32"},{"UNKNOWN","unused"}},false);
     pif::observe(env,"abc","com.android.vending","boot","start",false,3,2);
     record=nlohmann::json::parse(observation);

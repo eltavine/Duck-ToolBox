@@ -17,6 +17,14 @@ public final class RkpV1Bridge {
     private static final int LIMIT = 0xa000;
 
     public static void main(String[] args) throws Exception {
+        if (args.length == 2 && "probe".equals(args[1])) {
+            try (DataOutputStream output = new DataOutputStream(
+                    new FileOutputStream(new File(args[0], "reply.bin")))) {
+                output.writeInt(probeVersion("default"));
+                output.writeInt(probeVersion("strongbox"));
+            }
+            return;
+        }
         if (args.length != 1) throw new IllegalArgumentException("expected exchange directory");
         File directory = new File(args[0]);
         // Status 0: MAC, DeviceInfo, ProtectedData. Status 1: AIDL error code and message.
@@ -41,6 +49,28 @@ public final class RkpV1Bridge {
         }
     }
 
+    private static Object findProxy(Class<?> api, String instance) throws Exception {
+        Class<?> binder = Class.forName("android.os.IBinder");
+        Object service = Class.forName("android.os.ServiceManager")
+                .getMethod("checkService", String.class).invoke(null, SERVICE + "/" + instance);
+        if (service == null) return null;
+        return Class.forName(api.getName() + "$Stub")
+                .getMethod("asInterface", binder).invoke(null, service);
+    }
+
+    private static int probeVersion(String instance) {
+        try {
+            Class<?> api = Class.forName(SERVICE);
+            Object proxy = findProxy(api, instance);
+            if (proxy == null) return 0;
+            Object info = api.getMethod("getHardwareInfo").invoke(proxy);
+            int version = info.getClass().getField("versionNumber").getInt(info);
+            return version > 0 ? version : -1;
+        } catch (Exception | LinkageError failure) {
+            return -1;
+        }
+    }
+
     private static byte[] request(File directory) throws Exception {
         byte[] challenge, maced, p256, x25519;
         try (DataInputStream input = new DataInputStream(
@@ -54,14 +84,18 @@ public final class RkpV1Bridge {
         if (challenge.length == 0 || challenge.length > 64 || maced.length == 0) {
             throw new IOException("invalid challenge or MacedPublicKey");
         }
-        Class<?> binder = Class.forName("android.os.IBinder");
-        Object service = Class.forName("android.os.ServiceManager")
-                .getMethod("checkService", String.class).invoke(null, SERVICE + "/default");
-        if (service == null) throw new IOException("RKP default service is unavailable");
         Class<?> api = Class.forName(SERVICE);
-        Object proxy = Class.forName(SERVICE + "$Stub")
-                .getMethod("asInterface", binder).invoke(null, service);
+        Object proxy = findProxy(api, "default");
+        if (proxy == null) throw new IOException("RKP default service is unavailable");
         Object info = api.getMethod("getHardwareInfo").invoke(proxy);
+        // HAL implementation versions 3 and newer removed the original CSR entry.
+        try {
+            if (info.getClass().getField("versionNumber").getInt(info) >= 3) {
+                return errorReply(1, 6, "legacy CSR entry removed by HAL");
+            }
+        } catch (NoSuchFieldException ignored) {
+            // Some platform shims expose only the EEK curve. Keep the legacy call in that case.
+        }
         int curve = info.getClass().getField("supportedEekCurve").getInt(info);
         byte[] eek;
         if (curve == 1) eek = p256;

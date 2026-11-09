@@ -33,13 +33,14 @@ pub fn inspect(engine: &Engine) -> Result<Value> {
     } else {
         BTreeMap::new()
     };
-    let rows: Vec<Value> = rules::BUILD_PROPERTIES.iter().map(|(field, property)| {
+    let rows: Vec<Value> = std::iter::once(&("SDK_INT", "ro.build.version.sdk"))
+        .chain(rules::BUILD_PROPERTIES).map(|(field, property)| {
         json!({"field":field,"property":property,"system":system.get(*property),"saved_build":current["entries"].get(*field),"saved_property":current["entries"].get(*property),"observed":null})
     }).collect();
     Ok(
         json!({"rows":rows,"revision":current["revision"],"read_error":error,
             "runtime_observed":runtime["processes"].as_array().is_some_and(|p|!p.is_empty()),
-            "processes":runtime["processes"],"runtime_error":runtime["read_error"],"verdict_verified":false}),
+            "processes":runtime["processes"],"targets":runtime["targets"],"runtime_error":runtime["read_error"],"verdict_verified":false}),
     )
 }
 
@@ -57,6 +58,13 @@ mod tests {
         let result = inspect(&engine).unwrap();
         assert!(!engine.data.exists());
         assert_eq!(result["runtime_observed"], false);
+        assert!(
+            result["targets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|t| t["state"] == "unknown")
+        );
         assert!(
             result["rows"]
                 .as_array()

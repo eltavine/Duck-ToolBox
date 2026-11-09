@@ -147,6 +147,39 @@ fn manual_tests_keep_revision_and_mode_and_never_claim_verification() {
 }
 
 #[test]
+fn api_error_records_keep_older_history_and_reject_conflicting_labels() {
+    let root = tempfile::tempdir().unwrap();
+    let revision = request(root.path(), "config", json!({}))["data"]["revision"].clone();
+    let mut record = json!({
+        "app":"example.checker","basic":"pass","device":"unknown","strong":"unknown",
+        "revision":revision,
+    });
+    let saved = request(root.path(), "record-save", record.clone());
+    assert_eq!(saved["ok"], true, "{saved}");
+    let mut legacy = saved["data"]["records"].clone();
+    legacy[0].as_object_mut().unwrap().remove("request");
+    let history = root.path().join("data/test-records.json");
+    std::fs::write(&history, legacy.to_string()).unwrap();
+
+    record["request"] = json!({"mode":"standard","provider":"reused","api_error":-12});
+    assert_eq!(
+        request(root.path(), "record-save", record.clone())["ok"],
+        false
+    );
+    assert_eq!(
+        std::fs::read_to_string(&history).unwrap(),
+        legacy.to_string()
+    );
+    record["basic"] = json!("unknown");
+    let saved = request(root.path(), "record-save", record);
+    assert_eq!(saved["ok"], true, "{saved}");
+    let records = &saved["data"]["records"];
+    assert_eq!(records[0]["request"]["api_error"], -12);
+    assert_eq!(records[1]["request"]["mode"], "unknown");
+    assert_eq!(records[1]["results"][0], "pass");
+}
+
+#[test]
 fn a_corrupt_snapshot_does_not_hide_valid_snapshots_or_evade_capacity() {
     let root = tempfile::tempdir().unwrap();
     let first = request(

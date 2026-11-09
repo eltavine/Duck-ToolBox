@@ -51,7 +51,13 @@ public:
         const auto requested=privateProperties.size();
         const bool propertyHook=settings.spoofProps && !requested && !settings.properties.empty() && hooks.install(settings);
         if(injectJava) java.initialize(env,std::move(dex),settings);
-        pif::observe(env,raw,process,boot,start,propertyHook,requested,privateProperties.matching());
+        constexpr auto firstApi = "ro.product.first_api_level";
+        const auto *planned = privateProperties.planned(firstApi);
+        if (settings.spoofProps && !requested) {
+            planned = pif::propertyOverride(settings.properties, firstApi);
+        }
+        pif::observe(env,raw,process,boot,start,propertyHook,requested,privateProperties.matching(),
+                     pif::observationPlan(settings, planned));
         privateProperties={};
         std::string().swap(raw);
         LOGD("Specialization initialized for %s",process.c_str());
