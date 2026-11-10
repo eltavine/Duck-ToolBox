@@ -88,6 +88,11 @@ int main() {
     auto parsed = pif::parse("MODEL=with \"quotes\"\n*.security_patch=2026-10-05");
     assert(parsed["MODEL"] == "with \"quotes\"");
     assert(parsed["*.security_patch"] == "2026-10-05");
+    assert(pif::parse("MODEL=A\n# *.security_patch=2026-10-05")["systemPatchProperty"] == "system");
+    assert(pif::parse("{\n//\"ro.build.version.security_patch\":\"2026-10-05\",\n\"MODEL\":\"A\"}")["systemPatchProperty"] == "system");
+    assert(!pif::parse("{\"MODEL\":\"// \\\"ro.build.version.security_patch\\\": A\"}").contains("systemPatchProperty"));
+    assert(!pif::parse("MODEL=A\n# ro.build.version.security_patch=2026-10-05\nro.build.version.security_patch=2026-09-05").contains("systemPatchProperty"));
+    assert(pif::parse("#ro.build.version.security_patch=2026-10-05").empty());
     assert(pif::parse("{\"MODEL\":[]}").empty());
     assert(pif::parse("{broken").empty());
     assert(pif::parse("MODEL=\xff").empty());
@@ -125,6 +130,11 @@ int main() {
     assert(pif::settings(patch,false).properties.at(pif::systemPatch)=="2026-10-05");
     patch["systemPatchProperty"] = "explicit";
     assert(pif::settings(patch,false).properties.at(pif::systemPatch)=="2026-09-05");
+    patch["systemPatchProperty"] = "build";
+    patch.erase("SECURITY_PATCH");
+    const auto unknownPatch = pif::settings(patch,false);
+    assert(unknownPatch.preserveSystemPatch);
+    assert(!pif::propertyOverride(unknownPatch.properties,pif::systemPatch,unknownPatch.preserveSystemPatch));
     int fd[2]; assert(socketpair(AF_UNIX, SOCK_STREAM, 0, fd) == 0);
     std::thread writer([&] {
         uint32_t header[]{pif::magic, 3, 2};

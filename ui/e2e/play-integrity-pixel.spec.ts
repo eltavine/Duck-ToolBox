@@ -220,6 +220,55 @@ test("imports decoded report without treating omitted labels as failed", async (
   await expect(page.getByText(/Reported request time/)).toBeVisible()
 })
 
+test("compares two verdicts and can reverse the baseline", async ({ page, open }) => {
+  await open("/play-integrity/diagnostics")
+  await page.getByRole("button", { name: "Test history", exact: true }).click()
+  await page.getByRole("button", { name: "Import decoded report", exact: true }).click()
+  for (const [app, label] of [
+    ["example.baseline", "MEETS_BASIC_INTEGRITY"],
+    ["example.comparison", "MEETS_DEVICE_INTEGRITY"],
+  ]) {
+    await page.getByLabel("Decoded integrity report JSON", { exact: true }).fill(
+      JSON.stringify({
+        requestDetails: { requestPackageName: app },
+        deviceIntegrity: { deviceRecognitionVerdict: [label] },
+      }),
+    )
+    await page.getByRole("button", { name: "Import decoded report", exact: true }).last().click()
+    await expect(page.getByText(app, { exact: true })).toBeVisible()
+  }
+  await page.getByRole("button", { name: "Compare test records", exact: true }).click()
+  const basic = page
+    .getByRole("row")
+    .filter({ has: page.getByRole("rowheader", { name: "Basic" }) })
+  await expect(basic.getByRole("cell")).toHaveText([
+    "Passed (reported)",
+    "Not returned · reason unknown",
+  ])
+  await page.getByRole("combobox", { name: "Baseline record" }).click()
+  await page.getByRole("option", { name: /example.comparison/ }).click()
+  await expect(basic.getByRole("cell")).toHaveText([
+    "Not returned · reason unknown",
+    "Passed (reported)",
+  ])
+})
+
+test("system patch policy controls only the property editor", async ({ page, open }) => {
+  await open("/play-integrity/config")
+  const mode = page.getByRole("combobox", { name: "System patch property" })
+  const property = page.getByRole("textbox", {
+    name: "System property · ro.build.version.security_patch",
+  })
+  const build = page.getByRole("textbox", { name: "Security patch date · SECURITY_PATCH" })
+  await mode.click()
+  await page.getByRole("option", { name: "Keep system value" }).click()
+  await expect(property).toBeDisabled()
+  await expect(build).toBeEnabled()
+  await mode.click()
+  await page.getByRole("option", { name: "Use explicit date" }).click()
+  await expect(property).toBeEnabled()
+})
+
 for (const [locale, fetch, preview] of [
   ["en", "Fetch Pixel builds", "Preview selected fingerprint"],
   ["zh-CN", "获取 Pixel 构建", "预览所选指纹"],

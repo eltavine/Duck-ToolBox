@@ -16,7 +16,14 @@ const profilesSchema = z.object({
   ),
 })
 const resultSchema = z.enum(["unknown", "pass", "fail", "omitted"])
-const propertyPathSchema = z.enum(["disabled", "private", "callback", "no_rules", "unavailable"])
+const propertyPathSchema = z.enum([
+  "disabled",
+  "private",
+  "already_matches",
+  "callback",
+  "no_rules",
+  "unavailable",
+])
 const requestSchema = z.object({
   mode: z.enum(["unknown", "classic", "standard"]),
   timestamp_ms: z.number().int().positive().max(253402300799999).nullable().optional(),
@@ -51,6 +58,7 @@ const recordsSchema = z.object({
                 release: z.string().nullable(),
                 fingerprint: z.string().nullable(),
                 first_api: z.string().nullable(),
+                first_api_callback: z.string().nullable().optional(),
                 property_path: propertyPathSchema.nullable(),
               }),
             )

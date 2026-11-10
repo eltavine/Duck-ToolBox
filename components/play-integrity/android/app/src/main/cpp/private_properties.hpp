@@ -7,6 +7,7 @@ class PrivateProperties {
 public:
     bool prepare(const Settings &settings);
     size_t size() const { return expected.size(); }
+    bool patched() const { return applied; }
     size_t matching() const;
     const std::string *planned(std::string_view key) const {
         const auto found = expected.find(key);
@@ -14,5 +15,6 @@ public:
     }
 private:
     PropertyValues expected;
+    bool applied = false;
 };
 }

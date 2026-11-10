@@ -73,7 +73,7 @@ static std::string digest(JNIEnv *env,const std::string &raw) {
     return result;
 }
 static void includeField(nlohmann::json &fields, size_t &remaining, const char *key, std::string value) {
-    if (value.empty()) return;
+    if (value.empty() || value.size() > 256) return;
     const auto encoded = nlohmann::json(value).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
     const auto size = strlen(key) + 4 + encoded.size();
     if (size > remaining || nlohmann::json::parse(encoded) != value) return;

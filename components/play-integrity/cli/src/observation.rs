@@ -109,6 +109,56 @@ fn discover(engine: &Engine) -> (BTreeMap<u32, Process>, bool) {
     (live, complete)
 }
 
+fn valid_property_diagnostics(value: &Value) -> bool {
+    let private = value["private_requested"].as_u64().unwrap_or_default() != 0;
+    let hook = value["property_hook"] == true;
+    if let Some(path) = value.get("property_path") {
+        let consistent = match path.as_str() {
+            Some("private" | "already_matches") => private && !hook,
+            Some("callback") => hook && !private,
+            Some("disabled" | "no_rules" | "unavailable") => !private && !hook,
+            _ => false,
+        };
+        if !consistent {
+            return false;
+        }
+    }
+    if let Some(properties) = value.get("direct_properties") {
+        let Some(properties) = properties.as_object() else {
+            return false;
+        };
+        if !properties.iter().all(|(key, value)| {
+            DIAGNOSTIC_PROPERTIES.contains(&key.as_str())
+                && value
+                    .as_str()
+                    .is_some_and(|value| !value.is_empty() && value.len() < 92)
+        }) || value
+            .get("first_api_direct")
+            .is_some_and(|first_api| properties.get(DIAGNOSTIC_PROPERTIES[0]) != Some(first_api))
+        {
+            return false;
+        }
+    }
+    if let Some(keys) = value.get("long_properties") {
+        let Some(keys) = keys
+            .as_array()
+            .filter(|keys| keys.len() <= DIAGNOSTIC_PROPERTIES.len())
+        else {
+            return false;
+        };
+        return keys.iter().enumerate().all(|(index, key)| {
+            key.as_str().is_some_and(|name| {
+                DIAGNOSTIC_PROPERTIES.contains(&name)
+                    && !keys[..index].contains(key)
+                    && value["direct_properties"].get(name).is_none()
+                    && !(name == DIAGNOSTIC_PROPERTIES[0]
+                        && value.get("first_api_direct").is_some())
+            })
+        });
+    }
+    true
+}
+
 fn parse(raw: &[u8], boot: &str, pid: u32, process: &Process) -> Option<Value> {
     let mut result = None;
     for line in raw
@@ -188,29 +238,7 @@ fn parse(raw: &[u8], boot: &str, pid: u32, process: &Process) -> Option<Value> {
         }) {
             continue;
         }
-        if value.get("property_path").is_some_and(|path| {
-            !matches!(
-                path.as_str(),
-                Some("disabled" | "private" | "callback" | "no_rules" | "unavailable")
-            )
-        }) || value.get("direct_properties").is_some_and(|properties| {
-            !properties.as_object().is_some_and(|properties| {
-                properties.iter().all(|(key, value)| {
-                    DIAGNOSTIC_PROPERTIES.contains(&key.as_str())
-                        && value
-                            .as_str()
-                            .is_some_and(|value| !value.is_empty() && value.len() < 92)
-                })
-            })
-        }) || value.get("long_properties").is_some_and(|keys| {
-            !keys.as_array().is_some_and(|keys| {
-                keys.len() <= DIAGNOSTIC_PROPERTIES.len()
-                    && keys.iter().all(|key| {
-                        key.as_str()
-                            .is_some_and(|key| DIAGNOSTIC_PROPERTIES.contains(&key))
-                    })
-            })
-        }) {
+        if !valid_property_diagnostics(&value) {
             continue;
         }
         result = Some(value);
@@ -378,5 +406,45 @@ mod tests {
         invalid[offset] = 0xff;
         logs.extend(invalid);
         assert_eq!(parse(&logs, "boot", 42, &process), Some(value));
+    }
+
+    #[test]
+    fn direct_and_long_readbacks_must_be_consistent_with_the_recorded_path() {
+        let process = Process {
+            name: TARGETS[0],
+            start: "123".into(),
+        };
+        let legacy = json!({"pid":42,"process":process.name,"boot_id":"boot",
+            "revision":"a".repeat(64),"start":"123","build":{},"properties":{},
+            "first_api_direct":"34","property_hook":false});
+        let read = |value: &Value| {
+            parse(
+                format!("I/PIF/Observation(42): {value}").as_bytes(),
+                "boot",
+                42,
+                &process,
+            )
+        };
+        assert_eq!(read(&legacy), Some(legacy.clone()));
+        let mut current = legacy;
+        current["property_path"] = json!("private");
+        current["private_requested"] = json!(2);
+        current["private_matching"] = json!(1);
+        current["direct_properties"] = json!({"ro.product.first_api_level":"34"});
+        current["long_properties"] = json!(["ro.build.fingerprint"]);
+        assert_eq!(read(&current), Some(current.clone()));
+        for (key, conflicting) in [
+            ("property_path", json!("callback")),
+            ("first_api_direct", json!("33")),
+            ("long_properties", json!(["ro.product.first_api_level"])),
+            (
+                "long_properties",
+                json!(["ro.build.fingerprint", "ro.build.fingerprint"]),
+            ),
+        ] {
+            let mut invalid = current.clone();
+            invalid[key] = conflicting;
+            assert_eq!(read(&invalid), None);
+        }
     }
 }

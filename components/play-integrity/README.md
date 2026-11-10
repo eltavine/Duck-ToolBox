@@ -149,8 +149,9 @@ of Java `Build.VERSION.SECURITY_PATCH`. The default empty value preserves
 legacy automatic behavior. Select `system` to retain the system property even
 when a suffix rule or private default would otherwise replace it, `build` to
 use the configured Build patch, or `explicit` to use the exact property date.
-The importer preserves a commented-out exact property as `system` when the
-profile supplies neither an active exact rule nor a patch policy.
+The importer recognizes a commented-out exact property or
+`*.security_patch` rule in a nonempty profile. It keeps the system value
+when the profile supplies neither an active exact rule nor a patch policy.
 [PIFork commented-patch handling](https://github.com/osm0sis/PlayIntegrityFork/commit/3acf84a2e2f72e5a54cc6a4962e9680dbb7b069a)
 
 ## Pixel release candidates and activation
@@ -182,7 +183,8 @@ Previews can include `provenance` (source, device, build, fetch time and whether
 exact patch date is known). New official Pixel records also carry
 `identity_bound=true`, the complete fingerprint, incremental version, model and
 launch API. Snapshot save and read validate these against the identity fields and
-any paired properties. Older records without this binding remain readable and
+any paired properties. A separate system patch policy can coexist with a
+source patch date bound to the Build field. Older records without this binding remain readable and
 are identified as limited source records in the WebUI. `profile-save` can retain
 this optional metadata with an immutable candidate snapshot. Provenance is descriptive and not a verified
 integrity verdict. Official release metadata: <https://flash.android.com/>.
@@ -226,7 +228,8 @@ emits one snapshot after specialization with Build values, the property path,
 callback readings and requested values. For launch API, runtime SDK, system
 patch and fingerprint it also reports direct reads when Bionic supports them.
 Long properties are identified separately because the direct API cannot read
-their full value. The reader matches the logging PID, process name, start time and
+their full value. A private area update and values that already match are
+reported separately. The reader matches the logging PID, process name, start time and
 boot identity. It reads logs for live target PIDs under a shared deadline and
 rechecks their identities after the read. Values from the current configuration
 appear in `processes`.
@@ -234,6 +237,7 @@ The `targets` list also distinguishes an observed older revision, a running proc
 without a matching snapshot, and a target absent from a complete process scan.
 An incomplete scan leaves absent targets unknown. Readbacks describe startup.
 [Android property JNI](https://android.googlesource.com/platform/frameworks/base/+/android-16.0.0_r1/core/jni/android_os_SystemProperties.cpp)
+[Android 16 Bionic property reads](https://android.googlesource.com/platform/bionic/+/android-16.0.0_r1/libc/system_properties/system_properties.cpp)
 
 `record-import` accepts a decoded Play Integrity report and the current configuration
 `revision`. It stores only an allowlisted summary, never the token, nonce or account
@@ -247,7 +251,7 @@ error with no verdict labels. A prepared or reused provider does not prove which
 signals were cached.
 [Play Integrity request details](https://developer.android.com/google/play/integrity/verdicts#request-details-field)
 
-Records also keep compact readbacks for live processes matching the saved
-revision, when available at recording time. The WebUI can compare two saved
+Records also keep compact readbacks for up to two live processes per target
+matching the saved revision, when available at recording time. The WebUI can compare two saved
 records by verdict, environment, revision and these process readbacks. Older
 records remain readable and show missing fields as unavailable.

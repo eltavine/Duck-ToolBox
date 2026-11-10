@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "Eigenschaftswerte stimmen bereits überein",
       "disabled": "Eigenschaftsänderungen aus",
       "private": "Privater Eigenschaftsbereich",
       "callback": "Hook für Eigenschafts-Callback",

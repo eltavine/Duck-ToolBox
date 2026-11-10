@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "Property values already match",
       "disabled": "Property overrides off",
       "private": "Private property area",
       "callback": "Property callback hook",

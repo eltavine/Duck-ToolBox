@@ -228,6 +228,23 @@ fn archive_snapshots_reject_changed_identity_even_when_build_labels_still_match(
 }
 
 #[test]
+fn archive_provenance_distinguishes_the_source_patch_from_the_property_policy() {
+    let (_root, engine, catalog, raw) = fixture("release");
+    files::atomic(
+        &engine.data.join("custom.pif.json"),
+        br#"{"systemPatchProperty":"explicit","ro.build.version.security_patch":"2026-01-05"}"#,
+    )
+    .unwrap();
+    let candidate = candidate(&engine, &catalog, "bluejay", "release", &raw).unwrap();
+    let mut entries = config::parse(candidate["json"].as_str().unwrap(), "json").unwrap();
+    assert_eq!(entries[config::PATCH_MODE], "explicit");
+    assert_eq!(entries[config::SYSTEM_PATCH], "2026-01-05");
+    assert!(provenance(&candidate["provenance"], &entries).is_ok());
+    entries.insert("SECURITY_PATCH".into(), "2026-01-05".into());
+    assert!(provenance(&candidate["provenance"], &entries).is_err());
+}
+
+#[test]
 fn sha512_boot_digest_remains_reference_data() {
     let (_root, engine, mut catalog, raw) = fixture("release");
     let digest = "c".repeat(128);

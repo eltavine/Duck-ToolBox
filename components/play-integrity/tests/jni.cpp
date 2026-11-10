@@ -62,10 +62,10 @@ static void privatePropertyTests() {
     settings.properties = {{"ro.product.model","Exact"},{"ro.missing.model","Missing"}};
     settings.privateDefaults = {{"ro.product.model","Baseline"}};
     pif::PrivateProperties exact;
-    assert(exact.prepare(settings) && exact.size()==1 && exact.matching()==1);
+    assert(exact.prepare(settings) && exact.patched() && exact.size()==1 && exact.matching()==1);
     assert(patchCalls==1 && scans==0);
     pif::PrivateProperties unchanged;
-    assert(unchanged.prepare(settings) && unchanged.matching()==1 && patchCalls==1);
+    assert(unchanged.prepare(settings) && !unchanged.patched() && unchanged.matching()==1 && patchCalls==1);
 
     settings.properties.emplace("*.model","Suffix");
     settings.privateDefaults.emplace("ro.vendor.model","Baseline");
@@ -76,6 +76,13 @@ static void privatePropertyTests() {
     pif::PrivateProperties wildcard;
     assert(wildcard.prepare(settings) && wildcard.size()==2 && wildcard.matching()==2);
     assert(fixture[0].direct=="Exact" && fixture[1].direct=="Suffix" && scans==2);
+    fixture = {{pif::systemPatch,"2026-11-05","2026-11-05"},
+               {"ro.vendor.build.security_patch","2026-11-05","2026-11-05"}};
+    const auto preserved = pif::settings(pif::parse(
+        "SECURITY_PATCH=2026-10-05\n*.security_patch=2026-09-05\nsystemPatchProperty=system"), false);
+    pif::PrivateProperties patch;
+    assert(patch.prepare(preserved) && patch.size()==1 && patch.matching()==1);
+    assert(fixture[0].direct=="2026-11-05" && fixture[1].direct=="2026-09-05");
     fixture.clear();
 }
 
@@ -138,6 +145,10 @@ int main(int argc,char **argv) {
     assert(pif::observationPlan(scoped, empty) == nlohmann::json({{"FINGERPRINT","test/build"}}));
     scoped.nativeBuild = false; scoped.spoofBuild = 0; scoped.spoofVendingSdk = 1;
     assert(pif::observationPlan(scoped, empty) == nlohmann::json({{"sdk_ceiling","32"}}));
+    scoped.nativeBuild = true;
+    scoped.build["FINGERPRINT"] = std::string(257,'a');
+    scoped.build["SECURITY_PATCH"] = "2026-11-05";
+    assert(pif::observationPlan(scoped, empty) == nlohmann::json({{"SECURITY_PATCH","2026-11-05"}}));
     pif::applyBuildFields(env,{{"MODEL","Native \xf0\x9f\x98\x80"},{"SECURITY_PATCH","2026-11-05"},{"SDK_INT","32"},{"UNKNOWN","unused"}},false);
     pif::observe(env,"abc","com.android.vending","boot","start",false,3,2);
     record=nlohmann::json::parse(observation);

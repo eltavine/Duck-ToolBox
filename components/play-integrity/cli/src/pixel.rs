@@ -220,6 +220,9 @@ pub fn provenance(value: &Value, entries: &config::Entries) -> Result<Value> {
         }
     }
     for &(field, property) in rules::BUILD_PROPERTIES {
+        if property == config::SYSTEM_PATCH && config::has_patch_policy(entries) {
+            continue;
+        }
         if let Some(prop) = entries.get(property)
             && entries.get(field) != Some(prop)
         {

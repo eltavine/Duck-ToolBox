@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "I valori delle proprietà corrispondono già",
       "disabled": "Sostituzione delle proprietà disattivata",
       "private": "Area privata delle proprietà",
       "callback": "Hook del callback delle proprietà",

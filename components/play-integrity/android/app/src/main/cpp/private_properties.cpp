@@ -17,6 +17,8 @@ static bool matchesDirect(const char *name, const std::string &value) {
 }
 
 bool PrivateProperties::prepare(const Settings &settings) {
+    expected.clear();
+    applied = false;
 #ifdef DUCK_HAS_DEVICE_FAKER
     std::vector<Property> pending;
     struct Scan {
@@ -57,7 +59,9 @@ bool PrivateProperties::prepare(const Settings &settings) {
         for (const auto &rule : settings.privateDefaults) scan.find(rule.first);
     }
     if (result == 0 && !expected.empty() && expected.size() <= 1024) {
-        if (pending.empty() || duck_faker_patch_existing(pending.data(), pending.size())) return true;
+        if (pending.empty()) return true;
+        applied = duck_faker_patch_existing(pending.data(), pending.size());
+        if (applied) return true;
     }
     expected.clear();
 #else

@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "Giá trị thuộc tính đã khớp",
       "disabled": "Đã tắt ghi đè thuộc tính",
       "private": "Vùng thuộc tính riêng",
       "callback": "Móc callback thuộc tính",

@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "Nilai properti sudah cocok",
       "disabled": "Penggantian properti nonaktif",
       "private": "Area properti privat",
       "callback": "Hook callback properti",

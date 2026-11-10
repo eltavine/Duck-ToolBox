@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "属性值已匹配",
       "disabled": "属性覆盖已关闭",
       "private": "私有属性区",
       "callback": "属性回调 Hook",

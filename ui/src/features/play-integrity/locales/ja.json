@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "プロパティ値は一致済み",
       "disabled": "プロパティの上書きは無効",
       "private": "プライベートプロパティ領域",
       "callback": "プロパティコールバックフック",

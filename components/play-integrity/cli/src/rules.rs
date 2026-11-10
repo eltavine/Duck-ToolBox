@@ -222,6 +222,21 @@ mod tests {
             assert_eq!(suggested_patch(&entries), expected, "{config}");
         }
     }
+    #[test]
+    fn patch_link_respects_the_property_policy_and_partition_boundaries() {
+        let raw = "SECURITY_PATCH=2026-10-05\nro.build.version.security_patch=2026-09-05";
+        for (mode, expected) in [
+            ("system", None),
+            ("explicit", None),
+            ("build", Some("2026-10-05")),
+        ] {
+            let mut entries =
+                crate::config::parse(&format!("{raw}\n{PATCH_MODE}={mode}"), "prop").unwrap();
+            assert_eq!(suggested_patch(&entries), expected);
+            entries.insert("ro.vendor.build.security_patch".into(), "2026-08-05".into());
+            assert_eq!(suggested_patch(&entries), None);
+        }
+    }
 
     #[test]
     fn consistency_checks_follow_property_hook_precedence_and_switches() {

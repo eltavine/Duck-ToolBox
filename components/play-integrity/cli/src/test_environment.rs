@@ -25,11 +25,18 @@ fn version(engine: &Engine, package: &str) -> Option<String> {
     })
 }
 fn process_readbacks(runtime: &Value) -> Vec<Value> {
-    runtime["processes"]
-        .as_array()
+    let Some(processes) = runtime["processes"].as_array() else {
+        return Vec::new();
+    };
+    crate::observation::TARGETS
         .into_iter()
-        .flatten()
-        .take(4)
+        .flat_map(|target| {
+            processes
+                .iter()
+                .rev()
+                .filter(move |process| process["process"] == target)
+                .take(2)
+        })
         .map(|process| {
             json!({
                 "process":process["process"],
@@ -38,6 +45,7 @@ fn process_readbacks(runtime: &Value) -> Vec<Value> {
                 "release":process["build"]["RELEASE"],
                 "fingerprint":process["build"]["FINGERPRINT"],
                 "first_api":process["first_api_direct"],
+                "first_api_callback":process["properties"]["ro.product.first_api_level"],
                 "property_path":process["property_path"],
             })
         })
@@ -54,4 +62,35 @@ pub fn capture(engine: &Engine, revision: &str) -> Result<Value> {
         "gms_version":version(engine,"com.google.android.gms"),"store_version":version(engine,"com.android.vending"),
         "processes":process_readbacks(&runtime)}),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_target_keeps_compact_readbacks_when_one_has_several_pids() {
+        let processes: Vec<_> = (1..=5)
+            .map(|pid| {
+                json!({
+                    "pid":pid,"process":crate::observation::TARGETS[usize::from(pid == 5)],
+                    "build":{"SDK_INT":"36","EXTRA":"ignored"},
+                    "properties":{"ro.product.first_api_level":"34"},
+                    "first_api_direct":"33","start":"ignored"
+                })
+            })
+            .collect();
+        let readbacks = process_readbacks(&json!({"processes":processes}));
+        assert_eq!(
+            readbacks
+                .iter()
+                .map(|p| p["pid"].as_u64().unwrap())
+                .collect::<Vec<_>>(),
+            [4, 3, 5]
+        );
+        assert_eq!(readbacks[0]["sdk"], "36");
+        assert_eq!(readbacks[0]["first_api"], "33");
+        assert_eq!(readbacks[0]["first_api_callback"], "34");
+        assert!(readbacks[0].get("build").is_none() && readbacks[0].get("start").is_none());
+    }
 }

@@ -53,7 +53,7 @@ public:
         if(injectJava) java.initialize(env,std::move(dex),settings);
         const char *propertyPath = "disabled";
         if (settings.spoofProps) {
-            if (requested) propertyPath = "private";
+            if (requested) propertyPath = privateProperties.patched() ? "private" : "already_matches";
             else if (propertyHook) propertyPath = "callback";
             else if (settings.properties.empty() && settings.privateDefaults.empty()) propertyPath = "no_rules";
             else propertyPath = "unavailable";

@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "قيم الخصائص مطابقة بالفعل",
       "disabled": "تجاوز الخصائص متوقف",
       "private": "منطقة خصائص خاصة",
       "callback": "اعتراض رد نداء الخصائص",

@@ -25,6 +25,15 @@ const baseline = computed(
       (record) => record.id === baselineId.value && record.id !== selected.value?.id,
     ) ?? props.records.find((record) => record.id !== selected.value?.id),
 )
+function chooseRecord(side: "baseline" | "comparison", id: string) {
+  if (side === "baseline") {
+    if (id === selected.value?.id) selectedId.value = baseline.value?.id ?? ""
+    baselineId.value = id
+  } else {
+    if (id === baseline.value?.id) baselineId.value = selected.value?.id ?? ""
+    selectedId.value = id
+  }
+}
 function describe(record: TestRecord) {
   const date = new Date(record.created * 1000).toLocaleString(props.locale)
   return `${record.app} · ${date} · ${record.revision.slice(0, 8)}`
@@ -36,7 +45,9 @@ function readbacks(record: TestRecord) {
         [
           process.process,
           `SDK ${process.sdk ?? "—"}`,
-          `API ${process.first_api ?? "—"}`,
+          process.first_api && `API ${process.first_api} (${t("inspection.directReadback")})`,
+          process.first_api_callback &&
+            `API ${process.first_api_callback} (${t("inspection.callbackReadback")})`,
           process.release,
           process.property_path ? t(`inspection.propertyPath.${process.property_path}`) : null,
           process.fingerprint,
@@ -76,15 +87,13 @@ const rows = computed(() => {
     <div class="grid min-w-0 gap-3 sm:grid-cols-2">
       <Field class="min-w-0">
         <FieldLabel for="pif-history-baseline">{{ t("history.baseline") }}</FieldLabel>
-        <Select :model-value="baseline?.id" @update:model-value="baselineId = String($event)">
+        <Select
+          :model-value="baseline?.id"
+          @update:model-value="chooseRecord('baseline', String($event))"
+        >
           <SelectTrigger id="pif-history-baseline" class="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem
-              v-for="record in records"
-              :key="record.id"
-              :value="record.id"
-              :disabled="record.id === selected?.id"
-            >
+            <SelectItem v-for="record in records" :key="record.id" :value="record.id">
               {{ describe(record) }}
             </SelectItem>
           </SelectContent>
@@ -92,15 +101,13 @@ const rows = computed(() => {
       </Field>
       <Field class="min-w-0">
         <FieldLabel for="pif-history-selected">{{ t("history.comparison") }}</FieldLabel>
-        <Select :model-value="selected?.id" @update:model-value="selectedId = String($event)">
+        <Select
+          :model-value="selected?.id"
+          @update:model-value="chooseRecord('comparison', String($event))"
+        >
           <SelectTrigger id="pif-history-selected" class="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem
-              v-for="record in records"
-              :key="record.id"
-              :value="record.id"
-              :disabled="record.id === baseline?.id"
-            >
+            <SelectItem v-for="record in records" :key="record.id" :value="record.id">
               {{ describe(record) }}
             </SelectItem>
           </SelectContent>

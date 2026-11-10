@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "屬性值已相符",
       "disabled": "屬性覆寫已關閉",
       "private": "私有屬性區",
       "callback": "屬性回呼 Hook",

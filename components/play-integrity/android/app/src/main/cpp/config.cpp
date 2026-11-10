@@ -7,6 +7,46 @@
 #include <charconv>
 #include <sstream>
 namespace pif {
+static constexpr auto patchModeKey = "systemPatchProperty";
+
+static std::string_view trimmed(std::string_view text) {
+    constexpr auto whitespace = " \t\r\n";
+    const auto first = text.find_first_not_of(whitespace);
+    if (first == std::string_view::npos) return {};
+    return text.substr(first, text.find_last_not_of(whitespace) - first + 1);
+}
+
+static bool commentedPatchKey(std::string_view key) {
+    return key == systemPatch || key == "*.security_patch";
+}
+
+static bool commentedJsonPatch(std::string_view raw) {
+    if (raw.find("//") == std::string_view::npos) return false;
+    for (size_t pos = 0; pos < raw.size(); ++pos) {
+        if (raw[pos] == '"') {
+            while (++pos < raw.size() && raw[pos] != '"') {
+                if (raw[pos] == '\\') ++pos;
+            }
+        } else if (raw.substr(pos).starts_with("//")) {
+            const auto start = pos + 2;
+            const auto end = raw.find('\n', start);
+            const auto comment = trimmed(raw.substr(start, end - start));
+            if (comment.starts_with('"')) {
+                const auto quote = comment.find('"', 1);
+                if (quote != std::string_view::npos && commentedPatchKey(comment.substr(1, quote - 1))
+                    && trimmed(comment.substr(quote + 1)).starts_with(':')) return true;
+            }
+            if (end == std::string_view::npos) break;
+            pos = end;
+        } else if (raw.substr(pos).starts_with("/*")) {
+            const auto end = raw.find("*/", pos + 2);
+            if (end == std::string_view::npos) break;
+            pos = end + 1;
+        }
+    }
+    return false;
+}
+
 int number(const nlohmann::json &value, int fallback) {
     if (!value.is_string()) return fallback;
     const auto text = value.get<std::string>();
@@ -17,14 +57,25 @@ int number(const nlohmann::json &value, int fallback) {
 nlohmann::json parse(const std::string &raw) {
     if (raw.size() > max_config) return {};
     nlohmann::json result;
-    if (nlohmann::json::accept(raw, true)) result = nlohmann::json::parse(raw, nullptr, false, true);
-    else {
+    bool commentedPatch = false;
+    if (nlohmann::json::accept(raw, true)) {
+        result = nlohmann::json::parse(raw, nullptr, false, true);
+        commentedPatch = commentedJsonPatch(raw);
+    } else {
         result = nlohmann::json::object();
         std::istringstream stream(raw);
         std::string line;
         while (std::getline(stream, line)) {
             const auto first = line.find_first_not_of(" \t\r");
-            if (first == std::string::npos || line[first] == '#') continue;
+            if (first == std::string::npos) continue;
+            if (line[first] == '#') {
+                const auto delimiter = line.find('=', first + 1);
+                if (delimiter != std::string::npos) {
+                    const auto key = std::string_view(line).substr(first + 1, delimiter - first - 1);
+                    commentedPatch |= commentedPatchKey(trimmed(key));
+                }
+                continue;
+            }
             auto delimiter = line.find('=', first);
             if (delimiter == std::string::npos) return {};
             auto key = line.substr(first, delimiter - first);
@@ -40,6 +91,10 @@ nlohmann::json parse(const std::string &raw) {
             if (end != std::string::npos) value.resize(end + 1);
             result[key] = value;
         }
+    }
+    if (commentedPatch && result.is_object() && !result.empty() &&
+        !result.contains(systemPatch) && !result.contains(patchModeKey)) {
+        result[patchModeKey] = "system";
     }
     if (!result.is_object() || result.size() > 512) return {};
     for (auto &entry : result.items()) {
@@ -122,8 +177,8 @@ Settings settings(nlohmann::json config, bool vending) {
     result.spoofBuild=take("spoofBuild",1); result.spoofProps=take("spoofProps",1);
     result.spoofProvider=take("spoofProvider",result.fullInjection ? 0 : 1); result.spoofSignature=take("spoofSignature",0);
     result.spoofVendingSdk=take("spoofVendingSdk",0);
-    const auto patchMode = config.value("systemPatchProperty", std::string());
-    config.erase("systemPatchProperty");
+    const auto patchMode = config.value(patchModeKey, std::string());
+    config.erase(patchModeKey);
     auto finger=config.value("spoofVendingFinger",std::string("0")); config.erase("spoofVendingFinger");
     const bool legacyFingerprint=!finger.empty() && finger!="0";
     if (finger.empty() || finger=="0" || finger=="1") {

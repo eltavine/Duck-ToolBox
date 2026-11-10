@@ -10,6 +10,11 @@ use std::collections::BTreeMap;
 pub type Entries = BTreeMap<String, String>;
 pub const SYSTEM_PATCH: &str = "ro.build.version.security_patch";
 pub const PATCH_MODE: &str = "systemPatchProperty";
+const COMMENTED_PATCH_KEYS: [&str; 2] = [SYSTEM_PATCH, "*.security_patch"];
+pub fn has_patch_policy(entries: &Entries) -> bool {
+    entries.get(PATCH_MODE).is_some_and(|mode| !mode.is_empty())
+}
+
 pub const ADVANCED: &[(&str, &str)] = &[
     ("fullInjection", "1"),
     ("spoofBuild", "1"),
@@ -20,7 +25,6 @@ pub const ADVANCED: &[(&str, &str)] = &[
     ("spoofVendingFinger", "0"),
     ("spoofVendingSdk", "0"),
     ("verboseLogs", "0"),
-    (PATCH_MODE, ""),
 ];
 const BOOLEAN_FLAGS: &[&str] = &[
     "fullInjection",
@@ -64,7 +68,7 @@ pub fn parse(raw: &str, format: &str) -> Result<Entries> {
             if let Some(comment) = line.strip_prefix('#') {
                 commented_patch |= comment
                     .split_once('=')
-                    .is_some_and(|(key, _)| key.trim() == SYSTEM_PATCH);
+                    .is_some_and(|(key, _)| COMMENTED_PATCH_KEYS.contains(&key.trim()));
                 continue;
             }
             if line.is_empty() {
@@ -81,7 +85,7 @@ pub fn parse(raw: &str, format: &str) -> Result<Entries> {
     } else {
         bail!("unsupported format: {format}");
     }
-    if commented_patch && !entries.contains_key(SYSTEM_PATCH) {
+    if commented_patch && !entries.is_empty() && !entries.contains_key(SYSTEM_PATCH) {
         entries
             .entry(PATCH_MODE.into())
             .or_insert_with(|| "system".into());
@@ -126,8 +130,11 @@ fn strip_comments(raw: &str) -> Result<(String, bool)> {
             let comment: String = chars.by_ref().take_while(|&ch| ch != '\n').collect();
             commented_patch |= comment
                 .trim_start()
-                .strip_prefix("\"ro.build.version.security_patch\"")
-                .is_some_and(|rest| rest.trim_start().starts_with(':'));
+                .strip_prefix('"')
+                .and_then(|field| field.split_once('"'))
+                .is_some_and(|(key, rest)| {
+                    COMMENTED_PATCH_KEYS.contains(&key) && rest.trim_start().starts_with(':')
+                });
             out.push('\n');
         } else if c == '/' && chars.peek() == Some(&'*') {
             chars.next();
@@ -242,7 +249,7 @@ pub fn migrate(entries: &mut Entries, advanced: bool, force: bool) {
             .or_insert(if value == "1" { "1" } else { "0" }.into());
     }
     for &(field, prop) in crate::rules::BUILD_PROPERTIES {
-        if prop == SYSTEM_PATCH && entries.get(PATCH_MODE).is_some_and(|mode| !mode.is_empty()) {
+        if prop == SYSTEM_PATCH && has_patch_policy(entries) {
             continue;
         }
         if let Some(value) = entries.get(field).cloned() {
@@ -338,10 +345,13 @@ pub fn retain_advanced(entries: &mut Entries, previous: &Value) {
             entries.insert((*key).into(), value.into());
         }
     }
-    if previous[PATCH_MODE] == "explicit"
-        && let Some(value) = previous[SYSTEM_PATCH].as_str()
-    {
-        entries.insert(SYSTEM_PATCH.into(), value.into());
+    if let Some(mode) = previous[PATCH_MODE].as_str() {
+        entries.insert(PATCH_MODE.into(), mode.into());
+        if mode == "explicit"
+            && let Some(value) = previous[SYSTEM_PATCH].as_str()
+        {
+            entries.insert(SYSTEM_PATCH.into(), value.into());
+        }
     }
 }
 
@@ -388,6 +398,7 @@ mod tests {
     fn commented_system_patch_survives_import_and_migration() {
         for raw in [
             "SECURITY_PATCH=2026-10-05\n# ro.build.version.security_patch=2026-10-05",
+            "SECURITY_PATCH=2026-10-05\n# *.security_patch=2026-10-05",
             "{\n // \"ro.build.version.security_patch\": \"2026-10-05\",\n \"SECURITY_PATCH\": \"2026-10-05\"\n}",
         ] {
             let mut entries = parse(raw, "auto").unwrap();
@@ -411,6 +422,17 @@ mod tests {
         )
         .unwrap();
         assert!(!string.contains_key(PATCH_MODE));
+        let vendor = parse(
+            "MODEL=Phone\n#ro.vendor.build.security_patch=2026-10-05",
+            "prop",
+        )
+        .unwrap();
+        assert!(!vendor.contains_key(PATCH_MODE));
+        assert!(
+            parse("#ro.build.version.security_patch=2026-10-05", "prop")
+                .unwrap()
+                .is_empty()
+        );
     }
     #[test]
     fn explicit_system_patch_requires_a_calendar_date() {
@@ -419,6 +441,16 @@ mod tests {
             let raw = format!("systemPatchProperty=explicit\n{SYSTEM_PATCH}={date}");
             assert_eq!(parse(&raw, "prop").is_ok(), date == "2028-02-29");
         }
+    }
+    #[test]
+    fn only_a_saved_patch_choice_overrides_the_candidate_policy() {
+        let mut previous = parse("MODEL=Existing", "prop").unwrap();
+        migrate(&mut previous, true, false);
+        let mut candidate = parse("MODEL=Candidate\n#*.security_patch=2026-10-05", "prop").unwrap();
+        retain_advanced(&mut candidate, &json!(previous));
+        assert_eq!(candidate[PATCH_MODE], "system");
+        retain_advanced(&mut candidate, &json!({PATCH_MODE:""}));
+        assert_eq!(candidate[PATCH_MODE], "");
     }
     #[test]
     fn kow_prop_flags_are_normalized_without_overwriting_explicit_choices() {

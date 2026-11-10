@@ -158,6 +158,7 @@
   },
   "inspection": {
     "propertyPath": {
+      "already_matches": "Wartości właściwości już są zgodne",
       "disabled": "Nadpisywanie właściwości wyłączone",
       "private": "Prywatny obszar właściwości",
       "callback": "Przechwytywanie wywołania zwrotnego właściwości",
