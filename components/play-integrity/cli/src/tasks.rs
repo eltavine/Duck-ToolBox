@@ -228,11 +228,7 @@ pub fn work(engine: &Engine, id: &str) -> Result<Value> {
             .or_insert("32".into());
         config::migrate(&mut entries, true, false);
         let previous = config::current(engine)?;
-        for (key, _) in config::ADVANCED {
-            if let Some(value) = previous["entries"][*key].as_str() {
-                entries.insert((*key).into(), value.into());
-            }
-        }
+        config::retain_advanced(&mut entries, &previous["entries"]);
         if input["strong"].as_bool().unwrap_or(true) {
             entries.insert("spoofProvider".into(), "0".into());
         }

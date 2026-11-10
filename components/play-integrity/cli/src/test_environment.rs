@@ -24,12 +24,34 @@ fn version(engine: &Engine, package: &str) -> Option<String> {
         (name == format!("package:{package}") && value.parse::<u64>().is_ok()).then(|| value.into())
     })
 }
-pub fn capture(engine: &Engine) -> Result<Value> {
+fn process_readbacks(runtime: &Value) -> Vec<Value> {
+    runtime["processes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .take(4)
+        .map(|process| {
+            json!({
+                "process":process["process"],
+                "pid":process["pid"],
+                "sdk":process["build"]["SDK_INT"],
+                "release":process["build"]["RELEASE"],
+                "fingerprint":process["build"]["FINGERPRINT"],
+                "first_api":process["first_api_direct"],
+                "property_path":process["property_path"],
+            })
+        })
+        .collect()
+}
+
+pub fn capture(engine: &Engine, revision: &str) -> Result<Value> {
     let sdk = output(engine, Command::new("getprop").arg("ro.build.version.sdk"))
         .and_then(|v| v.parse::<u32>().ok());
+    let runtime = crate::observation::read(engine, revision);
     Ok(
         json!({"boot_id":files::read(&engine.device("/proc/sys/kernel/random/boot_id"))?.trim(),
         "activation":crate::activation::pending(engine)?,"system_sdk":sdk,
-        "gms_version":version(engine,"com.google.android.gms"),"store_version":version(engine,"com.android.vending")}),
+        "gms_version":version(engine,"com.google.android.gms"),"store_version":version(engine,"com.android.vending"),
+        "processes":process_readbacks(&runtime)}),
     )
 }

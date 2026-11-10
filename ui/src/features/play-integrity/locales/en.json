@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "On disable, restore only recorded DenyList changes that have not been edited externally. Magisk may terminate affected processes. Unrecorded older changes are not guessed.",
   "persistRestoreHelp": "Persistent compatibility properties follow upstream restoration: recorded original values are written back and can overwrite later changes to those properties.",
   "editing": {
+    "patchMode": "System patch property",
+    "patchModeHelp": "Controls the system property separately from the Java Build patch date.",
+    "patchModes": {
+      "legacy": "Automatic (legacy)",
+      "system": "Keep system value",
+      "build": "Use configured Build patch",
+      "explicit": "Use explicit date"
+    },
     "sync": "Fill matching properties",
     "syncHelp": "Copies nonempty Build values to their matching properties in this draft. Review changes before applying.",
     "more": "More device fields",
@@ -149,6 +157,14 @@
     "invalid": "This snapshot could not be read. Other snapshots are available."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Property overrides off",
+      "private": "Private property area",
+      "callback": "Property callback hook",
+      "no_rules": "No property rules",
+      "unavailable": "Property override unavailable"
+    },
+    "longProperty": "Long property · callback only",
     "private": "Private properties matched · {matched}/{total}",
     "title": "Information comparison",
     "help": "Compare current system property readings with the saved Build and property overrides. Other modules may already affect system readings.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Requested SDK ceiling"
   },
   "history": {
+    "processReadbacks": "Process readbacks",
+    "compare": "Compare test records",
+    "baseline": "Baseline record",
+    "comparison": "Comparison record",
+    "configRevision": "Configuration revision",
     "title": "Test history",
     "help": "Manual observations, linked to the saved configuration and engine mode at recording time. These are not verified verdicts. Keeps the latest 24 records.",
     "add": "Record a test",

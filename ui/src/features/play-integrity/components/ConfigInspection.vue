@@ -9,6 +9,12 @@ import SettingDetails from "./SettingDetails.vue"
 const { t } = useIntegrityI18n()
 const client = useQueryClient()
 const data = useQuery({ queryKey: ["play-integrity.inspection"], queryFn: libraryApi.inspect })
+const directKeys = new Set([
+  "ro.product.first_api_level",
+  "ro.build.version.sdk",
+  "ro.build.fingerprint",
+  "ro.build.version.security_patch",
+])
 async function refresh() {
   await Promise.all([
     data.refetch(),
@@ -35,6 +41,10 @@ async function refresh() {
       <p v-if="data.data.value?.runtime_error" role="status" class="mt-2 text-sm">
         {{ t("inspection.runtimeError") }}
       </p>
+      <p v-if="data.data.value?.patch_property_mode" class="text-muted-foreground mt-2 text-sm">
+        {{ t("editing.patchMode") }} ·
+        {{ t(`editing.patchModes.${data.data.value.patch_property_mode}`) }}
+      </p>
       <ul v-if="data.data.value?.targets.length" class="mt-3 space-y-2 text-sm">
         <li v-for="target in data.data.value.targets" :key="`${target.process}:${target.pid}`">
           <span dir="ltr" class="font-mono text-xs break-all">
@@ -59,6 +69,10 @@ async function refresh() {
           {{ t("guide.checked") }}: {{ new Date(process.observed_at * 1000).toLocaleString() }}
         </p>
         <p class="text-muted-foreground mt-1">
+          <template v-if="process.property_path">
+            {{ t(`inspection.propertyPath.${process.property_path}`)
+            }}<template v-if="process.private_requested"> · </template>
+          </template>
           <template v-if="process.private_requested">
             {{
               t("inspection.private", {
@@ -67,7 +81,7 @@ async function refresh() {
               })
             }}
           </template>
-          <template v-else>
+          <template v-else-if="!process.property_path">
             {{ t("inspection.hook") }}: {{ t(process.property_hook ? "on" : "off") }}
           </template>
         </p>
@@ -123,12 +137,17 @@ async function refresh() {
                 {{ t("inspection.callbackReadback") }} ·
                 {{ process.properties[row.property] || t("inspection.unknown") }}
               </p>
-              <p
-                v-if="row.property === 'ro.product.first_api_level'"
-                class="mt-1 break-all font-mono text-xs"
-              >
+              <p v-if="directKeys.has(row.property)" class="mt-1 break-all font-mono text-xs">
                 {{ t("inspection.directReadback") }} ·
-                {{ process.first_api_direct || t("inspection.unknown") }}
+                {{
+                  process.long_properties?.includes(row.property)
+                    ? t("inspection.longProperty")
+                    : (process.direct_properties?.[row.property] ??
+                      (row.property === "ro.product.first_api_level"
+                        ? process.first_api_direct
+                        : undefined) ??
+                      t("inspection.unknown"))
+                }}
               </p>
             </dd>
           </div>

@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "La désactivation restaure uniquement les changements DenyList enregistrés et non modifiés ailleurs. Magisk peut terminer les processus concernés. Les anciens changements non enregistrés ne sont pas devinés.",
   "persistRestoreHelp": "Les propriétés persistantes suivent la restauration amont : les valeurs originales enregistrées sont réécrites et peuvent remplacer des changements ultérieurs.",
   "editing": {
+    "patchMode": "Propriété du correctif système",
+    "patchModeHelp": "Contrôle la propriété système séparément de la date du correctif de Java Build.",
+    "patchModes": {
+      "legacy": "Automatique (ancien comportement)",
+      "system": "Conserver la valeur système",
+      "build": "Utiliser le correctif Build configuré",
+      "explicit": "Utiliser une date explicite"
+    },
     "sync": "Recopier dans les propriétés",
     "syncHelp": "Copie les valeurs Build non vides dans les propriétés correspondantes du brouillon. Vérifiez les différences avant application.",
     "more": "Autres champs de l’appareil",
@@ -149,6 +157,14 @@
     "invalid": "Cet instantané est illisible. Les autres restent disponibles."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Remplacement des propriétés désactivé",
+      "private": "Zone de propriétés privée",
+      "callback": "Interception du rappel de propriété",
+      "no_rules": "Aucune règle de propriété",
+      "unavailable": "Remplacement des propriétés indisponible"
+    },
+    "longProperty": "Propriété longue · rappel uniquement",
     "private": "Propriétés privées correspondantes · {matched}/{total}",
     "title": "Comparaison des informations",
     "help": "Compare les propriétés système actuelles aux remplacements Build et propriétés enregistrés. D’autres modules peuvent déjà modifier les valeurs système.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Limite de SDK demandée"
   },
   "history": {
+    "processReadbacks": "Lectures du processus",
+    "compare": "Comparer les tests",
+    "baseline": "Test de référence",
+    "comparison": "Test comparé",
+    "configRevision": "Révision de configuration",
     "title": "Historique des tests",
     "help": "Observations manuelles associées à la configuration et au mode enregistrés à cet instant. Ce ne sont pas des verdicts vérifiés. Conserve les 24 dernières entrées.",
     "add": "Consigner un test",

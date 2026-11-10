@@ -18,6 +18,7 @@ export const identityPairs = [
 export function pairedDraft(entries: Record<string, string>): Record<string, string> {
   const result = { ...entries }
   for (const [field, property] of identityPairs) {
+    if (field === "SECURITY_PATCH" && entries.systemPatchProperty) continue
     if (entries[field]) result[property] = entries[field]
   }
   return result

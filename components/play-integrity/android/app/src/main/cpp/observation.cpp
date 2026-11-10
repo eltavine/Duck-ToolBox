@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // One bounded, process-local readback. Log records are diagnostic data, never verdicts.
 #include "observation.hpp"
+#include "private_properties.hpp"
 #include "transport.hpp"
 #include <android/log.h>
+#include <algorithm>
+#include <array>
 #include <fstream>
 #include <sstream>
 #include <cstring>
@@ -10,6 +13,9 @@
 #include <sys/system_properties.h>
 #include <unistd.h>
 namespace pif {
+static constexpr std::array diagnosticProperties{
+    "ro.product.first_api_level", "ro.build.version.sdk", systemPatch, "ro.build.fingerprint",
+};
 static std::string line(const char *path) {
     std::ifstream file(path); std::string value; std::getline(file,value);
     return value.size() <= 4096 ? value : std::string();
@@ -75,11 +81,12 @@ static void includeField(nlohmann::json &fields, size_t &remaining, const char *
     fields[key] = std::move(value);
 }
 
-nlohmann::json observationPlan(const Settings &settings, const std::string *firstApi) {
+nlohmann::json observationPlan(const Settings &settings, const PrivateProperties &properties) {
     auto plan = nlohmann::json::object();
-    size_t budget = 480;
+    size_t budget = 440;
     if (settings.nativeBuild || settings.spoofBuild) {
         includeField(plan, budget, "FINGERPRINT", settings.build.value("FINGERPRINT", std::string()));
+        includeField(plan, budget, "SECURITY_PATCH", settings.build.value("SECURITY_PATCH", std::string()));
         if (!settings.vending) {
             for (const auto *field : {"SDK_INT", "DEVICE_INITIAL_SDK_INT"}) {
                 includeField(plan, budget, field, settings.build.value(field, std::string()));
@@ -92,19 +99,28 @@ nlohmann::json observationPlan(const Settings &settings, const std::string *firs
     } else if (settings.vending && settings.spoofVendingFinger > 0) {
         includeField(plan, budget, "FINGERPRINT", settings.vendingFingerprint);
     }
-    if (firstApi) includeField(plan, budget, "ro.product.first_api_level", *firstApi);
+    if (settings.spoofProps) {
+        for (const auto *key : diagnosticProperties) {
+            const auto *value = properties.size() ? properties.planned(key)
+                : propertyOverride(settings.properties, key, settings.preserveSystemPatch);
+            if (value) includeField(plan, budget, key, *value);
+        }
+    }
     return plan;
 }
 
 void observe(JNIEnv *env,const std::string &raw,const std::string &process,
              const std::string &boot,const std::string &start,bool propertyHook,
-             size_t privateRequested,size_t privateMatching,const nlohmann::json &planned) {
+             size_t privateRequested,size_t privateMatching,const nlohmann::json &planned,
+             std::string_view propertyPath) {
     if(raw.size()>max_config||env->PushLocalFrame(128)<0) {env->ExceptionClear();return;}
     const auto revision=digest(env,raw);
     nlohmann::json build=nlohmann::json::object(),props=nlohmann::json::object();
     // Give each readback group its own budget so long fields cannot hide the
     // process identity or private-property result from the diagnostics.
-    size_t buildBudget=1180, propertyBudget=1180;
+    size_t buildBudget=1080, propertyBudget=1080, directBudget=310;
+    auto direct = nlohmann::json::object();
+    auto longProperties = nlohmann::json::array();
     for(const auto *key:{"SDK_INT","DEVICE_INITIAL_SDK_INT"}) {
         auto type=env->FindClass("android/os/Build$VERSION");
         if(error(env)||!type) continue;
@@ -127,24 +143,38 @@ void observe(JNIEnv *env,const std::string &raw,const std::string &process,
     }
     for(const auto *key:{"ro.product.first_api_level","ro.build.version.sdk","ro.build.fingerprint","ro.build.version.security_patch","ro.product.model","ro.product.brand","ro.product.manufacturer","ro.product.name","ro.product.device","ro.build.id","ro.build.version.release","ro.build.version.incremental","ro.build.type","ro.build.tags"}) {
         if(const auto *info=__system_property_find(key)) {
-            std::string value;
-            __system_property_read_callback(info,[](void *cookie,const char *,const char *text,uint32_t) {
-                if(text && strlen(text)<=256) *static_cast<std::string *>(cookie)=text;
-            },&value);
-            includeField(props,propertyBudget,key,std::move(value));
+            struct Reading { std::string value; uint32_t serial = 0; } reading;
+            __system_property_read_callback(info,[](void *cookie,const char *,const char *text,uint32_t serial) {
+                auto &result = *static_cast<Reading *>(cookie);
+                result.serial = serial;
+                if(text && strlen(text)<=256) result.value=text;
+            },&reading);
+            includeField(props,propertyBudget,key,std::move(reading.value));
+            if (!std::ranges::any_of(diagnosticProperties, [key](const char *candidate) {
+                return std::string_view(key) == candidate;
+            })) continue;
+            // All diagnostic keys are read-only. Bionic uses bit 16 for their long encoding.
+            if (reading.serial & (1u << 16)) {
+                longProperties.push_back(key);
+                continue;
+            }
+            char value[PROP_VALUE_MAX]{};
+            const int length = __system_property_get(key, value);
+            if (length > 0 && length < static_cast<int>(sizeof(value))) {
+                includeField(direct, directBudget, key, std::string(value, static_cast<size_t>(length)));
+            }
         }
     }
     auto observation=nlohmann::json({{"revision",revision},{"boot_id",boot},{"start",start},{"pid",getpid()},
         {"process",process},{"build",build},{"properties",props},{"property_hook",propertyHook},
         {"private_requested",privateRequested},{"private_matching",privateMatching},
         {"observed_at",std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count()}});
-    char firstApi[PROP_VALUE_MAX]{};
-    const auto length = __system_property_get("ro.product.first_api_level", firstApi);
-    size_t directBudget = 128;
-    if (length > 0 && length < static_cast<int>(sizeof(firstApi))) {
-        includeField(observation, directBudget, "first_api_direct",
-                     std::string(firstApi, static_cast<size_t>(length)));
+    if (direct.contains("ro.product.first_api_level")) {
+        observation["first_api_direct"] = direct["ro.product.first_api_level"];
     }
+    if (!direct.empty()) observation["direct_properties"] = std::move(direct);
+    if (!longProperties.empty()) observation["long_properties"] = std::move(longProperties);
+    if (!propertyPath.empty()) observation["property_path"] = propertyPath;
     if (!planned.empty()) observation["planned"] = planned;
     const auto record=observation.dump();
     if(revision.size()==64 && !boot.empty() && !start.empty() && record.size()<3500)

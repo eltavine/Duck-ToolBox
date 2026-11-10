@@ -39,6 +39,7 @@ pub fn inspect(engine: &Engine) -> Result<Value> {
     }).collect();
     Ok(
         json!({"rows":rows,"revision":current["revision"],"read_error":error,
+            "patch_property_mode":current["entries"][config::PATCH_MODE].as_str().filter(|v|!v.is_empty()).unwrap_or("legacy"),
             "runtime_observed":runtime["processes"].as_array().is_some_and(|p|!p.is_empty()),
             "processes":runtime["processes"],"targets":runtime["targets"],"runtime_error":runtime["read_error"],"verdict_verified":false}),
     )

@@ -8,6 +8,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 pub type Entries = BTreeMap<String, String>;
+pub const SYSTEM_PATCH: &str = "ro.build.version.security_patch";
+pub const PATCH_MODE: &str = "systemPatchProperty";
 pub const ADVANCED: &[(&str, &str)] = &[
     ("fullInjection", "1"),
     ("spoofBuild", "1"),
@@ -18,6 +20,7 @@ pub const ADVANCED: &[(&str, &str)] = &[
     ("spoofVendingFinger", "0"),
     ("spoofVendingSdk", "0"),
     ("verboseLogs", "0"),
+    (PATCH_MODE, ""),
 ];
 const BOOLEAN_FLAGS: &[&str] = &[
     "fullInjection",
@@ -36,9 +39,11 @@ pub fn parse(raw: &str, format: &str) -> Result<Entries> {
         bail!("configuration exceeds 64 KiB");
     }
     let mut entries = Entries::new();
+    let mut commented_patch = false;
     if format == "json" || raw.trim_start().starts_with('{') {
         // Legacy PIF JSON permits // and /* */ comments, but not inside string values.
-        let clean = strip_comments(raw)?;
+        let (clean, commented) = strip_comments(raw)?;
+        commented_patch = commented;
         let value: Value = serde_json::from_str(&clean)?;
         let object = value
             .as_object()
@@ -56,7 +61,13 @@ pub fn parse(raw: &str, format: &str) -> Result<Entries> {
     } else if format == "prop" || format == "auto" {
         for (number, line) in raw.lines().enumerate() {
             let line = line.trim();
-            if line.is_empty() || line.starts_with('#') {
+            if let Some(comment) = line.strip_prefix('#') {
+                commented_patch |= comment
+                    .split_once('=')
+                    .is_some_and(|(key, _)| key.trim() == SYSTEM_PATCH);
+                continue;
+            }
+            if line.is_empty() {
                 continue;
             }
             let (key, value) = line
@@ -69,6 +80,11 @@ pub fn parse(raw: &str, format: &str) -> Result<Entries> {
         }
     } else {
         bail!("unsupported format: {format}");
+    }
+    if commented_patch && !entries.contains_key(SYSTEM_PATCH) {
+        entries
+            .entry(PATCH_MODE.into())
+            .or_insert_with(|| "system".into());
     }
     for (key, value) in &mut entries {
         if BOOLEAN_FLAGS.contains(&key.as_str())
@@ -84,11 +100,12 @@ pub fn parse(raw: &str, format: &str) -> Result<Entries> {
     validate(&entries)?;
     Ok(entries)
 }
-fn strip_comments(raw: &str) -> Result<String> {
+fn strip_comments(raw: &str) -> Result<(String, bool)> {
     let mut out = String::new();
     let mut chars = raw.chars().peekable();
     let mut string = false;
     let mut escape = false;
+    let mut commented_patch = false;
     while let Some(c) = chars.next() {
         if string {
             out.push(c);
@@ -106,12 +123,12 @@ fn strip_comments(raw: &str) -> Result<String> {
             out.push(c);
         } else if c == '/' && chars.peek() == Some(&'/') {
             chars.next();
-            for ch in chars.by_ref() {
-                if ch == '\n' {
-                    out.push('\n');
-                    break;
-                }
-            }
+            let comment: String = chars.by_ref().take_while(|&ch| ch != '\n').collect();
+            commented_patch |= comment
+                .trim_start()
+                .strip_prefix("\"ro.build.version.security_patch\"")
+                .is_some_and(|rest| rest.trim_start().starts_with(':'));
+            out.push('\n');
         } else if c == '/' && chars.peek() == Some(&'*') {
             chars.next();
             let mut closed = false;
@@ -133,11 +150,20 @@ fn strip_comments(raw: &str) -> Result<String> {
             out.push(c);
         }
     }
-    Ok(out)
+    Ok((out, commented_patch))
 }
 pub fn validate(entries: &Entries) -> Result<()> {
     if entries.len() > 512 {
         bail!("too many entries (maximum 512)");
+    }
+    match entries.get(PATCH_MODE).map(String::as_str).unwrap_or("") {
+        "" | "system" | "build" => {}
+        "explicit"
+            if entries
+                .get(SYSTEM_PATCH)
+                .is_some_and(|v| crate::rules::valid_patch_date(v)) => {}
+        "explicit" => bail!("{SYSTEM_PATCH}: expected YYYY-MM-DD for explicit override"),
+        _ => bail!("{PATCH_MODE}: expected system, build, explicit or an empty value"),
     }
     for (key, value) in entries {
         if key.is_empty()
@@ -216,6 +242,9 @@ pub fn migrate(entries: &mut Entries, advanced: bool, force: bool) {
             .or_insert(if value == "1" { "1" } else { "0" }.into());
     }
     for &(field, prop) in crate::rules::BUILD_PROPERTIES {
+        if prop == SYSTEM_PATCH && entries.get(PATCH_MODE).is_some_and(|mode| !mode.is_empty()) {
+            continue;
+        }
         if let Some(value) = entries.get(field).cloned() {
             entries.entry(prop.into()).or_insert(value);
         }
@@ -292,11 +321,7 @@ pub fn preview(engine: &Engine, input: &Value) -> Result<Value> {
 pub fn identity_preview(engine: &Engine, mut entries: Entries) -> Result<Value> {
     let _lock = files::Lock::acquire(&engine.data)?;
     let previous = current(engine)?;
-    for (key, _) in ADVANCED {
-        if let Some(value) = previous["entries"][*key].as_str() {
-            entries.insert((*key).into(), value.into());
-        }
-    }
+    retain_advanced(&mut entries, &previous["entries"]);
     let result = preview(
         engine,
         &json!({"content":serialize(&entries,"json")?,"format":"json"}),
@@ -305,6 +330,19 @@ pub fn identity_preview(engine: &Engine, mut entries: Entries) -> Result<Value> 
         bail!("configuration changed while preparing the candidate; preview again");
     }
     Ok(result)
+}
+
+pub fn retain_advanced(entries: &mut Entries, previous: &Value) {
+    for (key, _) in ADVANCED {
+        if let Some(value) = previous[*key].as_str() {
+            entries.insert((*key).into(), value.into());
+        }
+    }
+    if previous[PATCH_MODE] == "explicit"
+        && let Some(value) = previous[SYSTEM_PATCH].as_str()
+    {
+        entries.insert(SYSTEM_PATCH.into(), value.into());
+    }
 }
 
 #[cfg(test)]
@@ -345,6 +383,42 @@ mod tests {
         assert_eq!(e["EXTRA"], "https://a/b");
         assert_eq!(e["verboseLogs"], "2");
         assert_eq!(e["ro.build.fingerprint"], e["FINGERPRINT"]);
+    }
+    #[test]
+    fn commented_system_patch_survives_import_and_migration() {
+        for raw in [
+            "SECURITY_PATCH=2026-10-05\n# ro.build.version.security_patch=2026-10-05",
+            "{\n // \"ro.build.version.security_patch\": \"2026-10-05\",\n \"SECURITY_PATCH\": \"2026-10-05\"\n}",
+        ] {
+            let mut entries = parse(raw, "auto").unwrap();
+            migrate(&mut entries, true, true);
+            assert_eq!(entries[PATCH_MODE], "system");
+            assert!(!entries.contains_key(SYSTEM_PATCH));
+            assert_eq!(crate::rules::suggested_patch(&entries), None);
+            assert_eq!(
+                parse(&serialize(&entries, "json").unwrap(), "json").unwrap(),
+                entries
+            );
+        }
+        let active = parse(
+            "# ro.build.version.security_patch=2026-10-05\nro.build.version.security_patch=2026-09-05",
+            "prop",
+        ).unwrap();
+        assert!(!active.contains_key(PATCH_MODE));
+        let string = parse(
+            r#"{"EXTRA":"// \"ro.build.version.security_patch\": nope"}"#,
+            "json",
+        )
+        .unwrap();
+        assert!(!string.contains_key(PATCH_MODE));
+    }
+    #[test]
+    fn explicit_system_patch_requires_a_calendar_date() {
+        assert!(parse("systemPatchProperty=explicit", "prop").is_err());
+        for date in ["2026-02-29", "2026-10", "2028-02-29"] {
+            let raw = format!("systemPatchProperty=explicit\n{SYSTEM_PATCH}={date}");
+            assert_eq!(parse(&raw, "prop").is_ok(), date == "2028-02-29");
+        }
     }
     #[test]
     fn kow_prop_flags_are_normalized_without_overwriting_explicit_choices() {

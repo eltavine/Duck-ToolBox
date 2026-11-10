@@ -12,7 +12,7 @@
 
 static std::string observation;
 static std::string propertyValue="readback";
-struct prop_info { std::string name, callback, direct; };
+struct prop_info { std::string name, callback, direct; uint32_t serial = 1; };
 static std::vector<prop_info> fixture;
 static bool patchAvailable = true;
 static int patchCalls = 0, scans = 0;
@@ -28,12 +28,13 @@ const prop_info *__system_property_find(const char *name) {
 }
 void __system_property_read_callback(const prop_info *property,void (*callback)(void *,const char *,const char *,uint32_t),void *cookie) {
     if (fixture.empty()) callback(cookie,"property",propertyValue.c_str(),1);
-    else callback(cookie,property->name.c_str(),property->callback.c_str(),1);
+    else callback(cookie,property->name.c_str(),property->callback.c_str(),property->serial);
 }
 int __system_property_get(const char *name, char *value) {
     if (fixture.empty()) return 0;
     auto property = __system_property_find(name);
     if (!property) return 0;
+    assert(!(property->serial & (1u << 16)));
     assert(property->direct.size() < PROP_VALUE_MAX);
     std::strcpy(value, property->direct.c_str());
     return static_cast<int>(property->direct.size());
@@ -114,24 +115,29 @@ int main(int argc,char **argv) {
     assert(record["build"]["MODEL"]=="Pixel \xf0\x9f\x98\x80");
     assert(record["build"]["SDK_INT"]=="36");
     assert(record["properties"]["ro.product.model"]=="readback");
-    fixture = {{"ro.product.first_api_level","34","33"}};
+    fixture = {{"ro.product.first_api_level","34","33"},
+               {"ro.build.fingerprint",std::string(120,'a'),"",1u << 16}};
     pif::Settings scoped;
     scoped.build = {{"FINGERPRINT","test/build"},{"SDK_INT","36"},{"DEVICE_INITIAL_SDK_INT","34"}};
-    const std::string expected = "34";
-    auto plan = pif::observationPlan(scoped, &expected);
-    pif::observe(env,"abc","com.google.android.gms.unstable","boot","start",true,0,0,plan);
+    scoped.properties.emplace("ro.product.first_api_level","34");
+    pif::PrivateProperties empty;
+    auto plan = pif::observationPlan(scoped, empty);
+    pif::observe(env,"abc","com.google.android.gms.unstable","boot","start",true,0,0,plan,"callback");
     record=nlohmann::json::parse(observation);
     assert(record["properties"]["ro.product.first_api_level"]=="34");
     assert(record["first_api_direct"]=="33");
+    assert(record["direct_properties"]["ro.product.first_api_level"]=="33");
+    assert(record["long_properties"]==nlohmann::json::array({"ro.build.fingerprint"}));
+    assert(record["property_path"]=="callback");
     assert(record["planned"]["ro.product.first_api_level"]=="34" && record["planned"]["SDK_INT"]=="36");
     fixture[0].direct = "\xff";
     pif::observe(env,"abc","com.google.android.gms.unstable","boot","start",true);
     assert(!nlohmann::json::parse(observation).contains("first_api_direct"));
     fixture.clear();
-    scoped.vending = true; scoped.nativeBuild = true;
-    assert(pif::observationPlan(scoped, nullptr) == nlohmann::json({{"FINGERPRINT","test/build"}}));
+    scoped.vending = true; scoped.nativeBuild = true; scoped.spoofProps = 0;
+    assert(pif::observationPlan(scoped, empty) == nlohmann::json({{"FINGERPRINT","test/build"}}));
     scoped.nativeBuild = false; scoped.spoofBuild = 0; scoped.spoofVendingSdk = 1;
-    assert(pif::observationPlan(scoped, nullptr) == nlohmann::json({{"sdk_ceiling","32"}}));
+    assert(pif::observationPlan(scoped, empty) == nlohmann::json({{"sdk_ceiling","32"}}));
     pif::applyBuildFields(env,{{"MODEL","Native \xf0\x9f\x98\x80"},{"SECURITY_PATCH","2026-11-05"},{"SDK_INT","32"},{"UNKNOWN","unused"}},false);
     pif::observe(env,"abc","com.android.vending","boot","start",false,3,2);
     record=nlohmann::json::parse(observation);

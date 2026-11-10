@@ -27,7 +27,7 @@ bool PrivateProperties::prepare(const Settings &settings) {
         static void record(void *cookie, const char *name, const char *current, uint32_t) {
             auto &scan = *static_cast<Scan *>(cookie);
             if (!name || scan.found.size() > 1024) return;
-            auto value = propertyOverride(scan.settings.properties, name);
+            auto value = propertyOverride(scan.settings.properties, name, scan.settings.preserveSystemPatch);
             if (!value) {
                 const auto fallback = scan.settings.privateDefaults.find(name);
                 if (fallback == scan.settings.privateDefaults.end()) return;

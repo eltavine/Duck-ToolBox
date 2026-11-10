@@ -18,7 +18,9 @@ void PropertyHook::modify(void *opaque,const char *name,const char *value,uint32
     auto *context=static_cast<Context *>(opaque); auto *owner=context->owner;
     const char *replacement=value;
     if(name && value) {
-        if (const auto *override = propertyOverride(owner->properties, name)) replacement=override->c_str();
+        if (const auto *override = propertyOverride(owner->properties, name, owner->preserveSystemPatch)) {
+            replacement=override->c_str();
+        }
         if(owner->logLevel>99 || replacement!=value) LOGD("[%s]: %s -> %s",name,value,replacement);
     }
     context->callback(context->cookie,name,replacement,serial);
@@ -32,6 +34,7 @@ void PropertyHook::read(const prop_info *info,Callback callback,void *cookie) {
 }
 bool PropertyHook::install(const Settings &settings) {
     properties=settings.properties;logLevel=settings.verboseLogs;
+    preserveSystemPatch=settings.preserveSystemPatch;
     if(shadowhook_init(SHADOWHOOK_MODE_UNIQUE,false)!=0) { LOGD("ShadowHook initialization failed");return false; }
     void *symbol=dlsym(RTLD_DEFAULT,"__system_property_read_callback");
     if(!symbol) { LOGD("Property symbol unavailable");return false; }

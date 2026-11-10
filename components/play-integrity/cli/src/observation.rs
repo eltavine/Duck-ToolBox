@@ -11,6 +11,12 @@ use std::{
 };
 
 pub const TARGETS: [&str; 2] = ["com.google.android.gms.unstable", "com.android.vending"];
+const DIAGNOSTIC_PROPERTIES: [&str; 4] = [
+    "ro.product.first_api_level",
+    "ro.build.version.sdk",
+    "ro.build.version.security_patch",
+    "ro.build.fingerprint",
+];
 
 struct Process {
     name: &'static str,
@@ -170,12 +176,39 @@ fn parse(raw: &[u8], boot: &str, pid: u32, process: &Process) -> Option<Value> {
                         "SDK_INT",
                         "DEVICE_INITIAL_SDK_INT",
                         "FINGERPRINT",
+                        "SECURITY_PATCH",
                         "sdk_ceiling",
-                        "ro.product.first_api_level",
                     ]
-                    .contains(&key.as_str())
+                    .into_iter()
+                    .chain(DIAGNOSTIC_PROPERTIES)
+                    .any(|allowed| allowed == key)
                         && value.as_str().is_some_and(|value| value.len() <= 256)
                 })
+            })
+        }) {
+            continue;
+        }
+        if value.get("property_path").is_some_and(|path| {
+            !matches!(
+                path.as_str(),
+                Some("disabled" | "private" | "callback" | "no_rules" | "unavailable")
+            )
+        }) || value.get("direct_properties").is_some_and(|properties| {
+            !properties.as_object().is_some_and(|properties| {
+                properties.iter().all(|(key, value)| {
+                    DIAGNOSTIC_PROPERTIES.contains(&key.as_str())
+                        && value
+                            .as_str()
+                            .is_some_and(|value| !value.is_empty() && value.len() < 92)
+                })
+            })
+        }) || value.get("long_properties").is_some_and(|keys| {
+            !keys.as_array().is_some_and(|keys| {
+                keys.len() <= DIAGNOSTIC_PROPERTIES.len()
+                    && keys.iter().all(|key| {
+                        key.as_str()
+                            .is_some_and(|key| DIAGNOSTIC_PROPERTIES.contains(&key))
+                    })
             })
         }) {
             continue;

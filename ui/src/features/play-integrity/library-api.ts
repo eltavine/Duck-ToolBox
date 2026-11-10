@@ -16,6 +16,7 @@ const profilesSchema = z.object({
   ),
 })
 const resultSchema = z.enum(["unknown", "pass", "fail", "omitted"])
+const propertyPathSchema = z.enum(["disabled", "private", "callback", "no_rules", "unavailable"])
 const requestSchema = z.object({
   mode: z.enum(["unknown", "classic", "standard"]),
   timestamp_ms: z.number().int().positive().max(253402300799999).nullable().optional(),
@@ -41,6 +42,19 @@ const recordsSchema = z.object({
           system_sdk: z.number().nullable().optional(),
           gms_version: z.string().nullable().optional(),
           store_version: z.string().nullable().optional(),
+          processes: z
+            .array(
+              z.object({
+                process: z.string(),
+                pid: z.number().int().positive(),
+                sdk: z.string().nullable(),
+                release: z.string().nullable(),
+                fingerprint: z.string().nullable(),
+                first_api: z.string().nullable(),
+                property_path: propertyPathSchema.nullable(),
+              }),
+            )
+            .optional(),
           activation: z
             .object({ reboot_required: z.boolean(), process_restart_required: z.boolean() })
             .optional(),
@@ -65,6 +79,7 @@ const recordsSchema = z.object({
 })
 export const inspectionSchema = z.object({
   revision: z.string(),
+  patch_property_mode: z.enum(["legacy", "system", "build", "explicit"]).optional(),
   read_error: z.string().nullable(),
   runtime_observed: z.boolean(),
   runtime_error: z.string().nullable().optional(),
@@ -97,6 +112,9 @@ export const inspectionSchema = z.object({
         private_matching: z.number().int().nonnegative().max(1024).default(0),
         observed_at: z.number().optional(),
         first_api_direct: z.string().optional(),
+        property_path: propertyPathSchema.optional(),
+        direct_properties: z.record(z.string(), z.string()).optional(),
+        long_properties: z.array(z.string()).optional(),
         planned: z.record(z.string(), z.string()).optional(),
         build: z.record(z.string(), z.string()),
         properties: z.record(z.string(), z.string()),
@@ -117,6 +135,7 @@ export const inspectionSchema = z.object({
 })
 export type ReportedResult = z.infer<typeof resultSchema>
 export type RequestContext = z.infer<typeof requestSchema>
+export type TestRecord = z.infer<typeof recordsSchema>["records"][number]
 export type TestRecordInput = {
   app: string
   version: string

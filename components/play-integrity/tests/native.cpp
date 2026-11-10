@@ -113,6 +113,18 @@ int main() {
     assert(!pif::settings(pif::parse("MODEL=Phone\nspoofVendingBuild=0"),true).injectJava());
     auto legacy = pif::settings(pif::parse("MODEL=Phone\nfullInjection=0"),false);
     assert(!legacy.nativeBuild && legacy.injectDex() && legacy.privateDefaults.empty());
+    auto patch = pif::parse("SECURITY_PATCH=2026-10-05\nro.build.version.security_patch=2026-09-05\n*.security_patch=2026-08-05\nsystemPatchProperty=system");
+    for (const auto *mode : {"0","1"}) {
+        patch["fullInjection"] = mode;
+        const auto preserve = pif::settings(patch,false);
+        assert(preserve.preserveSystemPatch && !preserve.privateDefaults.contains(pif::systemPatch));
+        assert(!pif::propertyOverride(preserve.properties,pif::systemPatch,preserve.preserveSystemPatch));
+        assert(*pif::propertyOverride(preserve.properties,"ro.vendor.build.security_patch",preserve.preserveSystemPatch)=="2026-08-05");
+    }
+    patch["systemPatchProperty"] = "build";
+    assert(pif::settings(patch,false).properties.at(pif::systemPatch)=="2026-10-05");
+    patch["systemPatchProperty"] = "explicit";
+    assert(pif::settings(patch,false).properties.at(pif::systemPatch)=="2026-09-05");
     int fd[2]; assert(socketpair(AF_UNIX, SOCK_STREAM, 0, fd) == 0);
     std::thread writer([&] {
         uint32_t header[]{pif::magic, 3, 2};

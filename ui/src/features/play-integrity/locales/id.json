@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "Saat dinonaktifkan, hanya perubahan DenyList tercatat tanpa suntingan eksternal yang dipulihkan. Magisk dapat menghentikan proses terkait. Perubahan lama tanpa catatan tidak ditebak.",
   "persistRestoreHelp": "Properti kompatibilitas persisten dipulihkan mengikuti upstream: nilai asli tercatat ditulis kembali dan dapat menimpa perubahan berikutnya.",
   "editing": {
+    "patchMode": "Properti patch sistem",
+    "patchModeHelp": "Mengatur properti sistem secara terpisah dari tanggal patch Java Build.",
+    "patchModes": {
+      "legacy": "Otomatis (perilaku lama)",
+      "system": "Pertahankan nilai sistem",
+      "build": "Gunakan patch Build yang dikonfigurasi",
+      "explicit": "Gunakan tanggal eksplisit"
+    },
     "sync": "Isi properti yang sesuai",
     "syncHelp": "Menyalin nilai Build yang tidak kosong ke properti terkait dalam draf. Tinjau perubahan sebelum menerapkan.",
     "more": "Kolom perangkat lainnya",
@@ -149,6 +157,14 @@
     "invalid": "Snapshot ini tidak dapat dibaca. Snapshot lain tetap tersedia."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Penggantian properti nonaktif",
+      "private": "Area properti privat",
+      "callback": "Hook callback properti",
+      "no_rules": "Tidak ada aturan properti",
+      "unavailable": "Penggantian properti tidak tersedia"
+    },
+    "longProperty": "Properti panjang · hanya callback",
     "private": "Properti privat yang cocok · {matched}/{total}",
     "title": "Perbandingan informasi",
     "help": "Bandingkan properti sistem saat ini dengan nilai Build dan properti tersimpan. Modul lain mungkin sudah memengaruhi pembacaan sistem.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Batas SDK yang diminta"
   },
   "history": {
+    "processReadbacks": "Pembacaan proses",
+    "compare": "Bandingkan catatan pengujian",
+    "baseline": "Catatan acuan",
+    "comparison": "Catatan pembanding",
+    "configRevision": "Revisi konfigurasi",
     "title": "Riwayat pengujian",
     "help": "Pengamatan manual yang terkait dengan konfigurasi dan mode tersimpan saat pencatatan. Bukan putusan server terverifikasi. Menyimpan 24 catatan terbaru.",
     "add": "Catat pengujian",

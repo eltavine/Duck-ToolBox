@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "끌 때 기록이 있고 외부에서 수정하지 않은 DenyList 변경만 복원합니다. Magisk가 관련 프로세스를 종료할 수 있습니다. 기록되지 않은 과거 변경은 추측해 복원하지 않습니다.",
   "persistRestoreHelp": "영구 호환 속성은 업스트림 방식으로 복원합니다. 기록된 원래 값을 다시 쓰므로 이후 해당 속성의 변경을 덮어쓸 수 있습니다.",
   "editing": {
+    "patchMode": "시스템 패치 속성",
+    "patchModeHelp": "Java Build 패치 날짜와 시스템 속성을 각각 제어합니다.",
+    "patchModes": {
+      "legacy": "자동(기존 동작)",
+      "system": "시스템 값 유지",
+      "build": "설정된 Build 패치 사용",
+      "explicit": "지정한 날짜 사용"
+    },
     "sync": "대응 속성에 복사",
     "syncHelp": "비어 있지 않은 Build 값을 초안의 대응 속성에 복사합니다. 적용 전에 변경 내용을 확인하세요.",
     "more": "추가 기기 필드",
@@ -149,6 +157,14 @@
     "invalid": "이 스냅샷을 읽을 수 없습니다. 다른 설정은 사용할 수 있습니다."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "속성 재정의 꺼짐",
+      "private": "비공개 속성 영역",
+      "callback": "속성 콜백 후크",
+      "no_rules": "속성 규칙 없음",
+      "unavailable": "속성 재정의 사용 불가"
+    },
+    "longProperty": "긴 속성 · 콜백 전용",
     "private": "일치한 프로세스 전용 속성 · {matched}/{total}",
     "title": "정보 비교",
     "help": "현재 시스템 속성과 저장된 Build 및 속성 덮어쓰기 값을 비교합니다. 시스템 값은 다른 모듈의 영향을 받았을 수 있습니다.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "요청한 SDK 상한"
   },
   "history": {
+    "processReadbacks": "프로세스 읽기 결과",
+    "compare": "테스트 기록 비교",
+    "baseline": "기준 기록",
+    "comparison": "비교 기록",
+    "configRevision": "구성 리비전",
     "title": "테스트 기록",
     "help": "기록 시점의 저장된 설정 및 엔진 모드에 연결된 수동 관측입니다. 검증된 서버 판정이 아닙니다. 최근 24개를 유지합니다.",
     "add": "테스트 기록 추가",

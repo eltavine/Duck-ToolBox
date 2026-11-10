@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "关闭时仅恢复有记录且未被外部修改的 DenyList 改动。Magisk 可能因此终止相关进程；未记录的旧改动不会推测还原。",
   "persistRestoreHelp": "持久兼容属性沿用上游恢复方式：写回记录的原值，可能覆盖后来对这些属性所做的修改。",
   "editing": {
+    "patchMode": "系统补丁属性",
+    "patchModeHelp": "系统属性与 Java Build 的补丁日期分别控制。",
+    "patchModes": {
+      "legacy": "自动（旧版行为）",
+      "system": "保留系统值",
+      "build": "使用配置的 Build 补丁",
+      "explicit": "使用指定日期"
+    },
     "sync": "同步填写对应属性",
     "syncHelp": "将草稿中非空的 Build 值复制到对应系统属性，应用前仍需检查差异。",
     "more": "更多设备字段",
@@ -149,6 +157,14 @@
     "invalid": "无法读取此方案，其他方案仍可使用。"
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "属性覆盖已关闭",
+      "private": "私有属性区",
+      "callback": "属性回调 Hook",
+      "no_rules": "无属性规则",
+      "unavailable": "属性覆盖不可用"
+    },
+    "longProperty": "长属性 · 仅回调读取",
     "private": "进程私有属性匹配 · {matched}/{total}",
     "title": "信息对照",
     "help": "对照当前系统属性读数与已保存的 Build、属性覆盖值。系统读数可能已受其他模块影响。",
@@ -178,6 +194,11 @@
     "sdkCeiling": "该进程请求的 SDK 上限"
   },
   "history": {
+    "processReadbacks": "进程读回",
+    "compare": "对照测试记录",
+    "baseline": "基准记录",
+    "comparison": "对照记录",
+    "configRevision": "配置版本",
     "title": "测试记录",
     "help": "手动记录观察结果，关联记录时已保存的配置和引擎模式；不代表已验证的服务端结果。保留最近 24 条。",
     "add": "记录一次测试",

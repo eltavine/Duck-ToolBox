@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Modified 2026-10-24: non-mutating configuration consistency diagnostics.
+use crate::config::{PATCH_MODE, SYSTEM_PATCH};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -21,6 +22,18 @@ pub const BUILD_PROPERTIES: &[(&str, &str)] = &[
 
 // Match PropertyHook's exact-key precedence and ordered leading-* suffix rules.
 fn property<'a>(entries: &'a BTreeMap<String, String>, name: &str) -> Option<(&'a str, &'a str)> {
+    if name == SYSTEM_PATCH {
+        match entries.get(PATCH_MODE).map(String::as_str) {
+            Some("system") => return None,
+            Some("build") => {
+                return entries
+                    .get("SECURITY_PATCH")
+                    .filter(|value| !value.is_empty())
+                    .map(|value| ("SECURITY_PATCH", value.as_str()));
+            }
+            _ => {}
+        }
+    }
     entries
         .get_key_value(name)
         .filter(|(_, value)| !value.is_empty())
@@ -36,6 +49,9 @@ fn property<'a>(entries: &'a BTreeMap<String, String>, name: &str) -> Option<(&'
 }
 
 fn system_patch(entries: &BTreeMap<String, String>) -> Option<&str> {
+    if entries.get(PATCH_MODE).is_some_and(|mode| mode == "system") {
+        return None;
+    }
     let build = (entries.get("spoofBuild").is_none_or(|v| v != "0"))
         .then(|| entries.get("SECURITY_PATCH").map(String::as_str))
         .flatten();

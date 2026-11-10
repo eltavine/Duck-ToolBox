@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "Al desactivar, solo se restauran cambios registrados de DenyList sin ediciones externas. Magisk puede terminar los procesos afectados. No se deducen cambios antiguos sin registro.",
   "persistRestoreHelp": "Las propiedades persistentes se restauran según el método original: se escriben los valores iniciales registrados y pueden sobrescribir cambios posteriores.",
   "editing": {
+    "patchMode": "Propiedad del parche del sistema",
+    "patchModeHelp": "Controla la propiedad del sistema por separado de la fecha de parche de Java Build.",
+    "patchModes": {
+      "legacy": "Automático (comportamiento anterior)",
+      "system": "Conservar el valor del sistema",
+      "build": "Usar el parche de Build configurado",
+      "explicit": "Usar una fecha explícita"
+    },
     "sync": "Rellenar propiedades correspondientes",
     "syncHelp": "Copia los valores Build no vacíos a sus propiedades en el borrador. Revisa los cambios antes de aplicar.",
     "more": "Más campos del dispositivo",
@@ -149,6 +157,14 @@
     "invalid": "No se pudo leer esta instantánea. Las demás siguen disponibles."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Sobrescritura de propiedades desactivada",
+      "private": "Área privada de propiedades",
+      "callback": "Gancho de retrollamada de propiedades",
+      "no_rules": "Sin reglas de propiedades",
+      "unavailable": "Sobrescritura de propiedades no disponible"
+    },
+    "longProperty": "Propiedad larga · solo retrollamada",
     "private": "Propiedades privadas coincidentes · {matched}/{total}",
     "title": "Comparación de información",
     "help": "Compara las propiedades actuales del sistema con los valores Build y propiedades guardados. Otros módulos pueden haber alterado las lecturas.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Límite de SDK solicitado"
   },
   "history": {
+    "processReadbacks": "Lecturas del proceso",
+    "compare": "Comparar registros de pruebas",
+    "baseline": "Registro de referencia",
+    "comparison": "Registro de comparación",
+    "configRevision": "Revisión de la configuración",
     "title": "Historial de pruebas",
     "help": "Observaciones manuales vinculadas a la configuración y al modo guardados al registrarlas. No son veredictos verificados. Conserva las últimas 24 entradas.",
     "add": "Registrar una prueba",

@@ -20,6 +20,7 @@ import { libraryApi } from "../library-api"
 import type { ReportedResult, RequestContext } from "../library-api"
 import { useIntegrityI18n } from "../i18n"
 import SettingDetails from "./SettingDetails.vue"
+import HistoryComparison from "./HistoryComparison.vue"
 const props = defineProps<{ revision?: string }>()
 const { t } = useIntegrityI18n()
 const global = useI18n()
@@ -206,6 +207,11 @@ async function work(clear = false) {
       <p v-if="!history.data.value?.records.length" class="text-muted-foreground text-sm">
         {{ t("history.empty") }}
       </p>
+      <HistoryComparison
+        v-if="history.data.value && history.data.value.records.length >= 2"
+        :records="history.data.value.records"
+        :locale="global.locale.value"
+      />
       <article
         v-for="record in history.data.value?.records"
         :key="record.id"
@@ -263,6 +269,18 @@ async function work(clear = false) {
             {{ record.environment.gms_version ?? "—" }} · Play
             {{ record.environment.store_version ?? "—" }}
           </p>
+          <div v-if="record.environment?.processes?.length" class="mt-2 space-y-1">
+            <p>{{ t("history.processReadbacks") }}</p>
+            <p
+              v-for="snapshot in record.environment.processes"
+              :key="snapshot.pid"
+              dir="ltr"
+              class="text-muted-foreground font-mono text-xs break-all"
+            >
+              {{ snapshot.process }} · PID {{ snapshot.pid }} · SDK {{ snapshot.sdk ?? "—" }} ·
+              {{ snapshot.fingerprint ?? "—" }}
+            </p>
+          </div>
           <p v-if="record.installation_source" class="mt-2 break-words">
             {{ t("history.installationSource") }}: {{ record.installation_source }}
           </p>

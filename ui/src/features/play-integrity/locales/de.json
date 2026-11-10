@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "Beim Deaktivieren werden nur protokollierte, extern unveränderte DenyList-Eingriffe rückgängig gemacht. Magisk kann betroffene Prozesse beenden. Ältere, nicht protokollierte Änderungen werden nicht erraten.",
   "persistRestoreHelp": "Persistente Kompatibilitätseigenschaften werden wie bei Upstream auf die gespeicherten ursprünglichen Werte zurückgesetzt. Spätere Änderungen können überschrieben werden.",
   "editing": {
+    "patchMode": "Systemeigenschaft für Patchdatum",
+    "patchModeHelp": "Die Systemeigenschaft wird getrennt vom Patchdatum in Java Build gesteuert.",
+    "patchModes": {
+      "legacy": "Automatisch (bisheriges Verhalten)",
+      "system": "Systemwert beibehalten",
+      "build": "Konfigurierten Build-Patch verwenden",
+      "explicit": "Festes Datum verwenden"
+    },
     "sync": "Passende Eigenschaften ausfüllen",
     "syncHelp": "Kopiert nicht leere Build-Werte in die passenden Eigenschaften des Entwurfs. Änderungen vor dem Anwenden prüfen.",
     "more": "Weitere Gerätefelder",
@@ -149,6 +157,14 @@
     "invalid": "Dieser Schnappschuss ist nicht lesbar. Andere bleiben verfügbar."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Eigenschaftsänderungen aus",
+      "private": "Privater Eigenschaftsbereich",
+      "callback": "Hook für Eigenschafts-Callback",
+      "no_rules": "Keine Eigenschaftsregeln",
+      "unavailable": "Eigenschaftsänderung nicht verfügbar"
+    },
+    "longProperty": "Lange Eigenschaft · nur Callback",
     "private": "Passende prozessprivate Eigenschaften · {matched}/{total}",
     "title": "Informationsvergleich",
     "help": "Vergleicht aktuelle Systemeigenschaften mit gespeicherten Build- und Eigenschaftswerten. Andere Module können die Systemwerte bereits beeinflussen.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Angeforderte SDK-Obergrenze"
   },
   "history": {
+    "processReadbacks": "Prozesswerte",
+    "compare": "Testeinträge vergleichen",
+    "baseline": "Referenzeintrag",
+    "comparison": "Vergleichseintrag",
+    "configRevision": "Konfigurationsrevision",
     "title": "Testverlauf",
     "help": "Manuelle Beobachtungen mit gespeicherter Konfiguration und Engine-Modus zum Erfassungszeitpunkt. Keine verifizierten Serverergebnisse. Die letzten 24 Einträge bleiben erhalten.",
     "add": "Test erfassen",

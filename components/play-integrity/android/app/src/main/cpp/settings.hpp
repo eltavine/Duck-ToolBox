@@ -8,11 +8,14 @@
 #include <map>
 namespace pif {
 using PropertyValues = std::map<std::string,std::string,std::less<>>;
-const std::string *propertyOverride(const PropertyValues &rules, std::string_view name);
+inline constexpr auto systemPatch = "ro.build.version.security_patch";
+const std::string *propertyOverride(const PropertyValues &rules, std::string_view name,
+                                    bool preserveSystemPatch = false);
 
 struct Settings {
     bool vending=false;
     bool fullInjection=true, nativeBuild=false;
+    bool preserveSystemPatch=false;
     int verboseLogs=0, spoofBuild=1, spoofProps=1, spoofProvider=1, spoofSignature=0;
     int spoofVendingFinger=0, spoofVendingSdk=0;
     std::string vendingFingerprint;

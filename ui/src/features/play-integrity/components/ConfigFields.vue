@@ -26,7 +26,15 @@ const flags = ["spoofBuild", "spoofProps", "spoofProvider", "spoofSignature"] as
 const values = ["spoofVendingFinger", "spoofVendingSdk", "verboseLogs"] as const
 const extra = computed(() =>
   Object.keys(entries.value).filter(
-    (key) => ![...fields, ...flags, ...values, "fullInjection", "spoofVendingBuild"].includes(key),
+    (key) =>
+      ![
+        ...fields,
+        ...flags,
+        ...values,
+        "fullInjection",
+        "spoofVendingBuild",
+        "systemPatchProperty",
+      ].includes(key),
   ),
 )
 const validName = computed(

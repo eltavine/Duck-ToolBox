@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "La disattivazione ripristina solo modifiche DenyList registrate e non alterate esternamente. Magisk può terminare i processi interessati. Le vecchie modifiche non registrate non vengono dedotte.",
   "persistRestoreHelp": "Le proprietà persistenti seguono il ripristino originale: vengono riscritti i valori iniziali registrati, che possono sovrascrivere modifiche successive.",
   "editing": {
+    "patchMode": "Proprietà della patch di sistema",
+    "patchModeHelp": "Controlla la proprietà di sistema separatamente dalla data della patch di Java Build.",
+    "patchModes": {
+      "legacy": "Automatico (comportamento precedente)",
+      "system": "Mantieni il valore di sistema",
+      "build": "Usa la patch Build configurata",
+      "explicit": "Usa una data esplicita"
+    },
     "sync": "Compila le proprietà corrispondenti",
     "syncHelp": "Copia i valori Build non vuoti nelle proprietà corrispondenti della bozza. Controlla le differenze prima di applicare.",
     "more": "Altri campi del dispositivo",
@@ -149,6 +157,14 @@
     "invalid": "Impossibile leggere questa istantanea. Le altre restano disponibili."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Sostituzione delle proprietà disattivata",
+      "private": "Area privata delle proprietà",
+      "callback": "Hook del callback delle proprietà",
+      "no_rules": "Nessuna regola per le proprietà",
+      "unavailable": "Sostituzione delle proprietà non disponibile"
+    },
+    "longProperty": "Proprietà lunga · solo callback",
     "private": "Proprietà private corrispondenti · {matched}/{total}",
     "title": "Confronto delle informazioni",
     "help": "Confronta le proprietà di sistema attuali con i valori Build e proprietà salvati. Altri moduli potrebbero già influenzare i valori di sistema.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Limite SDK richiesto"
   },
   "history": {
+    "processReadbacks": "Letture dei processi",
+    "compare": "Confronta le registrazioni dei test",
+    "baseline": "Registrazione di riferimento",
+    "comparison": "Registrazione di confronto",
+    "configRevision": "Revisione della configurazione",
     "title": "Cronologia dei test",
     "help": "Osservazioni manuali associate alla configurazione e alla modalità salvate al momento della registrazione. Non sono verdetti verificati. Conserva le ultime 24 voci.",
     "add": "Registra un test",

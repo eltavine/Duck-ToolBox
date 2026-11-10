@@ -144,6 +144,15 @@ supports the value length. Unsupported ABIs and private writes that apply no
 changes use the legacy callback with the configured property rules when changes
 are needed. A partially applied private configuration reports its match count.
 
+`systemPatchProperty` controls `ro.build.version.security_patch` independently
+of Java `Build.VERSION.SECURITY_PATCH`. The default empty value preserves
+legacy automatic behavior. Select `system` to retain the system property even
+when a suffix rule or private default would otherwise replace it, `build` to
+use the configured Build patch, or `explicit` to use the exact property date.
+The importer preserves a commented-out exact property as `system` when the
+profile supplies neither an active exact rule nor a patch policy.
+[PIFork commented-patch handling](https://github.com/osm0sis/PlayIntegrityFork/commit/3acf84a2e2f72e5a54cc6a4962e9680dbb7b069a)
+
 ## Pixel release candidates and activation
 
 `pixel-devices` returns the supported device catalog with `bluejay` (Pixel 6a) as
@@ -213,9 +222,11 @@ known boot identity clears requirements from the previous boot. Missing boot
 identity does not prove a reboot. Status includes `process_restart_required`.
 
 `inspect` additionally reads bounded `PIF/Observation` log records. Native injection
-emits one snapshot after specialization with Build values, property callback
-readings, a direct read of the launch API property, and requested values for the
-relevant process. The reader matches the logging PID, process name, start time and
+emits one snapshot after specialization with Build values, the property path,
+callback readings and requested values. For launch API, runtime SDK, system
+patch and fingerprint it also reports direct reads when Bionic supports them.
+Long properties are identified separately because the direct API cannot read
+their full value. The reader matches the logging PID, process name, start time and
 boot identity. It reads logs for live target PIDs under a shared deadline and
 rechecks their identities after the read. Values from the current configuration
 appear in `processes`.
@@ -235,3 +246,8 @@ time. Manual records can include a reported Standard provider state or an API
 error with no verdict labels. A prepared or reused provider does not prove which
 signals were cached.
 [Play Integrity request details](https://developer.android.com/google/play/integrity/verdicts#request-details-field)
+
+Records also keep compact readbacks for live processes matching the saved
+revision, when available at recording time. The WebUI can compare two saved
+records by verdict, environment, revision and these process readbacks. Older
+records remain readable and show missing fields as unavailable.

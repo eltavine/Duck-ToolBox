@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "Khi tắt, chỉ khôi phục thay đổi DenyList có ghi nhận và chưa bị sửa bên ngoài. Magisk có thể kết thúc các tiến trình liên quan. Không đoán thay đổi cũ chưa được ghi lại.",
   "persistRestoreHelp": "Thuộc tính tương thích thường trực được khôi phục theo upstream: ghi lại giá trị gốc đã lưu và có thể ghi đè các thay đổi về sau.",
   "editing": {
+    "patchMode": "Thuộc tính bản vá hệ thống",
+    "patchModeHelp": "Điều khiển thuộc tính hệ thống riêng với ngày bản vá Java Build.",
+    "patchModes": {
+      "legacy": "Tự động (hành vi cũ)",
+      "system": "Giữ giá trị hệ thống",
+      "build": "Dùng bản vá Build đã cấu hình",
+      "explicit": "Dùng ngày chỉ định"
+    },
     "sync": "Điền thuộc tính tương ứng",
     "syncHelp": "Sao chép giá trị Build không trống sang thuộc tính tương ứng trong bản nháp. Xem lại thay đổi trước khi áp dụng.",
     "more": "Các trường thiết bị khác",
@@ -149,6 +157,14 @@
     "invalid": "Không đọc được bản chụp này. Các bản khác vẫn dùng được."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Đã tắt ghi đè thuộc tính",
+      "private": "Vùng thuộc tính riêng",
+      "callback": "Móc callback thuộc tính",
+      "no_rules": "Không có quy tắc thuộc tính",
+      "unavailable": "Không thể ghi đè thuộc tính"
+    },
+    "longProperty": "Thuộc tính dài · chỉ callback",
     "private": "Thuộc tính riêng khớp · {matched}/{total}",
     "title": "Đối chiếu thông tin",
     "help": "So sánh thuộc tính hệ thống hiện tại với giá trị Build và thuộc tính đã lưu. Mô-đun khác có thể đã ảnh hưởng đến số liệu hệ thống.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Giới hạn SDK được yêu cầu"
   },
   "history": {
+    "processReadbacks": "Giá trị đọc từ tiến trình",
+    "compare": "So sánh bản ghi kiểm thử",
+    "baseline": "Bản ghi tham chiếu",
+    "comparison": "Bản ghi so sánh",
+    "configRevision": "Phiên bản cấu hình",
     "title": "Lịch sử kiểm tra",
     "help": "Quan sát thủ công gắn với cấu hình và chế độ đã lưu khi ghi nhận. Đây không phải kết quả máy chủ đã xác minh. Giữ 24 bản ghi gần nhất.",
     "add": "Ghi nhận kiểm tra",

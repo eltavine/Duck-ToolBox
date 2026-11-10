@@ -17,6 +17,7 @@ private:
     static void read(const prop_info *,Callback,void *);
     static void modify(void *,const char *,const char *,uint32_t);
     PropertyValues properties;
+    bool preserveSystemPatch=false;
     Read original=nullptr;
     int logLevel=0;
 };

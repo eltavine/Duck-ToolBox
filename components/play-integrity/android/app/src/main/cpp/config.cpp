@@ -62,7 +62,9 @@ nlohmann::json parse(const std::string &raw) {
 }
 
 namespace pif {
-const std::string *propertyOverride(const PropertyValues &rules, std::string_view name) {
+const std::string *propertyOverride(const PropertyValues &rules, std::string_view name,
+                                    bool preserveSystemPatch) {
+    if (preserveSystemPatch && name == systemPatch) return nullptr;
     if (auto exact = rules.find(name); exact != rules.end()) return &exact->second;
     for (const auto &[key, value] : rules) {
         if (key.starts_with('*') && name.ends_with(std::string_view(key).substr(1))) return &value;
@@ -95,11 +97,13 @@ static void fillPrivateDefaults(Settings &result) {
         std::pair{"FINGERPRINT", "ro.build.fingerprint"}, std::pair{"ID", "ro.build.id"},
         std::pair{"DEVICE", "ro.product.device"}, std::pair{"PRODUCT", "ro.product.name"},
         std::pair{"BRAND", "ro.product.brand"}, std::pair{"MODEL", "ro.product.model"},
-        std::pair{"SECURITY_PATCH", "ro.build.version.security_patch"},
+        std::pair{"SECURITY_PATCH", systemPatch},
         std::pair{"DEVICE_INITIAL_SDK_INT", "ro.product.first_api_level"},
     }) {
         auto value = result.build.value(field, std::string{});
-        if (!value.empty()) result.privateDefaults.emplace(property, std::move(value));
+        if (!value.empty() && !(result.preserveSystemPatch && std::string_view(property) == systemPatch)) {
+            result.privateDefaults.emplace(property, std::move(value));
+        }
     }
 }
 
@@ -118,6 +122,8 @@ Settings settings(nlohmann::json config, bool vending) {
     result.spoofBuild=take("spoofBuild",1); result.spoofProps=take("spoofProps",1);
     result.spoofProvider=take("spoofProvider",result.fullInjection ? 0 : 1); result.spoofSignature=take("spoofSignature",0);
     result.spoofVendingSdk=take("spoofVendingSdk",0);
+    const auto patchMode = config.value("systemPatchProperty", std::string());
+    config.erase("systemPatchProperty");
     auto finger=config.value("spoofVendingFinger",std::string("0")); config.erase("spoofVendingFinger");
     const bool legacyFingerprint=!finger.empty() && finger!="0";
     if (finger.empty() || finger=="0" || finger=="1") {
@@ -139,6 +145,15 @@ Settings settings(nlohmann::json config, bool vending) {
             if(!vending && !entry.value().get<std::string>().empty()) result.properties.emplace(entry.key(),entry.value().get<std::string>());
         } else result.build[entry.key()]=entry.value();
     }
+    if (!vending && patchMode == "build") {
+        const auto patch = result.build.value("SECURITY_PATCH", std::string());
+        result.properties.erase(systemPatch);
+        if (!patch.empty()) result.properties.emplace(systemPatch, patch);
+    }
+    if (!vending && patchMode == "system") result.properties.erase(systemPatch);
+    result.preserveSystemPatch = !vending &&
+        (patchMode == "system" || patchMode == "build" || patchMode == "explicit") &&
+        !result.properties.contains(systemPatch);
     if (!vending && result.fullInjection) {
         result.nativeBuild=result.spoofBuild && !result.spoofProvider && !result.spoofSignature;
         if (result.spoofProps) fillPrivateDefaults(result);

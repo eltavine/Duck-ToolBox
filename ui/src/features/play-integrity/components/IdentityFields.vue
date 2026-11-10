@@ -3,7 +3,14 @@ import { Button } from "@/components/ui/button"
 import { ref } from "vue"
 import { ChevronDown } from "@lucide/vue"
 import { Input } from "@/components/ui/input"
-import { Field, FieldLabel } from "@/components/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { identityPairs, pairedDraft } from "../fields"
 import { useIntegrityI18n } from "../i18n"
 import SettingDetails from "./SettingDetails.vue"
@@ -63,7 +70,7 @@ function set(key: string, value: string) {
             v-for="[field, property] in pairs"
             :key="field"
             class="grid min-w-0 gap-4 rounded-xl border border-border/70 bg-muted/30 p-4"
-            :class="showProperties ? 'sm:grid-cols-2' : ''"
+            :class="showProperties || field === 'SECURITY_PATCH' ? 'sm:grid-cols-2' : ''"
           >
             <Field>
               <FieldLabel :for="`pif-${field}`">{{ label(field) }}</FieldLabel>
@@ -80,20 +87,47 @@ function set(key: string, value: string) {
                 @update:model-value="set(field, String($event))"
               />
             </Field>
-            <Field v-if="showProperties">
+            <Field v-if="showProperties || field === 'SECURITY_PATCH'">
               <FieldLabel :for="`pif-${property}`">{{ t("editing.property") }}</FieldLabel>
               <span dir="ltr" class="text-muted-foreground font-mono text-xs break-all">{{
                 property
               }}</span>
+              <Select
+                v-if="field === 'SECURITY_PATCH'"
+                :model-value="entries.systemPatchProperty || 'legacy'"
+                @update:model-value="
+                  set('systemPatchProperty', $event === 'legacy' ? '' : String($event))
+                "
+              >
+                <SelectTrigger :aria-label="t('editing.patchMode')" class="w-full"
+                  ><SelectValue
+                /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem
+                    v-for="mode in ['legacy', 'system', 'build', 'explicit'] as const"
+                    :key="mode"
+                    :value="mode"
+                  >
+                    {{ t(`editing.patchModes.${mode}`) }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
               <Input
                 :id="`pif-${property}`"
                 :aria-label="`${t('editing.property')} · ${property}`"
                 :model-value="entries[property] ?? ''"
+                :disabled="
+                  field === 'SECURITY_PATCH' &&
+                  ['system', 'build'].includes(entries.systemPatchProperty ?? '')
+                "
                 class="font-mono text-sm"
                 autocapitalize="off"
                 spellcheck="false"
                 @update:model-value="set(property, String($event))"
               />
+              <FieldDescription v-if="field === 'SECURITY_PATCH'">{{
+                t("editing.patchModeHelp")
+              }}</FieldDescription>
             </Field>
           </div>
         </div>

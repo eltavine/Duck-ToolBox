@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "關閉時僅還原有記錄且未被外部修改的 DenyList 變更。Magisk 可能因此終止相關程序；未記錄的舊變更不會推測還原。",
   "persistRestoreHelp": "持久相容屬性沿用上游還原方式：寫回記錄的原值，可能覆蓋後來對這些屬性所做的修改。",
   "editing": {
+    "patchMode": "系統修補屬性",
+    "patchModeHelp": "系統屬性與 Java Build 的修補日期分別控制。",
+    "patchModes": {
+      "legacy": "自動（舊版行為）",
+      "system": "保留系統值",
+      "build": "使用設定的 Build 修補日期",
+      "explicit": "使用指定日期"
+    },
     "sync": "同步填入對應屬性",
     "syncHelp": "將草稿中非空的 Build 值複製至對應系統屬性，套用前仍須檢查差異。",
     "more": "更多裝置欄位",
@@ -149,6 +157,14 @@
     "invalid": "無法讀取此方案，其他方案仍可使用。"
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "屬性覆寫已關閉",
+      "private": "私有屬性區",
+      "callback": "屬性回呼 Hook",
+      "no_rules": "無屬性規則",
+      "unavailable": "無法覆寫屬性"
+    },
+    "longProperty": "長屬性 · 僅回呼讀取",
     "private": "程序私有屬性符合 · {matched}/{total}",
     "title": "資訊對照",
     "help": "對照目前系統屬性讀值與已儲存的 Build、屬性覆寫值。系統讀值可能已受其他模組影響。",
@@ -178,6 +194,11 @@
     "sdkCeiling": "此進程要求的 SDK 上限"
   },
   "history": {
+    "processReadbacks": "程序讀回",
+    "compare": "比較測試紀錄",
+    "baseline": "基準紀錄",
+    "comparison": "比較紀錄",
+    "configRevision": "設定版本",
     "title": "測試記錄",
     "help": "手動觀察結果，關聯記錄時已儲存的設定及引擎模式；不代表已驗證的伺服器結果。保留最近 24 筆。",
     "add": "記錄一次測試",

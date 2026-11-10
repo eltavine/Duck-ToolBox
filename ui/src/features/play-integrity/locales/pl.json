@@ -116,6 +116,14 @@
   "denylistRestoreHelp": "Po wyłączeniu przywracane są wyłącznie zarejestrowane zmiany DenyList, które nie były modyfikowane zewnętrznie. Magisk może zamknąć procesy, których to dotyczy. Starsze, niezarejestrowane zmiany nie są odgadywane.",
   "persistRestoreHelp": "Trwałe właściwości zgodności postępują zgodnie z regułami przywracania projektu nadrzędnego: zarejestrowane pierwotne wartości są zapisywane z powrotem i mogą nadpisać późniejsze zmiany tych właściwości.",
   "editing": {
+    "patchMode": "Właściwość poprawki systemowej",
+    "patchModeHelp": "Steruje właściwością systemową niezależnie od daty poprawki w Java Build.",
+    "patchModes": {
+      "legacy": "Automatycznie (dotychczasowe działanie)",
+      "system": "Zachowaj wartość systemową",
+      "build": "Użyj skonfigurowanej poprawki Build",
+      "explicit": "Użyj wskazanej daty"
+    },
     "sync": "Wypełnij pasujące właściwości",
     "syncHelp": "Kopiuje niepuste wartości Build do odpowiadających im właściwości w tym szkicu. Przejrzyj zmiany przed zastosowaniem.",
     "more": "Więcej pól urządzenia",
@@ -149,6 +157,14 @@
     "invalid": "Nie udało się odczytać tej migawki. Inne migawki są dostępne."
   },
   "inspection": {
+    "propertyPath": {
+      "disabled": "Nadpisywanie właściwości wyłączone",
+      "private": "Prywatny obszar właściwości",
+      "callback": "Przechwytywanie wywołania zwrotnego właściwości",
+      "no_rules": "Brak reguł właściwości",
+      "unavailable": "Nadpisywanie właściwości niedostępne"
+    },
+    "longProperty": "Długa właściwość · tylko wywołanie zwrotne",
     "private": "Zgodne prywatne właściwości · {matched}/{total}",
     "title": "Porównanie informacji",
     "help": "Porównaj bieżące odczyty właściwości systemowych z zapisanymi wartościami Build i nadpisaniami właściwości. Inne moduły mogły już wpłynąć na odczyty systemowe.",
@@ -178,6 +194,11 @@
     "sdkCeiling": "Żądany limit SDK"
   },
   "history": {
+    "processReadbacks": "Odczyty procesów",
+    "compare": "Porównaj zapisy testów",
+    "baseline": "Zapis odniesienia",
+    "comparison": "Zapis porównawczy",
+    "configRevision": "Rewizja konfiguracji",
     "title": "Historia testów",
     "help": "Ręczne obserwacje powiązane z zapisaną konfiguracją oraz trybem silnika w momencie rejestracji. Nie są to zweryfikowane werdykty. Przechowuje do 24 ostatnich wpisów.",
     "add": "Zarejestruj test",
