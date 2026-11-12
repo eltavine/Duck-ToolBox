@@ -34,6 +34,12 @@ function deviceStatus(): DeviceStatus {
     blockers: [],
   }
   const scenario = new URLSearchParams(location.search).get("soc")
+  if (new URLSearchParams(location.search).get("rkp") === "hal-v3") {
+    status.aidl_capabilities = {
+      default: { hardware_version: 3, legacy_csr: false, csr_v2: true },
+      strongbox: { hardware_version: null, legacy_csr: null, csr_v2: null },
+    }
+  }
   if (new URLSearchParams(location.search).get("rkp") === "v1-only") {
     status.library_present = false
     status.device_present = false

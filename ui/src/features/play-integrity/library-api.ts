@@ -70,6 +70,7 @@ const recordsSchema = z.object({
       environment: z
         .object({
           system_sdk: z.number().nullable().optional(),
+          captured_at: z.number().int().nonnegative().nullable().optional(),
           gms_version: z.string().nullable().optional(),
           store_version: z.string().nullable().optional(),
           device: deviceEvidenceSchema.optional(),
@@ -91,6 +92,7 @@ const recordsSchema = z.object({
             .optional(),
           activation: z
             .object({ reboot_required: z.boolean(), process_restart_required: z.boolean() })
+            .nullable()
             .optional(),
         })
         .nullable()

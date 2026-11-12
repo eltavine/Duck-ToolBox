@@ -233,6 +233,109 @@
       "reused": "準備済みプロバイダを再利用"
     }
   },
+  "evidence": {
+    "source": "証拠の出典",
+    "snapshotTime": "ローカルスナップショット時間",
+    "savedTime": "レコードの保存場所",
+    "httpStatus": "HTTPステータス",
+    "stage": "故障段階",
+    "noVerdict": "このリクエストに対する評決はありません",
+    "invalidHttp": "HTTP ステータスを 400 ～ 599 で入力し、Play Integrity エラー コードを空のままにします。",
+    "testResponse": "Play Console テスト応答",
+    "labelField": "応答したデバイスラベル",
+    "licensing": "プレイライセンス",
+    "recognition": "アプリの認識",
+    "responseSdk": "Play Integrity 応答の SDK",
+    "yes": "はい",
+    "no": "いいえ",
+    "requestEnvironmentUnknown": "ローカル スナップショットは、報告されたリクエストの環境を確立しません。",
+    "contextDiffers": "リクエストのコンテキストが異なります。判定の変更は構成のみに起因するものではありません。",
+    "deviceTitle": "システムのブートとパッチの読み取り値",
+    "bootMismatch": "カーネルブートパラメータと Android プロパティが一致しません。署名されたブート状態には、別の証明証拠が必要です。",
+    "proofTitle": "ハードウェアの証拠",
+    "rkpTitle": "RKP HAL の機能",
+    "sources": {
+      "manual": "手動観察",
+      "play_store": "Play ストアの組み込みチェック (報告済み)",
+      "decoded": "インポートされたデコードされた応答"
+    },
+    "origin": {
+      "target": "テスト済みのデバイス",
+      "profile_type": "リクエストプロファイル",
+      "optional_labels": "オプションのラベルが必要です"
+    },
+    "values": {
+      "local": "このデバイス (報告済み)",
+      "other": "別のデバイス",
+      "personal": "個人的",
+      "work": "仕事",
+      "secondary": "セカンダリユーザー",
+      "private": "プライベートスペース",
+      "both": "Basic および Strong",
+      "basic": "Basicのみ",
+      "strong": "Strong のみ",
+      "neither": "どちらでもない"
+    },
+    "labels": {
+      "missing": "デバイスラベルフィールドが省略されました",
+      "empty": "デバイスラベル配列が空です",
+      "present": "デバイスラベル配列が存在します"
+    },
+    "stages": {
+      "unknown": "ステージ不明",
+      "provider": "プロバイダーの準備",
+      "token": "Play Integrity トークンをリクエストする",
+      "google_decode": "Googleトークンのデコード",
+      "app_check": "Firebase App Check 交換",
+      "app_backend": "アプリケーションバックエンド"
+    },
+    "explanations": {
+      "providerInvalid": "標準トークンプロバイダーが無効です。",
+      "unlicensed": "Android 13 以降では、ライセンスのないアプリは Basic および Strong を受信できません。",
+      "notRequested": "報告されたオプションのラベル設定では、少なくとも 1 つの欠落ラベルは要求されていません。",
+      "eligibilityUnknown": "このリクエストでは、欠落しているすべてのオプションのラベルが返される資格があるかどうかは確立されません。"
+    },
+    "device": {
+      "system_sdk": "実行中のシステム SDK (プロパティ)",
+      "product_first_api": "製品発売 API (プロパティ)",
+      "board_first_api": "ボード起動 API (プロパティ)",
+      "kernel_verified_boot": "Verified Boot (カーネル)",
+      "kernel_lock": "ブートローダー ロック (カーネル)",
+      "property_verified_boot": "Verified Boot (Android プロパティ)",
+      "property_lock": "ブートローダー ロック (Android プロパティ)",
+      "system_patch": "システムパッチ（プロパティ）",
+      "vendor_patch": "ベンダーパッチ（プロパティ）",
+      "boot_patch": "ブートイメージパッチ（プロパティ）"
+    },
+    "attestation": {
+      "title": "独立した Key Attestation の証拠",
+      "help": "証明書検証者からの概要を貼り付けます。概要はこのセッションに対して表示されますが、認証されておらず、Play Integrity リクエストにも関連付けられていません。",
+      "input": "証明書検証の概要 JSON",
+      "import": "証明書の概要を表示する",
+      "invalid": "無効な証明書の概要です。表示されているフィールドとタイムゾーンのタイムスタンプを使用します。",
+      "site": "報告された検証場所",
+      "local": "テストされたデバイス上で",
+      "independent": "別個の検証者",
+      "chain_signatures": "チェーン署名",
+      "trust_anchor": "信頼できるルート",
+      "validity": "証明書の有効期限",
+      "revocation": "失効ステータス",
+      "security_level": "認証のセキュリティレベル",
+      "device_locked": "署名付きブートローダー ロック",
+      "verified_boot_state": "署名済み Verified Boot 状態",
+      "os_patch_level": "動作確認済みのOSパッチ",
+      "vendor_patch_level": "検証済みベンダーパッチ",
+      "boot_patch_level": "認証済みブートパッチ",
+      "values": {
+        "pass": "合格（報告）",
+        "fail": "失敗しました (報告されました)",
+        "not_checked": "未チェック",
+        "clear": "一致する取り消しは報告されませんでした",
+        "revoked": "取り消されました",
+        "suspended": "一時停止中"
+      }
+    }
+  },
   "guide": {
     "title": "ルールと根拠",
     "checked": "最終確認",

@@ -11,7 +11,9 @@ pub(crate) struct RequestContext {
     pub timestamp_ms: Option<u64>,
     pub provider: ProviderState,
     pub api_error: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub http_status: Option<u16>,
+    #[serde(skip_serializing_if = "FailureStage::is_unknown")]
     pub failure_stage: FailureStage,
 }
 
@@ -25,6 +27,12 @@ pub(crate) enum FailureStage {
     GoogleDecode,
     AppCheck,
     AppBackend,
+}
+
+impl FailureStage {
+    fn is_unknown(&self) -> bool {
+        *self == Self::Unknown
+    }
 }
 
 #[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -71,6 +79,8 @@ impl RequestContext {
         if context.timestamp_ms.is_some_and(|ms| !valid_timestamp(ms))
             || context.api_error == Some(0)
             || (context.provider != ProviderState::Unknown && context.mode != RequestMode::Standard)
+            || (context.failure_stage == FailureStage::Provider
+                && context.mode != RequestMode::Standard)
             || context
                 .http_status
                 .is_some_and(|code| !(400..=599).contains(&code))
@@ -174,9 +184,19 @@ pub fn observation(input: &Value) -> Result<Value> {
         .as_str()
         .ok_or_else(|| anyhow::anyhow!("report is missing its requesting package"))?;
     let report = summarize(payload)?;
+    let version = &payload["appIntegrity"]["versionCode"];
+    let version = version
+        .as_str()
+        .filter(|value| {
+            !value.is_empty()
+                && value.len() <= 20
+                && value.bytes().all(|byte| byte.is_ascii_digit())
+        })
+        .map(str::to_owned)
+        .or_else(|| version.as_u64().map(|value| value.to_string()));
     let mut result = json!({
         "app": app,
-        "version": payload["appIntegrity"]["versionCode"].as_str().unwrap_or(""),
+        "version": version.unwrap_or_default(),
         "request": RequestContext::decoded(details),
     });
     for key in [

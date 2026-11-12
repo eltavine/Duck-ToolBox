@@ -158,6 +158,10 @@ fn api_error_records_keep_older_history_and_reject_conflicting_labels() {
     assert_eq!(saved["ok"], true, "{saved}");
     let mut legacy = saved["data"]["records"].clone();
     legacy[0].as_object_mut().unwrap().remove("request");
+    legacy[0]["environment"]
+        .as_object_mut()
+        .unwrap()
+        .remove("captured_at");
     let history = root.path().join("data/test-records.json");
     std::fs::write(&history, legacy.to_string()).unwrap();
 
@@ -177,6 +181,38 @@ fn api_error_records_keep_older_history_and_reject_conflicting_labels() {
     assert_eq!(records[0]["request"]["api_error"], -12);
     assert_eq!(records[1]["request"]["mode"], "unknown");
     assert_eq!(records[1]["results"][0], "pass");
+    assert!(records[0]["environment"]["captured_at"].is_u64());
+    assert!(records[1]["environment"]["captured_at"].is_null());
+}
+
+#[test]
+fn imported_report_survives_unavailable_local_activation_evidence() {
+    let root = tempfile::tempdir().unwrap();
+    let revision = request(root.path(), "config", json!({}))["data"]["revision"].clone();
+    let data = root.path().join("data");
+    std::fs::create_dir_all(&data).unwrap();
+    std::fs::write(data.join("activation.json"), "{").unwrap();
+    let result = request(
+        root.path(),
+        "record-import",
+        json!({
+            "revision":revision, "target":"other", "profile_type":"work",
+            "report":{"requestDetails":{"requestPackageName":"example.checker","timestampMillis":"1794211200000"},"appIntegrity":{"versionCode":205},"deviceIntegrity":{}},
+        }),
+    );
+    assert_eq!(result["ok"], true, "{result}");
+    let record = &result["data"]["records"][0];
+    assert_eq!(record["source"], "decoded");
+    assert_eq!(record["target"], "other");
+    assert_eq!(record["profile_type"], "work");
+    assert_eq!(record["version"], "205");
+    assert_eq!(record["request"]["timestamp_ms"], 1_794_211_200_000_u64);
+    assert!(record["environment"]["captured_at"].is_u64());
+    assert!(record["environment"]["activation"].is_null());
+    assert_eq!(
+        std::fs::read_to_string(data.join("activation.json")).unwrap(),
+        "{"
+    );
 }
 
 #[test]

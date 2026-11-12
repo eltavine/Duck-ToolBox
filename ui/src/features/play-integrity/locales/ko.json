@@ -233,6 +233,109 @@
       "reused": "이전에 준비한 제공자 재사용"
     }
   },
+  "evidence": {
+    "source": "증거 출처",
+    "snapshotTime": "로컬 스냅샷 시간",
+    "savedTime": "다음에 저장된 기록",
+    "httpStatus": "HTTP 상태",
+    "stage": "실패 단계",
+    "noVerdict": "이 요청에 대한 평결이 없습니다.",
+    "invalidHttp": "400~599 사이의 HTTP 상태를 입력하고 Play Integrity 오류 코드는 비워 둡니다.",
+    "testResponse": "Play Console 테스트 응답",
+    "labelField": "응답의 장치 라벨",
+    "licensing": "플레이 라이센스",
+    "recognition": "앱 인식",
+    "responseSdk": "Play Integrity 응답의 SDK",
+    "yes": "예",
+    "no": "아니요",
+    "requestEnvironmentUnknown": "로컬 스냅샷은 보고된 요청의 환경을 설정하지 않습니다.",
+    "contextDiffers": "요청 컨텍스트가 다릅니다. 판정 변경은 구성만으로 인해 발생할 수 없습니다.",
+    "deviceTitle": "시스템 부팅 및 패치 판독",
+    "bootMismatch": "커널 부팅 매개변수와 Android 속성이 일치하지 않습니다. 서명된 부팅 상태에는 별도의 증명 증거가 필요합니다.",
+    "proofTitle": "하드웨어 증거",
+    "rkpTitle": "RKP HAL 기능",
+    "sources": {
+      "manual": "수동 관찰",
+      "play_store": "Play 스토어 내장 검사(보고됨)",
+      "decoded": "가져온 디코딩된 응답"
+    },
+    "origin": {
+      "target": "테스트된 장치",
+      "profile_type": "프로필 요청",
+      "optional_labels": "선택적 라벨이 요청되었습니다."
+    },
+    "values": {
+      "local": "이 장치(신고됨)",
+      "other": "다른 장치",
+      "personal": "개인의",
+      "work": "일하다",
+      "secondary": "보조 사용자",
+      "private": "프라이빗한 공간",
+      "both": "Basic 및 Strong",
+      "basic": "Basic 전용",
+      "strong": "Strong만",
+      "neither": "어느 것도 아니다"
+    },
+    "labels": {
+      "missing": "장치 라벨 필드가 생략됨",
+      "empty": "장치 라벨 배열이 비어 있음",
+      "present": "장치 라벨 배열 존재"
+    },
+    "stages": {
+      "unknown": "단계를 알 수 없음",
+      "provider": "공급자 준비",
+      "token": "Play Integrity 토큰 요청",
+      "google_decode": "Google 토큰 디코딩",
+      "app_check": "Firebase App Check 교환",
+      "app_backend": "애플리케이션 백엔드"
+    },
+    "explanations": {
+      "providerInvalid": "표준 토큰 공급자가 잘못되었습니다.",
+      "unlicensed": "Android 13 이상에서는 라이선스가 없는 앱이 Basic 및 Strong을 수신할 수 없습니다.",
+      "notRequested": "보고된 선택적 라벨 설정에서는 누락된 라벨을 하나 이상 요청하지 않습니다.",
+      "eligibilityUnknown": "요청에서는 누락된 모든 선택적 라벨이 반환될 수 있는지 여부를 설정하지 않습니다."
+    },
+    "device": {
+      "system_sdk": "실행 중인 시스템 SDK(속성)",
+      "product_first_api": "제품 출시 API(속성)",
+      "board_first_api": "보드 출시 API(속성)",
+      "kernel_verified_boot": "Verified Boot(커널)",
+      "kernel_lock": "부트로더 잠금(커널)",
+      "property_verified_boot": "Verified Boot(Android 속성)",
+      "property_lock": "부트로더 잠금(Android 속성)",
+      "system_patch": "시스템 패치(속성)",
+      "vendor_patch": "공급업체 패치(속성)",
+      "boot_patch": "부팅 이미지 패치(속성)"
+    },
+    "attestation": {
+      "title": "독립적인 Key Attestation 증거",
+      "help": "증명 검증기의 요약을 붙여넣으세요. 이 세션에 대한 요약이 표시되며 인증되지 않았거나 Play Integrity 요청에 연결되지 않았습니다.",
+      "input": "증명 확인 요약 JSON",
+      "import": "증명 요약 표시",
+      "invalid": "잘못된 증명 요약입니다. 표시된 필드와 시간대가 포함된 타임스탬프를 사용하세요.",
+      "site": "신고된 확인 위치",
+      "local": "테스트된 장치에서",
+      "independent": "별도의 검증인",
+      "chain_signatures": "체인 시그니처",
+      "trust_anchor": "신뢰할 수 있는 루트",
+      "validity": "인증서 유효성",
+      "revocation": "해지 상태",
+      "security_level": "증명 보안 수준",
+      "device_locked": "서명된 부트로더 잠금",
+      "verified_boot_state": "서명된 Verified Boot 상태",
+      "os_patch_level": "증명된 OS 패치",
+      "vendor_patch_level": "증명된 공급업체 패치",
+      "boot_patch_level": "증명된 부팅 패치",
+      "values": {
+        "pass": "합격(신고)",
+        "fail": "실패(보고됨)",
+        "not_checked": "체크하지 않음",
+        "clear": "일치하는 취소가 보고되지 않았습니다.",
+        "revoked": "취소됨",
+        "suspended": "정지된"
+      }
+    }
+  },
   "guide": {
     "title": "규칙 및 근거",
     "checked": "최근 확인",

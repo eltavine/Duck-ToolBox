@@ -233,6 +233,109 @@
       "reused": "Riutilizzo del provider preparato"
     }
   },
+  "evidence": {
+    "source": "Fonte della prova",
+    "snapshotTime": "Orario dell'istantanea locale",
+    "savedTime": "Registrazione salvata in",
+    "httpStatus": "Stato HTTP",
+    "stage": "Fase di fallimento",
+    "noVerdict": "Nessun verdetto per questa richiesta",
+    "invalidHttp": "Inserisci uno stato HTTP da 400 a 599 e lascia vuoto il codice di errore Play Integrity.",
+    "testResponse": "Risposta del test Play Console",
+    "labelField": "Etichette del dispositivo in risposta",
+    "licensing": "Gioca alla licenza",
+    "recognition": "Riconoscimento dell'app",
+    "responseSdk": "SDK nella risposta Play Integrity",
+    "yes": "SÌ",
+    "no": "NO",
+    "requestEnvironmentUnknown": "Lo snapshot locale non stabilisce l'ambiente della richiesta segnalata.",
+    "contextDiffers": "I contesti della richiesta differiscono. Un cambiamento nel verdetto non può essere attribuito solo alla configurazione.",
+    "deviceTitle": "Avvio del sistema e letture delle patch",
+    "bootMismatch": "I parametri di avvio del kernel e le proprietà Android non sono d'accordo. Lo stato di avvio firmato richiede prove di attestazione separate.",
+    "proofTitle": "Prove hardware",
+    "rkpTitle": "Funzionalità RKP HAL",
+    "sources": {
+      "manual": "Osservazione manuale",
+      "play_store": "Controllo integrato del Play Store (segnalato)",
+      "decoded": "Risposta decodificata importata"
+    },
+    "origin": {
+      "target": "Dispositivo testato",
+      "profile_type": "Richiedi profilo",
+      "optional_labels": "Etichette opzionali richieste"
+    },
+    "values": {
+      "local": "Questo dispositivo (segnalato)",
+      "other": "Un altro dispositivo",
+      "personal": "Personale",
+      "work": "Lavoro",
+      "secondary": "Utente secondario",
+      "private": "Spazio privato",
+      "both": "Basic e Strong",
+      "basic": "Solo Basic",
+      "strong": "Solo Strong",
+      "neither": "Nessuno dei due"
+    },
+    "labels": {
+      "missing": "Campo etichetta dispositivo omesso",
+      "empty": "Array di etichette del dispositivo vuoto",
+      "present": "Array di etichette del dispositivo presente"
+    },
+    "stages": {
+      "unknown": "Fase sconosciuta",
+      "provider": "Preparare il fornitore",
+      "token": "Richiedi token Play Integrity",
+      "google_decode": "Decodifica del token Google",
+      "app_check": "Scambio Firebase App Check",
+      "app_backend": "Backend dell'applicazione"
+    },
+    "explanations": {
+      "providerInvalid": "Il provider di token standard non è valido.",
+      "unlicensed": "Su Android 13 e versioni successive, un'app senza licenza non è idonea a ricevere Basic e Strong.",
+      "notRequested": "Le impostazioni delle etichette facoltative segnalate non richiedono almeno un'etichetta mancante.",
+      "eligibilityUnknown": "La richiesta non stabilisce se tutte le etichette facoltative mancanti fossero idonee ad essere restituite."
+    },
+    "device": {
+      "system_sdk": "SDK di sistema in esecuzione (proprietà)",
+      "product_first_api": "API di lancio del prodotto (proprietà)",
+      "board_first_api": "API di lancio della scheda (proprietà)",
+      "kernel_verified_boot": "Verified Boot (kernel)",
+      "kernel_lock": "Blocco del bootloader (kernel)",
+      "property_verified_boot": "Verified Boot (proprietà Android)",
+      "property_lock": "Blocco del bootloader (proprietà Android)",
+      "system_patch": "Patch di sistema (proprietà)",
+      "vendor_patch": "Patch del fornitore (proprietà)",
+      "boot_patch": "Patch immagine di avvio (proprietà)"
+    },
+    "attestation": {
+      "title": "Prove Key Attestation indipendenti",
+      "help": "Incolla un riepilogo dal verificatore di attestazione. Il riepilogo viene visualizzato per questa sessione e non è autenticato o legato a una richiesta Play Integrity.",
+      "input": "Riepilogo della verifica dell'attestazione JSON",
+      "import": "Visualizza il riepilogo dell'attestazione",
+      "invalid": "Riepilogo dell'attestazione non valido. Utilizza i campi visualizzati e un timestamp con un fuso orario.",
+      "site": "Posizione di verifica segnalata",
+      "local": "Sul dispositivo testato",
+      "independent": "Verificatore separato",
+      "chain_signatures": "Firme a catena",
+      "trust_anchor": "Radice attendibile",
+      "validity": "Validità del certificato",
+      "revocation": "Stato di revoca",
+      "security_level": "Livello di sicurezza dell'attestazione",
+      "device_locked": "Blocco del bootloader firmato",
+      "verified_boot_state": "Stato Verified Boot firmato",
+      "os_patch_level": "Patch del sistema operativo attestata",
+      "vendor_patch_level": "Patch del fornitore attestata",
+      "boot_patch_level": "Patch di avvio attestata",
+      "values": {
+        "pass": "Superato (segnalato)",
+        "fail": "Non riuscito (segnalato)",
+        "not_checked": "Non controllato",
+        "clear": "Nessuna revoca corrispondente segnalata",
+        "revoked": "Revocato",
+        "suspended": "Sospeso"
+      }
+    }
+  },
   "guide": {
     "title": "Regole e riferimenti",
     "checked": "Ultima verifica",

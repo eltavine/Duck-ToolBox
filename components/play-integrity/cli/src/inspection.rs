@@ -29,9 +29,11 @@ pub(crate) fn device_evidence(engine: &Engine, system: &BTreeMap<String, String>
             .chain(config)
             .filter(|(name, _)| name.trim() == key)
             .map(|(_, value)| value.trim().trim_matches('"'))
-            .filter(|value| allowed.contains(value))
             .collect();
-        (values.len() == 1).then(|| *values.first().unwrap())
+        values
+            .first()
+            .copied()
+            .filter(|value| values.len() == 1 && allowed.contains(value))
     };
     let property = |name: &str| {
         system
@@ -44,14 +46,16 @@ pub(crate) fn device_evidence(engine: &Engine, system: &BTreeMap<String, String>
             .and_then(|value| value.parse::<u32>().ok())
             .filter(|value| *value > 0)
     };
+    let boot_states = ["green", "yellow", "orange", "red"];
+    let lock_states = ["locked", "unlocked"];
     json!({
         "system_sdk":sdk("ro.build.version.sdk"),
         "product_first_api":sdk("ro.product.first_api_level"),
         "board_first_api":sdk("ro.board.first_api_level"),
-        "kernel_verified_boot":boot_value("androidboot.verifiedbootstate", &["green", "yellow", "orange", "red"]),
-        "kernel_lock":boot_value("androidboot.vbmeta.device_state", &["locked", "unlocked"]),
-        "property_verified_boot":property("ro.boot.verifiedbootstate"),
-        "property_lock":property("ro.boot.vbmeta.device_state"),
+        "kernel_verified_boot":boot_value("androidboot.verifiedbootstate", &boot_states),
+        "kernel_lock":boot_value("androidboot.vbmeta.device_state", &lock_states),
+        "property_verified_boot":property("ro.boot.verifiedbootstate").filter(|value| boot_states.contains(value)),
+        "property_lock":property("ro.boot.vbmeta.device_state").filter(|value| lock_states.contains(value)),
         "system_patch":property("ro.build.version.security_patch"),
         "vendor_patch":property("ro.vendor.build.security_patch"),
         "boot_patch":property("ro.bootimage.build.version.security_patch"),

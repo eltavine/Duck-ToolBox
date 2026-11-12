@@ -233,6 +233,109 @@
       "reused": "Dùng lại nhà cung cấp đã chuẩn bị"
     }
   },
+  "evidence": {
+    "source": "Nguồn bằng chứng",
+    "snapshotTime": "Thời gian chụp nhanh cục bộ",
+    "savedTime": "Bản ghi được lưu tại",
+    "httpStatus": "Trạng thái HTTP",
+    "stage": "Giai đoạn thất bại",
+    "noVerdict": "Không có phán quyết cho yêu cầu này",
+    "invalidHttp": "Nhập trạng thái HTTP từ 400 đến 599 và để trống mã lỗi Play Integrity.",
+    "testResponse": "Phản hồi kiểm tra Play Console",
+    "labelField": "Nhãn thiết bị phản hồi",
+    "licensing": "Giấy phép chơi",
+    "recognition": "Nhận dạng ứng dụng",
+    "responseSdk": "SDK trong phản hồi Play Integrity",
+    "yes": "Đúng",
+    "no": "KHÔNG",
+    "requestEnvironmentUnknown": "Ảnh chụp nhanh cục bộ không thiết lập môi trường của yêu cầu được báo cáo.",
+    "contextDiffers": "Bối cảnh yêu cầu khác nhau. Sự thay đổi phán quyết không thể chỉ do cấu hình.",
+    "deviceTitle": "Đọc bản vá và khởi động hệ thống",
+    "bootMismatch": "Các tham số khởi động hạt nhân và thuộc tính Android không đồng nhất. Trạng thái khởi động đã ký yêu cầu bằng chứng chứng thực riêng biệt.",
+    "proofTitle": "Bằng chứng phần cứng",
+    "rkpTitle": "Khả năng RKP HAL",
+    "sources": {
+      "manual": "Quan sát thủ công",
+      "play_store": "Kiểm tra tích hợp Cửa hàng Play (đã báo cáo)",
+      "decoded": "Phản hồi được giải mã đã nhập"
+    },
+    "origin": {
+      "target": "Thiết bị đã thử nghiệm",
+      "profile_type": "Yêu cầu hồ sơ",
+      "optional_labels": "Đã yêu cầu nhãn tùy chọn"
+    },
+    "values": {
+      "local": "Thiết bị này (đã báo cáo)",
+      "other": "Một thiết bị khác",
+      "personal": "Riêng tư",
+      "work": "Công việc",
+      "secondary": "Người dùng phụ",
+      "private": "Không gian riêng tư",
+      "both": "Basic và Strong",
+      "basic": "chỉ Basic",
+      "strong": "chỉ Strong",
+      "neither": "Không"
+    },
+    "labels": {
+      "missing": "Trường nhãn thiết bị bị bỏ qua",
+      "empty": "Mảng nhãn thiết bị trống",
+      "present": "Mảng nhãn thiết bị hiện có"
+    },
+    "stages": {
+      "unknown": "Giai đoạn không xác định",
+      "provider": "Chuẩn bị nhà cung cấp",
+      "token": "Yêu cầu mã thông báo Play Integrity",
+      "google_decode": "Giải mã mã thông báo Google",
+      "app_check": "Trao đổi Firebase App Check",
+      "app_backend": "Phần phụ trợ ứng dụng"
+    },
+    "explanations": {
+      "providerInvalid": "Nhà cung cấp mã thông báo tiêu chuẩn không hợp lệ.",
+      "unlicensed": "Trên Android 13 trở lên, ứng dụng chưa được cấp phép sẽ không đủ điều kiện nhận Basic và Strong.",
+      "notRequested": "Cài đặt nhãn tùy chọn được báo cáo không yêu cầu ít nhất một nhãn bị thiếu.",
+      "eligibilityUnknown": "Yêu cầu không xác định liệu tất cả các nhãn tùy chọn bị thiếu có đủ điều kiện để được trả lại hay không."
+    },
+    "device": {
+      "system_sdk": "SDK hệ thống đang chạy (thuộc tính)",
+      "product_first_api": "API ra mắt sản phẩm (thuộc tính)",
+      "board_first_api": "API khởi chạy bảng (thuộc tính)",
+      "kernel_verified_boot": "Verified Boot (hạt nhân)",
+      "kernel_lock": "Khóa bootloader (kernel)",
+      "property_verified_boot": "Verified Boot (thuộc tính Android)",
+      "property_lock": "Khóa bootloader (thuộc tính Android)",
+      "system_patch": "Bản vá hệ thống (thuộc tính)",
+      "vendor_patch": "Bản vá của nhà cung cấp (tài sản)",
+      "boot_patch": "Bản vá hình ảnh khởi động (thuộc tính)"
+    },
+    "attestation": {
+      "title": "Bằng chứng Key Attestation độc lập",
+      "help": "Dán bản tóm tắt từ người xác minh chứng thực của bạn. Bản tóm tắt được hiển thị cho phiên này và không được xác thực hoặc gắn với yêu cầu Play Integrity.",
+      "input": "JSON tóm tắt xác minh chứng thực",
+      "import": "Hiển thị tóm tắt chứng thực",
+      "invalid": "Tóm tắt chứng thực không hợp lệ. Sử dụng các trường được hiển thị và dấu thời gian có múi giờ.",
+      "site": "Đã báo cáo vị trí xác minh",
+      "local": "Trên thiết bị được thử nghiệm",
+      "independent": "Người xác minh riêng",
+      "chain_signatures": "Chữ ký chuỗi",
+      "trust_anchor": "Nguồn gốc đáng tin cậy",
+      "validity": "Hiệu lực của chứng chỉ",
+      "revocation": "Trạng thái thu hồi",
+      "security_level": "Mức độ bảo mật chứng thực",
+      "device_locked": "Khóa bootloader đã ký",
+      "verified_boot_state": "Trạng thái Verified Boot đã ký",
+      "os_patch_level": "Bản vá hệ điều hành đã được chứng thực",
+      "vendor_patch_level": "Bản vá nhà cung cấp đã được chứng thực",
+      "boot_patch_level": "Bản vá khởi động đã được chứng thực",
+      "values": {
+        "pass": "Đã đạt (đã báo cáo)",
+        "fail": "Không thành công (đã báo cáo)",
+        "not_checked": "Chưa được kiểm tra",
+        "clear": "Không có báo cáo thu hồi phù hợp",
+        "revoked": "Đã thu hồi",
+        "suspended": "Cấm"
+      }
+    }
+  },
   "guide": {
     "title": "Quy tắc và nguồn",
     "checked": "Kiểm tra gần nhất",

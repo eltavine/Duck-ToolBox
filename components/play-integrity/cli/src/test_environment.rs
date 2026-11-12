@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //! Small read-only context attached to a reported test; missing readings remain unknown.
-use crate::{Engine, command, files};
-use anyhow::Result;
+use crate::{Engine, command};
 use serde_json::{Value, json};
-use std::{process::Command, time::Duration};
+use std::{
+    process::Command,
+    time::{Duration, SystemTime, UNIX_EPOCH},
+};
 fn output(engine: &Engine, cmd: &mut Command) -> Option<String> {
     if engine.sysroot != std::path::Path::new("/") {
         return None;
@@ -54,18 +56,22 @@ fn process_readbacks(runtime: &Value) -> Vec<Value> {
         .collect()
 }
 
-pub fn capture(engine: &Engine, revision: &str) -> Result<Value> {
+pub fn capture(engine: &Engine, revision: &str) -> Value {
     let system = output(engine, &mut Command::new("getprop"))
         .map(|raw| crate::inspection::properties(&raw))
         .unwrap_or_default();
     let device = crate::inspection::device_evidence(engine, &system);
     let runtime = crate::observation::read(engine, revision);
-    Ok(
-        json!({"boot_id":files::read(&engine.device("/proc/sys/kernel/random/boot_id"))?.trim(),
-        "activation":crate::activation::pending(engine)?,"system_sdk":device["system_sdk"],"device":device,
+    let mut snapshot = json!({"activation":crate::activation::pending(engine).ok(),"system_sdk":device["system_sdk"],"device":device,
         "gms_version":version(engine,"com.google.android.gms"),"store_version":version(engine,"com.android.vending"),
-        "processes":process_readbacks(&runtime)}),
-    )
+        "processes":process_readbacks(&runtime)});
+    snapshot["captured_at"] = json!(
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .ok()
+            .map(|duration| duration.as_secs())
+    );
+    snapshot
 }
 
 #[cfg(test)]

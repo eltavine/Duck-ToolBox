@@ -233,6 +233,109 @@
       "reused": "إعادة استخدام موفّر محضّر"
     }
   },
+  "evidence": {
+    "source": "مصدر الأدلة",
+    "snapshotTime": "وقت اللقطة المحلي",
+    "savedTime": "تم حفظ السجل في",
+    "httpStatus": "حالة HTTP",
+    "stage": "مرحلة الفشل",
+    "noVerdict": "لا يوجد حكم على هذا الطلب",
+    "invalidHttp": "أدخل حالة HTTP من 400 إلى 599 واترك رمز الخطأ Play Integrity فارغًا.",
+    "testResponse": "استجابة اختبار Play Console",
+    "labelField": "تسميات الجهاز ردا على ذلك",
+    "licensing": "رخصة اللعب",
+    "recognition": "التعرف على التطبيق",
+    "responseSdk": "SDK في استجابة Play Integrity",
+    "yes": "نعم",
+    "no": "لا",
+    "requestEnvironmentUnknown": "لا تقوم اللقطة المحلية بإنشاء بيئة الطلب المبلغ عنه.",
+    "contextDiffers": "تختلف سياقات الطلب. لا يمكن أن يعزى تغيير الحكم إلى التكوين وحده.",
+    "deviceTitle": "تمهيد النظام وقراءات التصحيح",
+    "bootMismatch": "تختلف معلمات تمهيد Kernel وخصائص Android. تتطلب حالة التمهيد الموقعة أدلة تصديق منفصلة.",
+    "proofTitle": "أدلة الأجهزة",
+    "rkpTitle": "قدرات RKP HAL",
+    "sources": {
+      "manual": "المراقبة اليدوية",
+      "play_store": "التحقق المدمج في متجر Play (تم الإبلاغ عنه)",
+      "decoded": "استجابة فك التشفير المستوردة"
+    },
+    "origin": {
+      "target": "جهاز مجرب",
+      "profile_type": "طلب الملف الشخصي",
+      "optional_labels": "التسميات الاختيارية المطلوبة"
+    },
+    "values": {
+      "local": "هذا الجهاز (مبلغ عنه)",
+      "other": "جهاز آخر",
+      "personal": "شخصي",
+      "work": "عمل",
+      "secondary": "مستخدم ثانوي",
+      "private": "مساحة خاصة",
+      "both": "Basic وStrong",
+      "basic": "Basic فقط",
+      "strong": "Strong فقط",
+      "neither": "لا"
+    },
+    "labels": {
+      "missing": "تم حذف حقل تسمية الجهاز",
+      "empty": "صفيف تسمية الجهاز فارغ",
+      "present": "مجموعة تسمية الجهاز موجودة"
+    },
+    "stages": {
+      "unknown": "المرحلة غير معروفة",
+      "provider": "إعداد مقدم",
+      "token": "اطلب الرمز المميز Play Integrity",
+      "google_decode": "فك تشفير رمز جوجل",
+      "app_check": "تبادل Firebase App Check",
+      "app_backend": "الواجهة الخلفية للتطبيق"
+    },
+    "explanations": {
+      "providerInvalid": "موفر الرمز المميز القياسي غير صالح.",
+      "unlicensed": "في نظام التشغيل Android 13 والإصدارات الأحدث، يكون التطبيق غير المرخص غير مؤهل لتلقي Basic وStrong.",
+      "notRequested": "لا تتطلب إعدادات التصنيف الاختيارية التي تم الإبلاغ عنها تسمية مفقودة واحدة على الأقل.",
+      "eligibilityUnknown": "لا يحدد الطلب ما إذا كانت كافة التسميات الاختيارية المفقودة مؤهلة للإرجاع."
+    },
+    "device": {
+      "system_sdk": "تشغيل نظام SDK (الخاصية)",
+      "product_first_api": "واجهة برمجة تطبيقات إطلاق المنتج (الخاصية)",
+      "board_first_api": "واجهة برمجة تطبيقات إطلاق اللوحة (خاصية)",
+      "kernel_verified_boot": "Verified Boot (النواة)",
+      "kernel_lock": "قفل أداة تحميل التشغيل (النواة)",
+      "property_verified_boot": "Verified Boot (خاصية Android)",
+      "property_lock": "قفل أداة تحميل التشغيل (خاصية Android)",
+      "system_patch": "تصحيح النظام (الخاصية)",
+      "vendor_patch": "تصحيح البائع (الملكية)",
+      "boot_patch": "تصحيح صورة التمهيد (الخاصية)"
+    },
+    "attestation": {
+      "title": "دليل Key Attestation المستقل",
+      "help": "الصق ملخصًا من أداة التحقق من التصديق الخاصة بك. يتم عرض الملخص لهذه الجلسة ولم تتم مصادقته أو ربطه بطلب Play Integrity.",
+      "input": "ملخص التحقق من الشهادة JSON",
+      "import": "عرض ملخص التصديق",
+      "invalid": "ملخص الشهادة غير صالح. استخدم الحقول المعروضة والطابع الزمني مع المنطقة الزمنية.",
+      "site": "موقع التحقق المبلغ عنه",
+      "local": "على الجهاز الذي تم اختباره",
+      "independent": "مدقق منفصل",
+      "chain_signatures": "توقيعات السلسلة",
+      "trust_anchor": "جذر موثوق",
+      "validity": "صلاحية الشهادة",
+      "revocation": "حالة الإلغاء",
+      "security_level": "مستوى أمان التصديق",
+      "device_locked": "قفل محمل الإقلاع الموقع",
+      "verified_boot_state": "حالة Verified Boot الموقعة",
+      "os_patch_level": "تصحيح نظام التشغيل المعتمد",
+      "vendor_patch_level": "تصحيح البائع المعتمد",
+      "boot_patch_level": "تصحيح التمهيد المعتمد",
+      "values": {
+        "pass": "تم النجاح (الإبلاغ)",
+        "fail": "فشل (تم الإبلاغ)",
+        "not_checked": "لم يتم التحقق منها",
+        "clear": "لم يتم الإبلاغ عن أي إبطال مطابق",
+        "revoked": "تم إبطاله",
+        "suspended": "معلق"
+      }
+    }
+  },
   "guide": {
     "title": "القواعد والمراجع",
     "checked": "آخر مراجعة",

@@ -48,6 +48,7 @@ const form = reactive({
   requestMode: "unknown" as RequestContext["mode"],
   provider: "unknown" as RequestContext["provider"],
   apiError: "",
+  apiStage: "unknown" as "unknown" | "provider" | "token",
   httpStatus: "",
   httpStage: "google_decode" as "google_decode" | "app_check" | "app_backend",
   requestTime: "",
@@ -90,8 +91,16 @@ async function work(clear = false) {
   try {
     if (clear) await libraryApi.clearRecords()
     else {
-      const { requestMode, provider, apiError, httpStatus, httpStage, requestTime, ...fields } =
-        form
+      const {
+        requestMode,
+        provider,
+        apiError,
+        apiStage,
+        httpStatus,
+        httpStage,
+        requestTime,
+        ...fields
+      } = form
       const rawError = apiError.trim()
       const error = rawError ? Number(rawError) : null
       if (
@@ -113,8 +122,11 @@ async function work(clear = false) {
           mode: requestMode,
           provider: requestMode === "standard" ? provider : "unknown",
           api_error: error,
-          http_status: status,
-          failure_stage: status !== null ? httpStage : "unknown",
+          ...(status !== null ? { http_status: status, failure_stage: httpStage } : {}),
+          ...(error !== null &&
+          (apiStage === "token" || (requestMode === "standard" && apiStage === "provider"))
+            ? { failure_stage: apiStage }
+            : {}),
           timestamp_ms: requestTime ? Date.parse(requestTime) : null,
         },
       })
@@ -220,6 +232,19 @@ async function work(clear = false) {
             :disabled="!!form.httpStatus.trim()"
           />
         </Field>
+        <Field v-if="form.apiError.trim()">
+          <FieldLabel for="pif-api-stage">{{ t("evidence.stage") }}</FieldLabel>
+          <Select v-model="form.apiStage">
+            <SelectTrigger id="pif-api-stage" class="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="unknown">{{ t("evidence.stages.unknown") }}</SelectItem>
+              <SelectItem value="provider" :disabled="form.requestMode !== 'standard'">{{
+                t("evidence.stages.provider")
+              }}</SelectItem>
+              <SelectItem value="token">{{ t("evidence.stages.token") }}</SelectItem>
+            </SelectContent>
+          </Select>
+        </Field>
         <div class="grid gap-4 sm:grid-cols-2">
           <Field>
             <FieldLabel for="pif-http-error">{{ t("evidence.httpStatus") }}</FieldLabel>
@@ -304,7 +329,7 @@ async function work(clear = false) {
       >
         <p class="font-medium break-words">{{ record.app }} {{ record.version }}</p>
         <p class="text-muted-foreground mt-1 text-xs">
-          {{ t(`evidence.sources.${recordSource(record)}`) }} · {{ t("evidence.snapshotTime") }} ·
+          {{ t(`evidence.sources.${recordSource(record)}`) }} · {{ t("evidence.savedTime") }} ·
           {{ time(record.created * 1000) }}
         </p>
         <p v-if="failure" class="mt-2">
@@ -332,14 +357,20 @@ async function work(clear = false) {
           }}<span v-if="record.report.labels.length"> · {{ record.report.labels.join(", ") }}</span>
         </p>
         <p v-if="explanation" class="mt-2">{{ t(`evidence.explanations.${explanation}`) }}</p>
-        <p v-if="record.target !== 'local' || record.report" class="text-muted-foreground mt-2">
-          {{ t("evidence.requestEnvironmentUnknown") }}
-        </p>
         <p class="text-muted-foreground mt-2 break-words">
           {{ record.model }} · {{ t(record.enabled ? "on" : "off") }} ·
           {{ t(record.mode === "full" ? "full" : "scriptsOnly") }}
         </p>
         <SettingDetails :title="t('history.context')">
+          <p class="text-muted-foreground mb-2">{{ t("evidence.requestEnvironmentUnknown") }}</p>
+          <p class="mb-2">
+            {{ t("evidence.snapshotTime") }} ·
+            {{
+              record.environment?.captured_at == null
+                ? t("history.contextUnknown")
+                : time(record.environment.captured_at * 1000)
+            }}
+          </p>
           <p
             v-for="key in ['target', 'profile_type', 'optional_labels'] as const"
             :key="key"

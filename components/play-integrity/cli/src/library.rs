@@ -326,7 +326,7 @@ fn save_observation(
                 .collect(),
             enabled: options["enabled"] == true,
             mode: text(&options, "mode")?.into(),
-            environment: crate::test_environment::capture(engine, text(&current, "revision")?)?,
+            environment: crate::test_environment::capture(engine, text(&current, "revision")?),
             report,
             installation_source,
             request,

@@ -233,6 +233,109 @@
       "reused": "Réutilisation du fournisseur préparé"
     }
   },
+  "evidence": {
+    "source": "Source de preuves",
+    "snapshotTime": "Heure de l'instantané local",
+    "savedTime": "Enregistrement enregistré à",
+    "httpStatus": "Statut HTTP",
+    "stage": "Étape d'échec",
+    "noVerdict": "Pas de verdict pour cette demande",
+    "invalidHttp": "Entrez un statut HTTP compris entre 400 et 599 et laissez le code d'erreur Play Integrity vide.",
+    "testResponse": "Réponse au test Play Console",
+    "labelField": "Étiquettes d'appareil en réponse",
+    "licensing": "Licence de jeu",
+    "recognition": "Reconnaissance d'applications",
+    "responseSdk": "SDK dans la réponse Play Integrity",
+    "yes": "Oui",
+    "no": "Non",
+    "requestEnvironmentUnknown": "L'instantané local n'établit pas l'environnement de la demande signalée.",
+    "contextDiffers": "Les contextes de requête diffèrent. Un changement de verdict ne peut pas être attribué uniquement à la configuration.",
+    "deviceTitle": "Lectures de démarrage du système et de correctifs",
+    "bootMismatch": "Les paramètres de démarrage du noyau et les propriétés Android ne sont pas d'accord. L'état de démarrage signé nécessite des preuves d'attestation distinctes.",
+    "proofTitle": "Preuve matérielle",
+    "rkpTitle": "Capacités RKP HAL",
+    "sources": {
+      "manual": "Observation manuelle",
+      "play_store": "Vérification intégrée du Play Store (signalée)",
+      "decoded": "Réponse décodée importée"
+    },
+    "origin": {
+      "target": "Appareil testé",
+      "profile_type": "Demander un profil",
+      "optional_labels": "Étiquettes facultatives demandées"
+    },
+    "values": {
+      "local": "Cet appareil (signalé)",
+      "other": "Un autre appareil",
+      "personal": "Personnel",
+      "work": "Travail",
+      "secondary": "Utilisateur secondaire",
+      "private": "Espace privé",
+      "both": "Basic et Strong",
+      "basic": "Basic uniquement",
+      "strong": "Strong uniquement",
+      "neither": "Ni l'un ni l'autre"
+    },
+    "labels": {
+      "missing": "Champ d'étiquette de périphérique omis",
+      "empty": "Tableau d'étiquettes d'appareil vide",
+      "present": "Tableau d'étiquettes d'appareil présent"
+    },
+    "stages": {
+      "unknown": "Stade inconnu",
+      "provider": "Préparer le fournisseur",
+      "token": "Demander un jeton Play Integrity",
+      "google_decode": "Décodage du jeton Google",
+      "app_check": "Échange Firebase App Check",
+      "app_backend": "Back-end des applications"
+    },
+    "explanations": {
+      "providerInvalid": "Le fournisseur de jetons standard n'est pas valide.",
+      "unlicensed": "Sur Android 13 et versions ultérieures, une application sans licence ne peut pas recevoir Basic et Strong.",
+      "notRequested": "Les paramètres d’étiquette facultatifs signalés ne demandent pas au moins une étiquette manquante.",
+      "eligibilityUnknown": "La demande n'établit pas si toutes les étiquettes facultatives manquantes pouvaient être retournées."
+    },
+    "device": {
+      "system_sdk": "SDK du système en cours d'exécution (propriété)",
+      "product_first_api": "API de lancement de produit (propriété)",
+      "board_first_api": "API de lancement de la carte (propriété)",
+      "kernel_verified_boot": "Verified Boot (noyau)",
+      "kernel_lock": "Verrouillage du chargeur de démarrage (noyau)",
+      "property_verified_boot": "Verified Boot (propriété Android)",
+      "property_lock": "Verrouillage du chargeur de démarrage (propriété Android)",
+      "system_patch": "Correctif système (propriété)",
+      "vendor_patch": "Correctif du fournisseur (propriété)",
+      "boot_patch": "Patch d'image de démarrage (propriété)"
+    },
+    "attestation": {
+      "title": "Preuve indépendante Key Attestation",
+      "help": "Collez un résumé de votre vérificateur d'attestation. Le résumé est affiché pour cette session et n'est pas authentifié ni lié à une demande Play Integrity.",
+      "input": "Résumé de la vérification de l'attestation JSON",
+      "import": "Afficher le résumé de l'attestation",
+      "invalid": "Résumé de l'attestation invalide. Utilisez les champs affichés et un horodatage avec un fuseau horaire.",
+      "site": "Lieu de vérification signalé",
+      "local": "Sur l'appareil testé",
+      "independent": "Vérificateur distinct",
+      "chain_signatures": "Signatures en chaîne",
+      "trust_anchor": "Racine de confiance",
+      "validity": "Validité du certificat",
+      "revocation": "Statut de révocation",
+      "security_level": "Niveau de sécurité de l'attestation",
+      "device_locked": "Verrou du chargeur de démarrage signé",
+      "verified_boot_state": "État Verified Boot signé",
+      "os_patch_level": "Correctif de système d'exploitation attesté",
+      "vendor_patch_level": "Correctif du fournisseur certifié",
+      "boot_patch_level": "Patch de démarrage attesté",
+      "values": {
+        "pass": "Réussi (rapporté)",
+        "fail": "Échec (signalé)",
+        "not_checked": "Non vérifié",
+        "clear": "Aucune révocation correspondante signalée",
+        "revoked": "Révoqué",
+        "suspended": "Suspendu"
+      }
+    }
+  },
   "guide": {
     "title": "Règles et références",
     "checked": "Dernière vérification",

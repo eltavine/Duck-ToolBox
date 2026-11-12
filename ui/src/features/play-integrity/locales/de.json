@@ -233,6 +233,109 @@
       "reused": "Vorbereiteter Provider wiederverwendet"
     }
   },
+  "evidence": {
+    "source": "Beweisquelle",
+    "snapshotTime": "Lokale Snapshot-Zeit",
+    "savedTime": "Datensatz gespeichert unter",
+    "httpStatus": "HTTP-Status",
+    "stage": "Fehlerstadium",
+    "noVerdict": "Kein Urteil für diesen Antrag",
+    "invalidHttp": "Geben Sie einen HTTP-Status von 400 bis 599 ein und lassen Sie den Fehlercode Play Integrity leer.",
+    "testResponse": "Play Console-Testantwort",
+    "labelField": "Gerätebezeichnungen als Antwort",
+    "licensing": "Spiellizenz",
+    "recognition": "App-Erkennung",
+    "responseSdk": "SDK in der Play Integrity-Antwort",
+    "yes": "Ja",
+    "no": "NEIN",
+    "requestEnvironmentUnknown": "Der lokale Snapshot stellt nicht die Umgebung der gemeldeten Anforderung her.",
+    "contextDiffers": "Die Anforderungskontexte sind unterschiedlich. Eine Urteilsänderung kann nicht allein auf die Konfiguration zurückgeführt werden.",
+    "deviceTitle": "Systemstart- und Patch-Messwerte",
+    "bootMismatch": "Kernel-Boot-Parameter und Android-Eigenschaften stimmen nicht überein. Der signierte Startstatus erfordert einen separaten Nachweis.",
+    "proofTitle": "Hardware-Beweise",
+    "rkpTitle": "RKP HAL-Funktionen",
+    "sources": {
+      "manual": "Manuelle Beobachtung",
+      "play_store": "Überprüfung der integrierten Play Store-Funktion (gemeldet)",
+      "decoded": "Importierte dekodierte Antwort"
+    },
+    "origin": {
+      "target": "Getestetes Gerät",
+      "profile_type": "Anforderungsprofil",
+      "optional_labels": "Optionale Etiketten angefordert"
+    },
+    "values": {
+      "local": "Dieses Gerät (gemeldet)",
+      "other": "Ein anderes Gerät",
+      "personal": "Persönlich",
+      "work": "Arbeiten",
+      "secondary": "Sekundärer Benutzer",
+      "private": "Privater Raum",
+      "both": "Basic und Strong",
+      "basic": "Nur Basic",
+      "strong": "Nur Strong",
+      "neither": "Weder"
+    },
+    "labels": {
+      "missing": "Das Feld für die Gerätebezeichnung wurde weggelassen",
+      "empty": "Gerätebeschriftungsarray leer",
+      "present": "Geräteetiketten-Array vorhanden"
+    },
+    "stages": {
+      "unknown": "Bühne unbekannt",
+      "provider": "Anbieter vorbereiten",
+      "token": "Fordern Sie das Play Integrity-Token an",
+      "google_decode": "Dekodierung des Google-Tokens",
+      "app_check": "Firebase App Check-Austausch",
+      "app_backend": "Anwendungs-Backend"
+    },
+    "explanations": {
+      "providerInvalid": "Der Standard-Token-Anbieter ist ungültig.",
+      "unlicensed": "Unter Android 13 und höher ist eine nicht lizenzierte App nicht zum Empfang von Basic und Strong berechtigt.",
+      "notRequested": "Die gemeldeten optionalen Etiketteneinstellungen verlangen nicht, dass mindestens ein Etikett fehlt.",
+      "eligibilityUnknown": "Die Anfrage stellt nicht fest, ob alle fehlenden optionalen Etiketten zur Rückgabe berechtigt waren."
+    },
+    "device": {
+      "system_sdk": "Laufendes System-SDK (Eigenschaft)",
+      "product_first_api": "Produkteinführungs-API (Eigenschaft)",
+      "board_first_api": "Board-Launch-API (Eigenschaft)",
+      "kernel_verified_boot": "Verified Boot (Kernel)",
+      "kernel_lock": "Bootloader-Sperre (Kernel)",
+      "property_verified_boot": "Verified Boot (Android-Eigenschaft)",
+      "property_lock": "Bootloader-Sperre (Android-Eigenschaft)",
+      "system_patch": "Systempatch (Eigenschaft)",
+      "vendor_patch": "Hersteller-Patch (Eigenschaft)",
+      "boot_patch": "Boot-Image-Patch (Eigenschaft)"
+    },
+    "attestation": {
+      "title": "Unabhängiger Key Attestation-Beweis",
+      "help": "Fügen Sie eine Zusammenfassung Ihres Attestierungsprüfers ein. Die Zusammenfassung wird für diese Sitzung angezeigt und ist nicht authentifiziert oder an eine Play Integrity-Anfrage gebunden.",
+      "input": "Zusammenfassung der Bescheinigungsüberprüfung JSON",
+      "import": "Zusammenfassung der Bescheinigung anzeigen",
+      "invalid": "Ungültige Bescheinigungszusammenfassung. Verwenden Sie die angezeigten Felder und einen Zeitstempel mit einer Zeitzone.",
+      "site": "Gemeldeter Verifizierungsort",
+      "local": "Auf dem getesteten Gerät",
+      "independent": "Separater Prüfer",
+      "chain_signatures": "Kettensignaturen",
+      "trust_anchor": "Vertrauenswürdiger Root",
+      "validity": "Gültigkeit des Zertifikats",
+      "revocation": "Widerrufsstatus",
+      "security_level": "Sicherheitsstufe der Bescheinigung",
+      "device_locked": "Signierte Bootloader-Sperre",
+      "verified_boot_state": "Signierter Verified Boot-Status",
+      "os_patch_level": "Bestätigter Betriebssystem-Patch",
+      "vendor_patch_level": "Beglaubigter Hersteller-Patch",
+      "boot_patch_level": "Beglaubigter Boot-Patch",
+      "values": {
+        "pass": "Bestanden (gemeldet)",
+        "fail": "Fehlgeschlagen (gemeldet)",
+        "not_checked": "Nicht überprüft",
+        "clear": "Kein übereinstimmender Widerruf gemeldet",
+        "revoked": "Widerrufen",
+        "suspended": "Ausgesetzt"
+      }
+    }
+  },
   "guide": {
     "title": "Regeln und Quellen",
     "checked": "Zuletzt geprüft",

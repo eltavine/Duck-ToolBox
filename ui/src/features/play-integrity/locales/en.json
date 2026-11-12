@@ -236,6 +236,7 @@
   "evidence": {
     "source": "Evidence source",
     "snapshotTime": "Local snapshot time",
+    "savedTime": "Record saved at",
     "httpStatus": "HTTP status",
     "stage": "Failure stage",
     "noVerdict": "No verdict for this request",

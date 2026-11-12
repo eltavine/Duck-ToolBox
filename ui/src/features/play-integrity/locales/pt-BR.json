@@ -233,6 +233,109 @@
       "reused": "Reuso de provedor preparado"
     }
   },
+  "evidence": {
+    "source": "Fonte de evidência",
+    "snapshotTime": "Hora local do instantâneo",
+    "savedTime": "Registro salvo em",
+    "httpStatus": "Estado HTTP",
+    "stage": "Estágio de falha",
+    "noVerdict": "Nenhum veredicto para esta solicitação",
+    "invalidHttp": "Insira um status HTTP de 400 a 599 e deixe o código de erro Play Integrity vazio.",
+    "testResponse": "Resposta do teste Play Console",
+    "labelField": "Rótulos de dispositivos em resposta",
+    "licensing": "Licença de jogo",
+    "recognition": "Reconhecimento de aplicativos",
+    "responseSdk": "SDK na resposta Play Integrity",
+    "yes": "Sim",
+    "no": "Não",
+    "requestEnvironmentUnknown": "A captura instantânea local não estabelece o ambiente da solicitação relatada.",
+    "contextDiffers": "Os contextos de solicitação são diferentes. Uma mudança de veredicto não pode ser atribuída apenas à configuração.",
+    "deviceTitle": "Inicialização do sistema e leituras de patch",
+    "bootMismatch": "Os parâmetros de inicialização do kernel e as propriedades do Android discordam. O estado de inicialização assinado requer evidências de atestado separadas.",
+    "proofTitle": "Evidência de hardware",
+    "rkpTitle": "Capacidades RKP HAL",
+    "sources": {
+      "manual": "Observação manual",
+      "play_store": "Verificação integrada da Play Store (relatada)",
+      "decoded": "Resposta decodificada importada"
+    },
+    "origin": {
+      "target": "Dispositivo testado",
+      "profile_type": "Solicitar perfil",
+      "optional_labels": "Rótulos opcionais solicitados"
+    },
+    "values": {
+      "local": "Este dispositivo (relatado)",
+      "other": "Outro dispositivo",
+      "personal": "Pessoal",
+      "work": "Trabalhar",
+      "secondary": "Usuário secundário",
+      "private": "Espaço privado",
+      "both": "Basic e Strong",
+      "basic": "Somente Basic",
+      "strong": "Somente Strong",
+      "neither": "Nenhum"
+    },
+    "labels": {
+      "missing": "Campo de rótulo do dispositivo omitido",
+      "empty": "Matriz de rótulos de dispositivos vazia",
+      "present": "Matriz de rótulos de dispositivos presente"
+    },
+    "stages": {
+      "unknown": "Estágio desconhecido",
+      "provider": "Preparar provedor",
+      "token": "Solicitar token Play Integrity",
+      "google_decode": "Decodificação de token do Google",
+      "app_check": "Troca Firebase App Check",
+      "app_backend": "Back-end do aplicativo"
+    },
+    "explanations": {
+      "providerInvalid": "O provedor de token padrão é inválido.",
+      "unlicensed": "No Android 13 e versões posteriores, um app não licenciado não está qualificado para receber Basic e Strong.",
+      "notRequested": "As configurações de rótulo opcional relatadas não solicitam pelo menos um rótulo ausente.",
+      "eligibilityUnknown": "A solicitação não estabelece se todas as etiquetas opcionais ausentes eram elegíveis para devolução."
+    },
+    "device": {
+      "system_sdk": "Executando o SDK do sistema (propriedade)",
+      "product_first_api": "API de lançamento de produto (propriedade)",
+      "board_first_api": "API de lançamento de placa (propriedade)",
+      "kernel_verified_boot": "Verified Boot (kernel)",
+      "kernel_lock": "Bloqueio do bootloader (kernel)",
+      "property_verified_boot": "Verified Boot (propriedade do Android)",
+      "property_lock": "Bloqueio do bootloader (propriedade do Android)",
+      "system_patch": "Patch do sistema (propriedade)",
+      "vendor_patch": "Patch do fornecedor (propriedade)",
+      "boot_patch": "Patch de imagem de inicialização (propriedade)"
+    },
+    "attestation": {
+      "title": "Evidência Key Attestation independente",
+      "help": "Cole um resumo do seu verificador de atestado. O resumo é exibido para esta sessão e não é autenticado ou vinculado a uma solicitação Play Integrity.",
+      "input": "Resumo de verificação de atestado JSON",
+      "import": "Exibir resumo do atestado",
+      "invalid": "Resumo de atestado inválido. Use os campos mostrados e um carimbo de data/hora com fuso horário.",
+      "site": "Local de verificação informado",
+      "local": "No dispositivo testado",
+      "independent": "Verificador separado",
+      "chain_signatures": "Assinaturas em cadeia",
+      "trust_anchor": "Raiz confiável",
+      "validity": "Validade do certificado",
+      "revocation": "Status de revogação",
+      "security_level": "Nível de segurança do atestado",
+      "device_locked": "Bloqueio de bootloader assinado",
+      "verified_boot_state": "Estado Verified Boot assinado",
+      "os_patch_level": "Patch de sistema operacional atestado",
+      "vendor_patch_level": "Patch de fornecedor atestado",
+      "boot_patch_level": "Patch de inicialização atestado",
+      "values": {
+        "pass": "Aprovado (relatado)",
+        "fail": "Falha (relatado)",
+        "not_checked": "Não verificado",
+        "clear": "Nenhuma revogação correspondente relatada",
+        "revoked": "Revogado",
+        "suspended": "Suspenso"
+      }
+    }
+  },
   "guide": {
     "title": "Regras e referências",
     "checked": "Última verificação",

@@ -236,6 +236,7 @@
   "evidence": {
     "source": "证据来源",
     "snapshotTime": "本机快照时间",
+    "savedTime": "记录保存时间",
     "httpStatus": "HTTP 状态码",
     "stage": "失败阶段",
     "noVerdict": "此次请求无判定",

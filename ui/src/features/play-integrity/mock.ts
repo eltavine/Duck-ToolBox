@@ -375,6 +375,7 @@ const mock: MockModule = {
         profile_type: v.profile_type,
         optional_labels: v.optional_labels,
         environment: {
+          captured_at: Math.floor(Date.now() / 1000),
           device: testDevice,
           system_sdk: testDevice.system_sdk,
           gms_version: "26",

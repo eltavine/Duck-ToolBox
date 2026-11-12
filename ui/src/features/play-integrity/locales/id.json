@@ -233,6 +233,109 @@
       "reused": "Menggunakan kembali penyedia yang telah disiapkan"
     }
   },
+  "evidence": {
+    "source": "Sumber bukti",
+    "snapshotTime": "Waktu snapshot lokal",
+    "savedTime": "Catatan disimpan di",
+    "httpStatus": "Status HTTP",
+    "stage": "Tahap kegagalan",
+    "noVerdict": "Tidak ada keputusan untuk permintaan ini",
+    "invalidHttp": "Masukkan status HTTP dari 400 hingga 599 dan biarkan kode kesalahan Play Integrity kosong.",
+    "testResponse": "Respons pengujian Play Console",
+    "labelField": "Label perangkat sebagai respons",
+    "licensing": "Lisensi bermain",
+    "recognition": "Pengenalan aplikasi",
+    "responseSdk": "SDK dalam respons Play Integrity",
+    "yes": "Ya",
+    "no": "TIDAK",
+    "requestEnvironmentUnknown": "Snapshot lokal tidak menetapkan lingkungan permintaan yang dilaporkan.",
+    "contextDiffers": "Konteks permintaan berbeda. Perubahan keputusan tidak dapat dikaitkan dengan konfigurasi saja.",
+    "deviceTitle": "Pembacaan boot dan patch sistem",
+    "bootMismatch": "Parameter boot kernel dan properti Android tidak setuju. Status boot yang ditandatangani memerlukan bukti pengesahan terpisah.",
+    "proofTitle": "Bukti perangkat keras",
+    "rkpTitle": "Kemampuan RKP HAL",
+    "sources": {
+      "manual": "Pengamatan manual",
+      "play_store": "Pemeriksaan bawaan Play Store (dilaporkan)",
+      "decoded": "Respons yang didekodekan diimpor"
+    },
+    "origin": {
+      "target": "Perangkat yang diuji",
+      "profile_type": "Minta profil",
+      "optional_labels": "Label opsional diminta"
+    },
+    "values": {
+      "local": "Perangkat ini (dilaporkan)",
+      "other": "Perangkat lain",
+      "personal": "Pribadi",
+      "work": "Bekerja",
+      "secondary": "Pengguna sekunder",
+      "private": "Ruang pribadi",
+      "both": "Basic dan Strong",
+      "basic": "Hanya Basic",
+      "strong": "Hanya Strong",
+      "neither": "Juga tidak"
+    },
+    "labels": {
+      "missing": "Bidang label perangkat dihilangkan",
+      "empty": "Array label perangkat kosong",
+      "present": "Ada susunan label perangkat"
+    },
+    "stages": {
+      "unknown": "Panggung tidak diketahui",
+      "provider": "Siapkan penyedia",
+      "token": "Minta token Play Integrity",
+      "google_decode": "Penguraian kode token Google",
+      "app_check": "Pertukaran Firebase App Check",
+      "app_backend": "Bagian belakang aplikasi"
+    },
+    "explanations": {
+      "providerInvalid": "Penyedia token standar tidak valid.",
+      "unlicensed": "Di Android 13 dan yang lebih baru, aplikasi yang tidak berlisensi tidak memenuhi syarat untuk menerima Basic dan Strong.",
+      "notRequested": "Setelan label opsional yang dilaporkan tidak meminta setidaknya satu label hilang.",
+      "eligibilityUnknown": "Permintaan tersebut tidak menentukan apakah semua label opsional yang hilang memenuhi syarat untuk dikembalikan."
+    },
+    "device": {
+      "system_sdk": "Menjalankan sistem SDK (properti)",
+      "product_first_api": "API peluncuran produk (properti)",
+      "board_first_api": "API peluncuran papan (properti)",
+      "kernel_verified_boot": "Verified Boot (kernel)",
+      "kernel_lock": "Kunci bootloader (kernel)",
+      "property_verified_boot": "Verified Boot (properti Android)",
+      "property_lock": "Kunci bootloader (properti Android)",
+      "system_patch": "Patch sistem (properti)",
+      "vendor_patch": "Patch vendor (properti)",
+      "boot_patch": "Patch gambar boot (properti)"
+    },
+    "attestation": {
+      "title": "Bukti Key Attestation independen",
+      "help": "Tempelkan ringkasan dari pemverifikasi pengesahan Anda. Ringkasan ditampilkan untuk sesi ini dan tidak diautentikasi atau dikaitkan dengan permintaan Play Integrity.",
+      "input": "Ringkasan verifikasi pengesahan JSON",
+      "import": "Tampilkan ringkasan pengesahan",
+      "invalid": "Ringkasan pengesahan tidak valid. Gunakan bidang yang ditampilkan dan stempel waktu dengan zona waktu.",
+      "site": "Lokasi verifikasi yang dilaporkan",
+      "local": "Pada perangkat yang diuji",
+      "independent": "Verifikator terpisah",
+      "chain_signatures": "Tanda tangan berantai",
+      "trust_anchor": "Akar tepercaya",
+      "validity": "Validitas sertifikat",
+      "revocation": "Status pencabutan",
+      "security_level": "Tingkat keamanan pengesahan",
+      "device_locked": "Kunci bootloader yang ditandatangani",
+      "verified_boot_state": "Status Verified Boot yang ditandatangani",
+      "os_patch_level": "Patch OS yang dibuktikan",
+      "vendor_patch_level": "Patch vendor yang dibuktikan",
+      "boot_patch_level": "Patch boot yang terbukti",
+      "values": {
+        "pass": "Lulus (dilaporkan)",
+        "fail": "Gagal (dilaporkan)",
+        "not_checked": "Tidak diperiksa",
+        "clear": "Tidak ada pencabutan yang cocok yang dilaporkan",
+        "revoked": "Dicabut",
+        "suspended": "Tergantung"
+      }
+    }
+  },
   "guide": {
     "title": "Aturan dan referensi",
     "checked": "Terakhir diperiksa",

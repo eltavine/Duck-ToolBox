@@ -233,6 +233,109 @@
       "reused": "Ponowne użycie przygotowanego dostawcy"
     }
   },
+  "evidence": {
+    "source": "Źródło dowodów",
+    "snapshotTime": "Lokalny czas migawki",
+    "savedTime": "Rekord zapisany o godz",
+    "httpStatus": "Stan HTTP",
+    "stage": "Etap niepowodzenia",
+    "noVerdict": "Brak wyroku w sprawie tego wniosku",
+    "invalidHttp": "Wprowadź status HTTP od 400 do 599 i pozostaw pusty kod błędu Play Integrity.",
+    "testResponse": "Odpowiedź testowa Play Console",
+    "labelField": "Etykiety urządzeń w odpowiedzi",
+    "licensing": "Licencja na grę",
+    "recognition": "Rozpoznawanie aplikacji",
+    "responseSdk": "SDK w odpowiedzi Play Integrity",
+    "yes": "Tak",
+    "no": "NIE",
+    "requestEnvironmentUnknown": "Lokalny zrzut ekranu nie ustanawia środowiska zgłoszonego żądania.",
+    "contextDiffers": "Konteksty żądań są różne. Zmiany werdyktu nie można przypisać samej konfiguracji.",
+    "deviceTitle": "Odczyty rozruchu systemu i poprawek",
+    "bootMismatch": "Parametry rozruchu jądra i właściwości Androida nie są zgodne. Podpisany stan rozruchu wymaga osobnego dowodu atestacyjnego.",
+    "proofTitle": "Dowody sprzętowe",
+    "rkpTitle": "Możliwości RKP HAL",
+    "sources": {
+      "manual": "Obserwacja ręczna",
+      "play_store": "Wbudowana kontrola Sklepu Play (zgłoszona)",
+      "decoded": "Zaimportowana zdekodowana odpowiedź"
+    },
+    "origin": {
+      "target": "Testowane urządzenie",
+      "profile_type": "Poproś o profil",
+      "optional_labels": "Zażądano opcjonalnych etykiet"
+    },
+    "values": {
+      "local": "To urządzenie (zgłoszone)",
+      "other": "Kolejne urządzenie",
+      "personal": "Osobisty",
+      "work": "Praca",
+      "secondary": "Użytkownik dodatkowy",
+      "private": "Prywatna przestrzeń",
+      "both": "Basic i Strong",
+      "basic": "Tylko Basic",
+      "strong": "Tylko Strong",
+      "neither": "Żaden"
+    },
+    "labels": {
+      "missing": "Pominięto pole etykiety urządzenia",
+      "empty": "Tablica etykiet urządzeń pusta",
+      "present": "Obecna tablica etykiet urządzenia"
+    },
+    "stages": {
+      "unknown": "Etap nieznany",
+      "provider": "Przygotuj dostawcę",
+      "token": "Poproś o token Play Integrity",
+      "google_decode": "Dekodowanie tokena Google",
+      "app_check": "Wymiana Firebase App Check",
+      "app_backend": "Zaplecze aplikacji"
+    },
+    "explanations": {
+      "providerInvalid": "Dostawca tokenu standardowego jest nieprawidłowy.",
+      "unlicensed": "W systemie Android 13 i nowszych aplikacjach nielicencjonowanych nie można otrzymywać Basic i Strong.",
+      "notRequested": "Zgłoszone opcjonalne ustawienia etykiet nie wymagają co najmniej jednej brakującej etykiety.",
+      "eligibilityUnknown": "We wniosku nie określono, czy wszystkie brakujące etykiety opcjonalne kwalifikowały się do zwrotu."
+    },
+    "device": {
+      "system_sdk": "Działający system SDK (właściwość)",
+      "product_first_api": "API uruchamiania produktu (właściwość)",
+      "board_first_api": "API uruchamiania tablicy (właściwość)",
+      "kernel_verified_boot": "Verified Boot (jądro)",
+      "kernel_lock": "Blokada bootloadera (jądro)",
+      "property_verified_boot": "Verified Boot (właściwość Androida)",
+      "property_lock": "Blokada bootloadera (właściwość Androida)",
+      "system_patch": "Poprawka systemowa (właściwość)",
+      "vendor_patch": "Łatka dostawcy (własność)",
+      "boot_patch": "Poprawka obrazu rozruchowego (właściwość)"
+    },
+    "attestation": {
+      "title": "Niezależny dowód Key Attestation",
+      "help": "Wklej podsumowanie z weryfikatora atestu. Podsumowanie jest wyświetlane dla tej sesji i nie jest uwierzytelnione ani powiązane z żądaniem Play Integrity.",
+      "input": "Podsumowanie weryfikacji zaświadczenia JSON",
+      "import": "Wyświetl podsumowanie atestu",
+      "invalid": "Nieprawidłowe podsumowanie atestu. Użyj pokazanych pól i znacznika czasu ze strefą czasową.",
+      "site": "Zgłoszona lokalizacja weryfikacji",
+      "local": "Na testowanym urządzeniu",
+      "independent": "Oddzielny weryfikator",
+      "chain_signatures": "Podpisy łańcuchowe",
+      "trust_anchor": "Zaufany root",
+      "validity": "Ważność certyfikatu",
+      "revocation": "Stan odwołania",
+      "security_level": "Poziom bezpieczeństwa zaświadczenia",
+      "device_locked": "Podpisana blokada bootloadera",
+      "verified_boot_state": "Podpisany stan Verified Boot",
+      "os_patch_level": "Atestowana łatka systemu operacyjnego",
+      "vendor_patch_level": "Atestowana łatka dostawcy",
+      "boot_patch_level": "Atestowana łatka rozruchowa",
+      "values": {
+        "pass": "Zaliczony (zgłoszony)",
+        "fail": "Niepowodzenie (zgłoszone)",
+        "not_checked": "Niesprawdzone",
+        "clear": "Nie zgłoszono pasującego odwołania",
+        "revoked": "Odwołany",
+        "suspended": "Zawieszony"
+      }
+    }
+  },
   "guide": {
     "title": "Reguły i dokumentacja",
     "checked": "Ostatnio sprawdzono",

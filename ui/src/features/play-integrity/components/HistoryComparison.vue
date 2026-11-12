@@ -78,8 +78,24 @@ const rows = computed(() => {
     [t("history.app"), (record) => [record.app, record.version].filter(Boolean).join(" ")],
     [t("evidence.source"), (record) => t(`evidence.sources.${recordSource(record)}`)],
     [t("history.requestTime"), (record) => time(record.request?.timestamp_ms)],
-    [t("evidence.snapshotTime"), (record) => time(record.created * 1000)],
+    [t("evidence.savedTime"), (record) => time(record.created * 1000)],
+    [
+      t("evidence.snapshotTime"),
+      (record) =>
+        time(
+          record.environment?.captured_at == null
+            ? undefined
+            : record.environment.captured_at * 1000,
+        ),
+    ],
     [t("history.requestMode"), (record) => record.request?.mode ?? "—"],
+    [
+      t("history.providerState"),
+      (record) =>
+        record.request?.provider && record.request.provider !== "unknown"
+          ? t(`history.provider.${record.request.provider}`)
+          : "—",
+    ],
     [t("history.installationSource"), (record) => record.installation_source || "—"],
     ...(["target", "profile_type", "optional_labels"] as const).map(
       (key): [string, (record: TestRecord) => string] => [
@@ -152,11 +168,15 @@ const contextDiffers = computed(() => {
     before.installation_source !== after.installation_source ||
     recordSource(before) !== recordSource(after) ||
     before.request?.mode !== after.request?.mode ||
+    before.request?.provider !== after.request?.provider ||
     before.target !== after.target ||
     before.profile_type !== after.profile_type ||
     before.optional_labels !== after.optional_labels ||
     before.report?.sdk !== after.report?.sdk ||
     before.report?.licensing !== after.report?.licensing ||
+    before.report?.recognition !== after.report?.recognition ||
+    before.environment?.gms_version !== after.environment?.gms_version ||
+    before.environment?.store_version !== after.environment?.store_version ||
     before.report?.testing_response !== after.report?.testing_response
   )
 })

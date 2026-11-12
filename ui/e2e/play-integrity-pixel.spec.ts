@@ -215,8 +215,9 @@ test("imports decoded report without treating omitted labels as failed", async (
   await expect(page.getByText("example.checker", { exact: true })).toBeVisible()
   await expect(page.getByText(/Strong: Not returned · reason unknown/)).toBeVisible()
   await expect(page.getByText(/were captured when this report was imported/)).toBeVisible()
-  await expect(page.getByText(/Local snapshot time/).first()).toBeVisible()
+  await expect(page.getByText(/Record saved at/).first()).toBeVisible()
   await page.getByRole("button", { name: "Configuration at recording", exact: true }).click()
+  await expect(page.getByText(/Local snapshot time/).first()).toBeVisible()
   await expect(page.getByText(/Request type · Standard/)).toBeVisible()
   await expect(page.getByText(/Reported request time/)).toBeVisible()
 })
@@ -260,6 +261,16 @@ test("distinguishes absent labels, an empty test response, and a failed request"
   await expect(
     page.getByText(/No verdict for this request.*Standard token provider is invalid/),
   ).toBeVisible()
+
+  await page.getByLabel("API error code", { exact: true }).clear()
+  await page.getByLabel("Test app or source", { exact: true }).fill("example.appcheck")
+  await page.getByLabel("HTTP status", { exact: true }).fill("403")
+  await page.getByRole("combobox", { name: "Failure stage", exact: true }).click()
+  await page.getByRole("option", { name: "Firebase App Check exchange", exact: true }).click()
+  await page.getByRole("button", { name: "Save observation", exact: true }).click()
+  await expect(
+    page.getByText(/Firebase App Check exchange · HTTP 403 · No verdict for this request/),
+  ).toBeVisible()
 })
 
 test("shows separate boot observations and imports an attestation summary", async ({
@@ -288,10 +299,30 @@ test("shows separate boot observations and imports an attestation summary", asyn
   await page.getByRole("button", { name: "Display attestation summary", exact: true }).click()
   await expect(page.getByText("Separate verifier", { exact: true })).toBeVisible()
   await expect(page.getByText("202609", { exact: true })).toBeVisible()
+  await input.fill(JSON.stringify({ ...report, vendor_patch_level: "20260230" }))
+  await page.getByRole("button", { name: "Display attestation summary", exact: true }).click()
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Invalid attestation summary" }),
+  ).toBeVisible()
+  await expect(page.getByText("Separate verifier", { exact: true })).toHaveCount(0)
   await input.fill(JSON.stringify({ ...report, private_key: "not part of a summary" }))
   await page.getByRole("button", { name: "Display attestation summary", exact: true }).click()
   await expect(
     page.getByRole("alert").filter({ hasText: "Invalid attestation summary" }),
+  ).toBeVisible()
+})
+
+test("reads RKP HAL metadata without treating bridge files as CSR support", async ({
+  page,
+  open,
+}) => {
+  await open("/play-integrity/diagnostics", { query: { rkp: "hal-v3" } })
+  await page.getByRole("button", { name: "RKP HAL capabilities", exact: true }).click()
+  await page.getByRole("button", { name: "Check again", exact: true }).click()
+  await expect(page.getByText("V1 AIDL bridge files · Yes", { exact: true })).toBeVisible()
+  await expect(page.getByText("Removed by HAL", { exact: true })).toBeVisible()
+  await expect(
+    page.getByText("AIDL strongbox · Reported HAL version", { exact: true }),
   ).toBeVisible()
 })
 

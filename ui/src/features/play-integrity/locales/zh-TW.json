@@ -233,6 +233,109 @@
       "reused": "重用已預熱的 provider"
     }
   },
+  "evidence": {
+    "source": "證據來源",
+    "snapshotTime": "本地快照時間",
+    "savedTime": "記錄保存於",
+    "httpStatus": "HTTP狀態",
+    "stage": "失敗階段",
+    "noVerdict": "對此請求沒有判決",
+    "invalidHttp": "輸入 400 到 599 之間的 HTTP 狀態，並將 Play Integrity 錯誤代碼留空。",
+    "testResponse": "Play Console 測試回應",
+    "labelField": "回應中的設備標籤",
+    "licensing": "播放許可證",
+    "recognition": "應用識別",
+    "responseSdk": "Play Integrity 回應中的 SDK",
+    "yes": "是的",
+    "no": "不",
+    "requestEnvironmentUnknown": "本機快照不建立上報請求的環境。",
+    "contextDiffers": "請求上下文不同。判決的改變不能僅歸因於配置。",
+    "deviceTitle": "系統啟動和補丁讀數",
+    "bootMismatch": "核心啟動參數和 Android 屬性不一致。簽名的啟動狀態需要單獨的證明證據。",
+    "proofTitle": "硬體證據",
+    "rkpTitle": "RKP HAL 功能",
+    "sources": {
+      "manual": "手動觀察",
+      "play_store": "Play 商店內建檢查（報告）",
+      "decoded": "導入的解碼回應"
+    },
+    "origin": {
+      "target": "被測設備",
+      "profile_type": "索取個人資料",
+      "optional_labels": "要求可選標籤"
+    },
+    "values": {
+      "local": "該設備（已報告）",
+      "other": "另一台設備",
+      "personal": "個人的",
+      "work": "工作",
+      "secondary": "次要用戶",
+      "private": "私人空間",
+      "both": "Basic 和 Strong",
+      "basic": "僅限 Basic",
+      "strong": "僅 Strong",
+      "neither": "兩者都不"
+    },
+    "labels": {
+      "missing": "設備標籤欄位省略",
+      "empty": "設備標籤數組為空",
+      "present": "存在設備標籤數組"
+    },
+    "stages": {
+      "unknown": "階段未知",
+      "provider": "準備提供者",
+      "token": "請求 Play Integrity 令牌",
+      "google_decode": "谷歌令牌解碼",
+      "app_check": "Firebase App Check交換",
+      "app_backend": "應用後端"
+    },
+    "explanations": {
+      "providerInvalid": "標準令牌提供者無效。",
+      "unlicensed": "在 Android 13 及更高版本上，未經許可的應用程式沒有資格接收 Basic 和 Strong。",
+      "notRequested": "報告的可選標籤設定不要求至少缺少一個標籤。",
+      "eligibilityUnknown": "該請求並未確定所有缺少的可選標籤是否都有資格退回。"
+    },
+    "device": {
+      "system_sdk": "運行系統SDK（屬性）",
+      "product_first_api": "產品發布API（屬性）",
+      "board_first_api": "開發板啟動 API（屬性）",
+      "kernel_verified_boot": "Verified Boot（核心）",
+      "kernel_lock": "引導程式鎖（核心）",
+      "property_verified_boot": "Verified Boot（Android 屬性）",
+      "property_lock": "引導程式鎖定（Android 屬性）",
+      "system_patch": "系統補丁（屬性）",
+      "vendor_patch": "供應商補丁（屬性）",
+      "boot_patch": "啟動映像補丁（屬性）"
+    },
+    "attestation": {
+      "title": "獨立的 Key Attestation 證據",
+      "help": "貼上來自證明驗證者的摘要。顯示此會話的摘要，並且未經過身份驗證或與 Play Integrity 請求綁定。",
+      "input": "證明驗證摘要 JSON",
+      "import": "顯示認證摘要",
+      "invalid": "證明摘要無效。使用顯示的欄位和帶有時區的時間戳記。",
+      "site": "報告的驗證位置",
+      "local": "在被測設備上",
+      "independent": "單獨的驗證器",
+      "chain_signatures": "鍊式簽名",
+      "trust_anchor": "受信任的根",
+      "validity": "證書有效期限",
+      "revocation": "撤銷狀態",
+      "security_level": "認證安全等級",
+      "device_locked": "簽名引導程式鎖",
+      "verified_boot_state": "已簽署的 Verified Boot 狀態",
+      "os_patch_level": "經過驗證的作業系統補丁",
+      "vendor_patch_level": "經過驗證的供應商補丁",
+      "boot_patch_level": "經過驗證的啟動補丁",
+      "values": {
+        "pass": "通過（已報告）",
+        "fail": "失敗（已報告）",
+        "not_checked": "未檢查",
+        "clear": "沒有報告匹配的撤銷",
+        "revoked": "已撤銷",
+        "suspended": "暫停"
+      }
+    }
+  },
   "guide": {
     "title": "規則與依據",
     "checked": "最近核對",
