@@ -217,6 +217,7 @@
     "clearHelp": "Wszystkie ręczne wpisy testów zostaną usunięte. Konfiguracje zostaną zachowane.",
     "omitted": "Nie zwrócono · przyczyna nieznana",
     "import": "Importuj zdekodowany raport",
+    "invalidReportJson": "Wklej zdekodowany raport w poprawnym formacie JSON.",
     "importHelp": "Wklej zdekodowany JSON Play Integrity. Zapisywane są tylko etykiety oraz dane aplikacji i licencji. Brak etykiety nie oznacza niepowodzenia.",
     "report": "Zdekodowany raport integralności JSON",
     "installationSource": "Źródło instalacji aplikacji testowej (opcjonalne)",

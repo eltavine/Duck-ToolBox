@@ -217,6 +217,7 @@
     "clearHelp": "Alle manuellen Testeinträge werden entfernt. Konfigurationen bleiben erhalten.",
     "omitted": "Nicht zurückgegeben · Ursache unbekannt",
     "import": "Entschlüsselten Bericht importieren",
+    "invalidReportJson": "Füge einen decodierten Bericht als gültiges JSON ein.",
     "importHelp": "Entschlüsseltes Play-Integrity-JSON einfügen. Nur Labels sowie App- und Lizenzdaten werden gespeichert. Fehlende Labels gelten nicht als Fehlschlag.",
     "report": "Entschlüsselter Integritätsbericht als JSON",
     "installationSource": "Installationsquelle der Test-App (optional)",

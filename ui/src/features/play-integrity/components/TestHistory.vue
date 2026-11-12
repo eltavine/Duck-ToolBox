@@ -23,18 +23,24 @@ import SettingDetails from "./SettingDetails.vue"
 import HistoryComparison from "./HistoryComparison.vue"
 import RecordOriginFields from "./RecordOriginFields.vue"
 import DeviceEvidence from "./DeviceEvidence.vue"
-import { optionalLabelReason, recordFailure, recordSource } from "../record-presentation"
+import {
+  optionalLabelReason,
+  recordFailure,
+  recordSource,
+  reportLabelList,
+} from "../record-presentation"
 const props = defineProps<{ revision?: string }>()
 const { t } = useIntegrityI18n()
 const global = useI18n()
 const client = useQueryClient()
 const history = useQuery({ queryKey: ["play-integrity.records"], queryFn: libraryApi.records })
-const origin = ref<RecordOrigin>({
+const unknownOrigin: RecordOrigin = {
   target: "unknown",
   profile_type: "unknown",
   optional_labels: "unknown",
-})
-const importOrigin = ref<RecordOrigin>({ ...origin.value })
+}
+const origin = ref<RecordOrigin>({ ...unknownOrigin })
+const importOrigin = ref<RecordOrigin>({ ...unknownOrigin })
 const importInstallation = ref("")
 const form = reactive({
   app: "",
@@ -59,6 +65,7 @@ const records = computed(() =>
     record,
     failure: recordFailure(record),
     explanation: optionalLabelReason(record),
+    labels: record.report ? reportLabelList(record.report, t("history.contextUnknown")) : [],
   })),
 )
 const time = (value: number) => new Date(value).toLocaleString(global.locale.value)
@@ -67,17 +74,29 @@ const busy = ref(false),
 const report = ref("")
 async function importReport() {
   if (busy.value || !props.revision) return
+  const draft = report.value
+  const origin = importOrigin.value
+  const installation = importInstallation.value
   busy.value = true
   try {
-    if (new TextEncoder().encode(report.value).length > 65536) throw new Error(t("fileLimit"))
-    await libraryApi.importRecord(
-      JSON.parse(report.value),
-      props.revision,
-      importInstallation.value,
-      importOrigin.value,
-    )
+    if (new TextEncoder().encode(draft).length > 65536) throw new Error(t("fileLimit"))
+    let payload: unknown
+    try {
+      payload = JSON.parse(draft)
+    } catch {
+      throw new Error(t("history.invalidReportJson"))
+    }
+    await libraryApi.importRecord(payload, props.revision, installation, origin)
+    if (
+      report.value === draft &&
+      importOrigin.value === origin &&
+      importInstallation.value === installation
+    ) {
+      report.value = ""
+      importOrigin.value = { ...unknownOrigin }
+      importInstallation.value = ""
+    }
     await client.invalidateQueries({ queryKey: ["play-integrity.records"] })
-    report.value = ""
     notifySuccess(t("history.saved"))
   } catch (error) {
     notifyError(error)
@@ -323,7 +342,7 @@ async function work(clear = false) {
         :locale="global.locale.value"
       />
       <article
-        v-for="{ record, failure, explanation } in records"
+        v-for="{ record, failure, explanation, labels } in records"
         :key="record.id"
         class="rounded-xl border p-3 text-sm"
       >
@@ -352,9 +371,11 @@ async function work(clear = false) {
         <p v-if="record.report?.testing_response === true" class="mt-2 font-medium">
           {{ t("evidence.testResponse") }}
         </p>
-        <p v-if="record.report?.label_state" class="mt-2">
-          {{ t(`evidence.labels.${record.report.label_state}`)
-          }}<span v-if="record.report.labels.length"> · {{ record.report.labels.join(", ") }}</span>
+        <p v-if="record.report?.label_state || labels.length" class="mt-2">
+          <span v-if="record.report?.label_state"
+            >{{ t(`evidence.labels.${record.report.label_state}`)
+            }}{{ labels.length ? " · " : "" }}</span
+          >{{ labels.join(", ") }}
         </p>
         <p v-if="explanation" class="mt-2">{{ t(`evidence.explanations.${explanation}`) }}</p>
         <p class="text-muted-foreground mt-2 break-words">

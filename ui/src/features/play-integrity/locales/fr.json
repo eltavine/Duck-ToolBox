@@ -217,6 +217,7 @@
     "clearHelp": "Toutes les observations manuelles seront supprimées. Les configurations seront conservées.",
     "omitted": "Non renvoyé · cause inconnue",
     "import": "Importer un rapport décodé",
+    "invalidReportJson": "Collez un rapport décodé au format JSON valide.",
     "importHelp": "Collez le JSON Play Integrity décodé. Seuls les labels et les informations d’application et de licence sont conservés. Un label absent ne signifie pas un échec.",
     "report": "Rapport d’intégrité décodé JSON",
     "installationSource": "Source d’installation de l’application de test (facultatif)",

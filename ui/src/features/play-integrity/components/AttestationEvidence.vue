@@ -48,6 +48,7 @@ function importEvidence() {
       dir="ltr"
       class="min-h-36 font-mono text-xs"
       spellcheck="false"
+      autocapitalize="off"
       maxlength="4096"
     />
     <Button variant="outline" :disabled="!input.trim()" @click="importEvidence">{{
@@ -58,7 +59,11 @@ function importEvidence() {
       <dt>{{ t("evidence.attestation.site") }}</dt>
       <dd>{{ t(`evidence.attestation.${evidence.verification_site}`) }}</dd>
       <dt>{{ t("guide.checked") }}</dt>
-      <dd>{{ evidence.checked_at }}</dd>
+      <dd>
+        <time :datetime="evidence.checked_at" class="break-all" dir="ltr">{{
+          evidence.checked_at
+        }}</time>
+      </dd>
       <template v-for="field in checkFields" :key="field">
         <dt>{{ t(`evidence.attestation.${field}`) }}</dt>
         <dd>{{ t(`evidence.attestation.values.${evidence[field]}`) }}</dd>

@@ -217,6 +217,7 @@
     "clearHelp": "Tutte le osservazioni manuali verranno rimosse. Le configurazioni saranno mantenute.",
     "omitted": "Non restituito · motivo sconosciuto",
     "import": "Importa rapporto decodificato",
+    "invalidReportJson": "Incolla un rapporto decodificato in formato JSON valido.",
     "importHelp": "Incolla il JSON Play Integrity decodificato. Vengono conservati solo etichette e dati di app e licenza. Le etichette mancanti non sono errori.",
     "report": "Rapporto di integrità decodificato JSON",
     "installationSource": "Origine di installazione dell’app di test (facoltativa)",

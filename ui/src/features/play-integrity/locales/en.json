@@ -217,6 +217,7 @@
     "clearHelp": "All manual test records will be removed. Configurations are retained.",
     "omitted": "Not returned · reason unknown",
     "import": "Import decoded report",
+    "invalidReportJson": "Paste a decoded report in valid JSON format.",
     "importHelp": "Paste decoded Play Integrity JSON. Only verdict labels and app/license details are retained. Missing labels are not treated as failed checks.",
     "report": "Decoded integrity report JSON",
     "installationSource": "Test app installation source (optional)",

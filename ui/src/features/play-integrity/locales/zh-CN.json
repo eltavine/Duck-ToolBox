@@ -217,6 +217,7 @@
     "clearHelp": "移除全部手动测试记录，保留配置方案。",
     "omitted": "未返回 · 原因未知",
     "import": "导入已解码报告",
+    "invalidReportJson": "请粘贴格式有效的已解码 JSON 报告。",
     "importHelp": "粘贴已解码的 Play Integrity JSON，仅保留判定标签及应用、许可信息。缺失标签不会自动记为失败。",
     "report": "已解码的完整性报告 JSON",
     "installationSource": "检测应用安装来源（可选）",

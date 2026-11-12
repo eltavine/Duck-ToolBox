@@ -192,16 +192,18 @@ fn imported_report_survives_unavailable_local_activation_evidence() {
     let data = root.path().join("data");
     std::fs::create_dir_all(&data).unwrap();
     std::fs::write(data.join("activation.json"), "{").unwrap();
+    let package = format!("example.{}", "checker".repeat(14));
     let result = request(
         root.path(),
         "record-import",
         json!({
             "revision":revision, "target":"other", "profile_type":"work",
-            "report":{"requestDetails":{"requestPackageName":"example.checker","timestampMillis":"1794211200000"},"appIntegrity":{"versionCode":205},"deviceIntegrity":{}},
+            "report":{"requestDetails":{"requestPackageName":package,"timestampMillis":"1794211200000"},"appIntegrity":{"versionCode":205},"deviceIntegrity":{}},
         }),
     );
     assert_eq!(result["ok"], true, "{result}");
     let record = &result["data"]["records"][0];
+    assert_eq!(record["app"], package);
     assert_eq!(record["source"], "decoded");
     assert_eq!(record["target"], "other");
     assert_eq!(record["profile_type"], "work");

@@ -4,7 +4,7 @@
  * with envelopes from each feature's `mock.ts`, so the whole bridge path is exercised.
  *
  * Query parameters: `?host=<module id>` pretends the WebUI was opened from that module;
- * `?latency=<ms>` changes the simulated command time.
+ * `?latency=<ms>` changes the simulated command time; `?missing-feature=<id>` omits a manifest entry.
  */
 import type { MockHandler, MockModule } from "@/core/mock"
 import { MOCK_PACKAGES, MockFailure } from "@/core/mock"
@@ -55,11 +55,12 @@ function parse(command: string) {
 
 function builtin(label: string): unknown {
   if (label === "features") {
+    const missing = new URLSearchParams(location.search).get("missing-feature")
     return {
       binary_version: "0.1.0-dev",
       api: 1,
       features: modules.flatMap((module) =>
-        module.feature
+        module.feature && module.feature.id !== missing
           ? [{ id: module.feature.id, summary: "mock", contract: module.feature.contract }]
           : [],
       ),

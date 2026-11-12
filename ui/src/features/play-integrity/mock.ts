@@ -39,6 +39,14 @@ const invalidProfiles = new URLSearchParams(location.search).has("corrupt-pif-li
   : []
 let corruptHistory = new URLSearchParams(location.search).has("corrupt-pif-history")
 const records: Awaited<ReturnType<typeof libraryApi.records>>["records"] = []
+let nextRecordId = 0
+const knownLabels = new Set([
+  "MEETS_BASIC_INTEGRITY",
+  "MEETS_DEVICE_INTEGRITY",
+  "MEETS_STRONG_INTEGRITY",
+  "MEETS_VIRTUAL_INTEGRITY",
+  "UNKNOWN",
+])
 type DecodedReport = {
   requestDetails: {
     requestPackageName: string
@@ -51,7 +59,7 @@ type DecodedReport = {
     deviceAttributes?: { sdkVersion?: number }
   }
   accountDetails?: { appLicensingVerdict?: string }
-  appIntegrity?: { appRecognitionVerdict?: string; versionCode?: string }
+  appIntegrity?: { appRecognitionVerdict?: string; versionCode?: string | number }
   testingDetails?: { isTestingResponse?: boolean }
 }
 const testDevice = {
@@ -252,10 +260,18 @@ const mock: MockModule = {
         "tokenPayloadExternal" in value.report ? value.report.tokenPayloadExternal : value.report
       const { requestHash, nonce, timestampMillis } = report.requestDetails
       const timestamp = /^\d+$/.test(String(timestampMillis)) ? Number(timestampMillis) : NaN
-      const labels = report.deviceIntegrity.deviceRecognitionVerdict ?? []
+      const rawLabels = report.deviceIntegrity.deviceRecognitionVerdict
+      if (
+        rawLabels !== undefined &&
+        (!Array.isArray(rawLabels) ||
+          rawLabels.length > 8 ||
+          rawLabels.some((label) => typeof label !== "string"))
+      )
+        throw new MockFailure("engine_error", "Invalid deviceRecognitionVerdict")
+      const labels = (rawLabels ?? []).filter((label) => knownLabels.has(label))
       return mock.handlers["play-integrity.record-save"]!(args, flags, {
         app: report.requestDetails.requestPackageName,
-        version: report.appIntegrity?.versionCode ?? "",
+        version: String(report.appIntegrity?.versionCode ?? ""),
         note: "",
         revision: value.revision,
         installation_source: value.installation_source,
@@ -264,12 +280,8 @@ const mock: MockModule = {
         optional_labels: value.optional_labels,
         report: {
           labels,
-          label_state:
-            report.deviceIntegrity.deviceRecognitionVerdict == null
-              ? "missing"
-              : labels.length
-                ? "present"
-                : "empty",
+          other_labels: (rawLabels?.length ?? 0) - labels.length,
+          label_state: rawLabels === undefined ? "missing" : rawLabels.length ? "present" : "empty",
           licensing: report.accountDetails?.appLicensingVerdict ?? null,
           recognition: report.appIntegrity?.appRecognitionVerdict ?? null,
           sdk: report.deviceIntegrity.deviceAttributes?.sdkVersion ?? null,
@@ -358,7 +370,7 @@ const mock: MockModule = {
           "Configuration changed; refresh before recording a test",
         )
       records.unshift({
-        id: String(Date.now()),
+        id: String(++nextRecordId),
         created: Date.now() / 1000,
         app: v.app,
         version: v.version,

@@ -4,6 +4,25 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+pub(crate) const MAX_REQUEST_PACKAGE_BYTES: usize = 255;
+
+fn valid_request_package(package: &str) -> bool {
+    if package == "android" {
+        return true;
+    }
+    package.len() <= MAX_REQUEST_PACKAGE_BYTES
+        && package.contains('.')
+        && package.split('.').all(|segment| {
+            segment
+                .as_bytes()
+                .first()
+                .is_some_and(u8::is_ascii_alphabetic)
+                && segment
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+        })
+}
+
 #[derive(Debug, Default, Deserialize, Serialize)]
 #[serde(default, deny_unknown_fields)]
 pub(crate) struct RequestContext {
@@ -128,15 +147,10 @@ pub fn summarize(payload: &Value) -> Result<Value> {
     if !device.is_object() {
         bail!("report has no deviceIntegrity object");
     }
-    let (label_state, labels) = match device.get("deviceRecognitionVerdict") {
-        None => ("missing", vec![]),
-        Some(Value::Array(labels)) if labels.len() <= 8 && labels.iter().all(Value::is_string) => (
-            if labels.is_empty() {
-                "empty"
-            } else {
-                "present"
-            },
-            labels
+    let (label_state, labels, other_labels) = match device.get("deviceRecognitionVerdict") {
+        None => ("missing", vec![], 0),
+        Some(Value::Array(labels)) if labels.len() <= 8 && labels.iter().all(Value::is_string) => {
+            let known = labels
                 .iter()
                 .filter_map(Value::as_str)
                 .filter(|s| {
@@ -149,8 +163,15 @@ pub fn summarize(payload: &Value) -> Result<Value> {
                     ]
                     .contains(s)
                 })
-                .collect(),
-        ),
+                .collect::<Vec<_>>();
+            let state = if labels.is_empty() {
+                "empty"
+            } else {
+                "present"
+            };
+            let other = labels.len() - known.len();
+            (state, known, other)
+        }
         _ => bail!("invalid deviceRecognitionVerdict"),
     };
     let licensing = payload["accountDetails"]["appLicensingVerdict"]
@@ -169,10 +190,11 @@ pub fn summarize(payload: &Value) -> Result<Value> {
         });
     let sdk = device["deviceAttributes"]["sdkVersion"]
         .as_u64()
-        .filter(|s| (1..=100).contains(s));
+        .and_then(|value| u32::try_from(value).ok())
+        .filter(|value| *value != 0);
     let testing_response = payload["testingDetails"]["isTestingResponse"].as_bool();
     Ok(
-        json!({"labels":labels,"label_state":label_state,"licensing":licensing,"recognition":recognition,"sdk":sdk,"testing_response":testing_response}),
+        json!({"labels":labels,"label_state":label_state,"other_labels":other_labels,"licensing":licensing,"recognition":recognition,"sdk":sdk,"testing_response":testing_response}),
     )
 }
 pub fn observation(input: &Value) -> Result<Value> {
@@ -183,6 +205,9 @@ pub fn observation(input: &Value) -> Result<Value> {
     let app = details["requestPackageName"]
         .as_str()
         .ok_or_else(|| anyhow::anyhow!("report is missing its requesting package"))?;
+    if !valid_request_package(app) {
+        bail!("report has an invalid requesting package name");
+    }
     let report = summarize(payload)?;
     let version = &payload["appIntegrity"]["versionCode"];
     let version = version
@@ -192,11 +217,11 @@ pub fn observation(input: &Value) -> Result<Value> {
                 && value.len() <= 20
                 && value.bytes().all(|byte| byte.is_ascii_digit())
         })
-        .map(str::to_owned)
-        .or_else(|| version.as_u64().map(|value| value.to_string()));
+        .and_then(|value| value.parse::<u64>().ok())
+        .or_else(|| version.as_u64());
     let mut result = json!({
         "app": app,
-        "version": version.unwrap_or_default(),
+        "version": version.map(|value| value.to_string()).unwrap_or_default(),
         "request": RequestContext::decoded(details),
     });
     for key in [
@@ -235,13 +260,19 @@ mod tests {
     use super::*;
     #[test]
     fn preserves_label_field_shape_and_test_markers_without_storing_unknown_values() {
-        for (device, shape, expected) in [
-            (json!({}), "missing", json!([])),
-            (json!({"deviceRecognitionVerdict":[]}), "empty", json!([])),
+        for (device, shape, expected, other) in [
+            (json!({}), "missing", json!([]), 0),
+            (
+                json!({"deviceRecognitionVerdict":[]}),
+                "empty",
+                json!([]),
+                0,
+            ),
             (
                 json!({"deviceRecognitionVerdict":["MEETS_VIRTUAL_INTEGRITY", "UNKNOWN", "unlisted"], "deviceAttributes":{"sdkVersion":36}}),
                 "present",
                 json!(["MEETS_VIRTUAL_INTEGRITY", "UNKNOWN"]),
+                1,
             ),
         ] {
             let value = summarize(&json!({
@@ -252,10 +283,43 @@ mod tests {
             .unwrap();
             assert_eq!(value["label_state"], shape);
             assert_eq!(value["labels"], expected);
+            assert_eq!(value["other_labels"], other);
+            assert!(!value.to_string().contains("unlisted"));
             assert_eq!(value["testing_response"], true);
             assert_eq!(value["licensing"], "UNLICENSED");
         }
         assert!(summarize(&json!({"deviceIntegrity":{}})).unwrap()["testing_response"].is_null());
+    }
+
+    #[test]
+    fn import_validates_package_and_normalizes_numeric_metadata() {
+        let report = |package: &str, version: Value| {
+            observation(&json!({"report":{
+                "requestDetails":{"requestPackageName":package},
+                "appIntegrity":{"versionCode":version},
+                "deviceIntegrity":{"deviceAttributes":{"sdkVersion":101}},
+            }}))
+        };
+        let package = format!("example.{}", "a".repeat(MAX_REQUEST_PACKAGE_BYTES - 8));
+        let value = report(&package, json!("000205")).unwrap();
+        assert_eq!(value["app"], package);
+        assert_eq!(value["version"], "205");
+        assert_eq!(value["report"]["sdk"], 101);
+        assert_eq!(report("android", Value::Null).unwrap()["app"], "android");
+        for package in [
+            "example",
+            "example..checker",
+            "example.1checker",
+            " example.checker",
+            &format!("{package}a"),
+        ] {
+            assert_eq!(
+                report(package, Value::Null).unwrap_err().to_string(),
+                "report has an invalid requesting package name"
+            );
+        }
+        let out_of_range = report("example.checker", json!("18446744073709551616")).unwrap();
+        assert_eq!(out_of_range["version"], "");
     }
 
     #[test]

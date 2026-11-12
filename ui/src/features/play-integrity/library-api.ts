@@ -104,6 +104,7 @@ const recordsSchema = z.object({
           recognition: z.string().nullable(),
           sdk: z.number().nullable(),
           label_state: z.enum(["missing", "empty", "present"]).optional(),
+          other_labels: z.number().int().min(0).max(8).optional(),
           testing_response: z.boolean().nullable().optional(),
         })
         .nullable()

@@ -217,6 +217,7 @@
     "clearHelp": "Xóa toàn bộ bản ghi kiểm tra thủ công. Giữ lại các cấu hình.",
     "omitted": "Không trả về · chưa rõ lý do",
     "import": "Nhập báo cáo đã giải mã",
+    "invalidReportJson": "Dán báo cáo đã giải mã ở định dạng JSON hợp lệ.",
     "importHelp": "Dán JSON Play Integrity đã giải mã. Chỉ giữ nhãn cùng dữ liệu ứng dụng và giấy phép. Nhãn thiếu không được xem là thất bại.",
     "report": "Báo cáo tính toàn vẹn đã giải mã JSON",
     "installationSource": "Nguồn cài ứng dụng kiểm tra (tùy chọn)",

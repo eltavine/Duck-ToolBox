@@ -222,6 +222,48 @@ test("imports decoded report without treating omitted labels as failed", async (
   await expect(page.getByText(/Reported request time/)).toBeVisible()
 })
 
+test("keeps decoded report metadata scoped to the current import", async ({ page, open }) => {
+  await open("/play-integrity/diagnostics")
+  await page.getByRole("button", { name: "Test history", exact: true }).click()
+  await page.getByRole("button", { name: "Import decoded report", exact: true }).click()
+  const submit = page.getByRole("button", { name: "Import decoded report", exact: true }).last()
+  const input = page.getByLabel("Decoded integrity report JSON", { exact: true })
+  const source = page.getByLabel("Test app installation source (optional)", { exact: true })
+  const target = page.getByRole("combobox", { name: "Tested device", exact: true })
+  const optionalLabels = page.getByRole("combobox", {
+    name: "Optional labels requested",
+    exact: true,
+  })
+  await source.fill("reported source")
+  await target.click()
+  await page.getByRole("option", { name: "Another device", exact: true }).click()
+  await optionalLabels.click()
+  await page.getByRole("option", { name: "Strong only", exact: true }).click()
+  await input.fill("private-paste-excerpt")
+  await submit.click()
+  await expect(page.getByText("Paste a decoded report in valid JSON format.")).toBeVisible()
+  await expect(page.getByText(/private-paste-excerpt/)).toHaveCount(0)
+  await expect(source).toHaveValue("reported source")
+  await expect(target).toHaveText("Another device")
+  await input.fill(
+    JSON.stringify({
+      requestDetails: { requestPackageName: "example.metadata" },
+      deviceIntegrity: {
+        deviceRecognitionVerdict: ["MEETS_BASIC_INTEGRITY", "private-label-excerpt"],
+      },
+    }),
+  )
+  await submit.click()
+  const record = page.getByRole("article").filter({ hasText: "example.metadata" })
+  await expect(record.getByText(/MEETS_BASIC_INTEGRITY, Unknown \(1\)/)).toBeVisible()
+  await expect(record.getByText(/private-label-excerpt/)).toHaveCount(0)
+  await expect(record.getByText(/whether all missing optional labels were eligible/)).toBeVisible()
+  await expect(input).toHaveValue("")
+  await expect(source).toHaveValue("")
+  await expect(target).toHaveText("Unknown")
+  await expect(optionalLabels).toHaveText("Unknown")
+})
+
 test("distinguishes absent labels, an empty test response, and a failed request", async ({
   page,
   open,
@@ -326,6 +368,16 @@ test("reads RKP HAL metadata without treating bridge files as CSR support", asyn
   ).toBeVisible()
 })
 
+test("disables RKP diagnostics when the installed module lacks the feature", async ({
+  page,
+  open,
+}) => {
+  await open("/play-integrity/diagnostics", { query: { "missing-feature": "rkp-device" } })
+  await page.getByRole("button", { name: "RKP HAL capabilities", exact: true }).click()
+  await expect(page.getByRole("status").filter({ hasText: "Not in this build" })).toBeVisible()
+  await expect(page.getByRole("button", { name: "Check again", exact: true })).toHaveCount(0)
+})
+
 test("compares two verdicts and can reverse the baseline", async ({ page, open }) => {
   await open("/play-integrity/diagnostics")
   await page.getByRole("button", { name: "Test history", exact: true }).click()
@@ -351,12 +403,38 @@ test("compares two verdicts and can reverse the baseline", async ({ page, open }
     "Passed (reported)",
     "Not returned · reason unknown",
   ])
+  await expect(
+    page.getByText(
+      "The request contexts differ. A verdict change cannot be attributed to the configuration alone.",
+      { exact: true },
+    ),
+  ).toBeVisible()
   await page.getByRole("combobox", { name: "Baseline record" }).click()
   await page.getByRole("option", { name: /example.comparison/ }).click()
   await expect(basic.getByRole("cell")).toHaveText([
     "Not returned · reason unknown",
     "Passed (reported)",
   ])
+  await page.getByLabel("Decoded integrity report JSON", { exact: true }).fill(
+    JSON.stringify({
+      requestDetails: { requestPackageName: "example.comparison" },
+      appIntegrity: { appRecognitionVerdict: null },
+      deviceIntegrity: {},
+    }),
+  )
+  await page.getByRole("button", { name: "Import decoded report", exact: true }).last().click()
+  await expect(page.getByRole("article")).toHaveCount(3)
+  await page.getByRole("combobox", { name: "Comparison record" }).click()
+  await page
+    .getByRole("option", { name: /example.comparison/ })
+    .first()
+    .click()
+  await expect(
+    page.getByText(
+      "The local snapshot does not establish the environment of the reported request.",
+      { exact: true },
+    ),
+  ).toBeVisible()
 })
 
 test("system patch policy controls only the property editor", async ({ page, open }) => {

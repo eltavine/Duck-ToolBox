@@ -217,6 +217,7 @@
     "clearHelp": "Semua catatan pengujian manual akan dihapus. Konfigurasi tetap disimpan.",
     "omitted": "Tidak dikembalikan · alasan tidak diketahui",
     "import": "Impor laporan terdekode",
+    "invalidReportJson": "Tempel laporan yang telah didekode dalam format JSON yang valid.",
     "importHelp": "Tempel JSON Play Integrity terdekode. Hanya label serta informasi aplikasi dan lisensi yang disimpan. Label yang hilang tidak dianggap gagal.",
     "report": "Laporan integritas terdekode JSON",
     "installationSource": "Sumber pemasangan aplikasi uji (opsional)",

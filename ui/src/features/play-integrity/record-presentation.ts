@@ -29,13 +29,19 @@ export function optionalLabelReason(
   const missingBasic = !report.labels.includes("MEETS_BASIC_INTEGRITY")
   const missingStrong = !report.labels.includes("MEETS_STRONG_INTEGRITY")
   if (!missingBasic && !missingStrong) return null
-  if (report.sdk != null && report.sdk >= 33 && report.licensing === "UNLICENSED")
-    return "unlicensed"
+  const configured = record.optional_labels
+  const omittedByConfig = {
+    basic: configured === "strong" || configured === "neither",
+    strong: configured === "basic" || configured === "neither",
+  }
+  const unlicensed = report.sdk != null && report.sdk >= 33 && report.licensing === "UNLICENSED"
   if (
-    record.optional_labels === "neither" ||
-    (record.optional_labels === "basic" && missingStrong) ||
-    (record.optional_labels === "strong" && missingBasic)
+    (!missingBasic && (unlicensed || omittedByConfig.basic)) ||
+    (!missingStrong && (unlicensed || omittedByConfig.strong))
   )
+    return "eligibilityUnknown"
+  if (unlicensed) return "unlicensed"
+  if ((missingBasic && omittedByConfig.basic) || (missingStrong && omittedByConfig.strong))
     return "notRequested"
   if (
     record.optional_labels == null ||
@@ -45,4 +51,10 @@ export function optionalLabelReason(
   )
     return "eligibilityUnknown"
   return null
+}
+
+export function reportLabelList(report: NonNullable<TestRecord["report"]>, unknown: string) {
+  const labels = [...new Set(report.labels)].sort()
+  if (report.other_labels) labels.push(`${unknown} (${report.other_labels})`)
+  return labels
 }

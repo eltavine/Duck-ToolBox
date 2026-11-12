@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/select"
 import { useIntegrityI18n } from "../i18n"
 import type { TestRecord } from "../library-api"
-import { recordFailure, recordSource } from "../record-presentation"
+import { recordFailure, recordSource, reportLabelList } from "../record-presentation"
 import SettingDetails from "./SettingDetails.vue"
 
 const props = defineProps<{ records: TestRecord[]; locale: string }>()
@@ -88,7 +88,13 @@ const rows = computed(() => {
             : record.environment.captured_at * 1000,
         ),
     ],
-    [t("history.requestMode"), (record) => record.request?.mode ?? "—"],
+    [
+      t("history.requestMode"),
+      (record) =>
+        ({ classic: "Classic", standard: "Standard", unknown: t("history.contextUnknown") })[
+          record.request?.mode ?? "unknown"
+        ],
+    ],
     [
       t("history.providerState"),
       (record) =>
@@ -118,10 +124,13 @@ const rows = computed(() => {
     [t("evidence.stage"), failureText],
     [
       t("evidence.labelField"),
-      (record) =>
-        record.report?.label_state
-          ? [t(`evidence.labels.${record.report.label_state}`), ...record.report.labels].join(" · ")
-          : record.report?.labels.join(" · ") || "—",
+      (record) => {
+        if (!record.report) return "—"
+        const labels = reportLabelList(record.report, t("history.contextUnknown"))
+        if (record.report.label_state)
+          labels.unshift(t(`evidence.labels.${record.report.label_state}`))
+        return labels.join(" · ") || "—"
+      },
     ],
     [
       t("evidence.testResponse"),
@@ -167,17 +176,15 @@ const contextDiffers = computed(() => {
     before.version !== after.version ||
     before.installation_source !== after.installation_source ||
     recordSource(before) !== recordSource(after) ||
-    before.request?.mode !== after.request?.mode ||
-    before.request?.provider !== after.request?.provider ||
-    before.target !== after.target ||
-    before.profile_type !== after.profile_type ||
-    before.optional_labels !== after.optional_labels ||
-    before.report?.sdk !== after.report?.sdk ||
-    before.report?.licensing !== after.report?.licensing ||
-    before.report?.recognition !== after.report?.recognition ||
-    before.environment?.gms_version !== after.environment?.gms_version ||
-    before.environment?.store_version !== after.environment?.store_version ||
-    before.report?.testing_response !== after.report?.testing_response
+    (before.request?.mode ?? "unknown") !== (after.request?.mode ?? "unknown") ||
+    (before.request?.provider ?? "unknown") !== (after.request?.provider ?? "unknown") ||
+    (before.target ?? "unknown") !== (after.target ?? "unknown") ||
+    (before.profile_type ?? "unknown") !== (after.profile_type ?? "unknown") ||
+    (before.optional_labels ?? "unknown") !== (after.optional_labels ?? "unknown") ||
+    (before.report?.sdk ?? null) !== (after.report?.sdk ?? null) ||
+    (before.report?.licensing ?? null) !== (after.report?.licensing ?? null) ||
+    (before.report?.recognition ?? null) !== (after.report?.recognition ?? null) ||
+    (before.report?.testing_response ?? null) !== (after.report?.testing_response ?? null)
   )
 })
 </script>
@@ -214,8 +221,8 @@ const contextDiffers = computed(() => {
         </Select>
       </Field>
     </div>
-    <p v-if="contextDiffers" class="text-muted-foreground mt-3 text-sm">
-      {{ t("evidence.contextDiffers") }}
+    <p v-if="rows.length" class="text-muted-foreground mt-3 text-sm">
+      {{ t(contextDiffers ? "evidence.contextDiffers" : "evidence.requestEnvironmentUnknown") }}
     </p>
     <table v-if="rows.length" class="mt-3 w-full table-fixed text-sm">
       <thead class="sr-only">

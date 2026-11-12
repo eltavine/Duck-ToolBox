@@ -217,6 +217,7 @@
     "clearHelp": "手動テストの全記録を削除します。設定は保持します。",
     "omitted": "未返却 · 理由不明",
     "import": "デコード済みレポートを取込",
+    "invalidReportJson": "デコード済みのレポートを有効な JSON 形式で貼り付けてください。",
     "importHelp": "Play Integrity のデコード済み JSON を貼り付けます。ラベルとアプリ・ライセンス情報のみ保存し、欠落ラベルを失敗とは扱いません。",
     "report": "デコード済み完全性レポート JSON",
     "installationSource": "テストアプリのインストール元（任意）",

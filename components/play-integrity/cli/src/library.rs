@@ -255,7 +255,12 @@ fn save_observation(
     report: Value,
 ) -> Result<Value> {
     let _lock = files::Lock::acquire(&engine.data)?;
-    let app = field(input, "app", 80, true)?;
+    let app_limit = if report.is_null() {
+        80
+    } else {
+        crate::reports::MAX_REQUEST_PACKAGE_BYTES
+    };
+    let app = field(input, "app", app_limit, true)?;
     let version = field(input, "version", 40, false)?;
     let note = field(input, "note", 240, false)?;
     let installation_source = field(input, "installation_source", 80, false)?;

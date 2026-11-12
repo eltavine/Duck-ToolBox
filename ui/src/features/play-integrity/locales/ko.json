@@ -217,6 +217,7 @@
     "clearHelp": "모든 수동 테스트 기록을 삭제합니다. 설정은 유지합니다.",
     "omitted": "반환되지 않음 · 원인 불명",
     "import": "해독된 보고서 가져오기",
+    "invalidReportJson": "디코딩된 보고서를 올바른 JSON 형식으로 붙여넣으세요.",
     "importHelp": "해독된 Play Integrity JSON을 붙여 넣으세요. 라벨과 앱·라이선스 정보만 저장하며 누락 라벨은 실패로 처리하지 않습니다.",
     "report": "해독된 무결성 보고서 JSON",
     "installationSource": "테스트 앱 설치 출처(선택)",
