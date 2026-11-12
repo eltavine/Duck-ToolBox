@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/select"
 import { useIntegrityI18n } from "../i18n"
 import type { TestRecord } from "../library-api"
+import { recordFailure, recordSource } from "../record-presentation"
 import SettingDetails from "./SettingDetails.vue"
 
 const props = defineProps<{ records: TestRecord[]; locale: string }>()
@@ -44,6 +45,10 @@ function readbacks(record: TestRecord) {
       ?.map((process) =>
         [
           process.process,
+          process.observed_at
+            ? new Date(process.observed_at * 1000).toLocaleString(props.locale)
+            : null,
+          process.revision?.slice(0, 8),
           `SDK ${process.sdk ?? "—"}`,
           process.first_api && `API ${process.first_api} (${t("inspection.directReadback")})`,
           process.first_api_callback &&
@@ -58,27 +63,102 @@ function readbacks(record: TestRecord) {
       .join("\n") || "—"
   )
 }
+function failureText(record: TestRecord) {
+  const failure = recordFailure(record)
+  return failure ? `${t(`evidence.stages.${failure.stage}`)} · ${failure.code}` : "—"
+}
+function time(ms?: number | null) {
+  return ms == null ? "—" : new Date(ms).toLocaleString(props.locale)
+}
 const rows = computed(() => {
   const before = baseline.value
   const after = selected.value
   if (!before || !after) return []
   const fields: [string, (record: TestRecord) => string][] = [
     [t("history.app"), (record) => [record.app, record.version].filter(Boolean).join(" ")],
+    [t("evidence.source"), (record) => t(`evidence.sources.${recordSource(record)}`)],
+    [t("history.requestTime"), (record) => time(record.request?.timestamp_ms)],
+    [t("evidence.snapshotTime"), (record) => time(record.created * 1000)],
+    [t("history.requestMode"), (record) => record.request?.mode ?? "—"],
+    [t("history.installationSource"), (record) => record.installation_source || "—"],
+    ...(["target", "profile_type", "optional_labels"] as const).map(
+      (key): [string, (record: TestRecord) => string] => [
+        t(`evidence.origin.${key}`),
+        (record) =>
+          record[key] && record[key] !== "unknown"
+            ? t(`evidence.values.${record[key]}`)
+            : t("history.contextUnknown"),
+      ],
+    ),
     ...["Basic", "Device", "Strong"].map(
       (label, index): [string, (record: TestRecord) => string] => [
         label,
-        (record) => t(`history.${record.results[index] ?? "unknown"}`),
+        (record) =>
+          recordFailure(record)
+            ? t("evidence.noVerdict")
+            : t(`history.${record.results[index] ?? "unknown"}`),
       ],
     ),
-    [t("history.apiError"), (record) => String(record.request?.api_error ?? "—")],
+    [t("evidence.stage"), failureText],
+    [
+      t("evidence.labelField"),
+      (record) =>
+        record.report?.label_state
+          ? [t(`evidence.labels.${record.report.label_state}`), ...record.report.labels].join(" · ")
+          : record.report?.labels.join(" · ") || "—",
+    ],
+    [
+      t("evidence.testResponse"),
+      (record) =>
+        record.report?.testing_response == null
+          ? "—"
+          : t(record.report.testing_response ? "evidence.yes" : "evidence.no"),
+    ],
+    [t("evidence.licensing"), (record) => record.report?.licensing ?? "—"],
+    [t("evidence.recognition"), (record) => record.report?.recognition ?? "—"],
+    [t("evidence.responseSdk"), (record) => String(record.report?.sdk ?? "—")],
     [t("history.configRevision"), (record) => record.revision],
     [t("editing.FINGERPRINT"), (record) => record.fingerprint || "—"],
-    ["SDK", (record) => String(record.environment?.system_sdk ?? "—")],
+    [t("evidence.device.system_sdk"), (record) => String(record.environment?.system_sdk ?? "—")],
     ["GMS", (record) => record.environment?.gms_version ?? "—"],
     ["Play Store", (record) => record.environment?.store_version ?? "—"],
     [t("history.processReadbacks"), readbacks],
+    ...(
+      [
+        "product_first_api",
+        "board_first_api",
+        "kernel_verified_boot",
+        "kernel_lock",
+        "property_verified_boot",
+        "property_lock",
+        "system_patch",
+        "vendor_patch",
+        "boot_patch",
+      ] as const
+    ).map((key): [string, (record: TestRecord) => string] => [
+      t(`evidence.device.${key}`),
+      (record) => String(record.environment?.device?.[key] ?? "—"),
+    ]),
   ]
   return fields.map(([label, field]) => ({ label, before: field(before), after: field(after) }))
+})
+const contextDiffers = computed(() => {
+  const before = baseline.value
+  const after = selected.value
+  if (!before || !after) return false
+  return (
+    before.app !== after.app ||
+    before.version !== after.version ||
+    before.installation_source !== after.installation_source ||
+    recordSource(before) !== recordSource(after) ||
+    before.request?.mode !== after.request?.mode ||
+    before.target !== after.target ||
+    before.profile_type !== after.profile_type ||
+    before.optional_labels !== after.optional_labels ||
+    before.report?.sdk !== after.report?.sdk ||
+    before.report?.licensing !== after.report?.licensing ||
+    before.report?.testing_response !== after.report?.testing_response
+  )
 })
 </script>
 
@@ -114,6 +194,9 @@ const rows = computed(() => {
         </Select>
       </Field>
     </div>
+    <p v-if="contextDiffers" class="text-muted-foreground mt-3 text-sm">
+      {{ t("evidence.contextDiffers") }}
+    </p>
     <table v-if="rows.length" class="mt-3 w-full table-fixed text-sm">
       <thead class="sr-only">
         <tr>

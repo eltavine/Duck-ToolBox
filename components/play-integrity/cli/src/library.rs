@@ -198,6 +198,25 @@ struct TestRecord {
     installation_source: String,
     #[serde(default)]
     request: crate::reports::RequestContext,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    source: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    target: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    profile_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    optional_labels: Option<String>,
+}
+
+fn choice(input: &Value, key: &str, choices: &[&str]) -> Result<Option<String>> {
+    let Some(value) = input.get(key) else {
+        return Ok(None);
+    };
+    let value = value
+        .as_str()
+        .filter(|value| choices.contains(value))
+        .ok_or_else(|| anyhow::anyhow!("invalid record {key}"))?;
+    Ok(Some(value.into()))
 }
 fn read_records(engine: &Engine) -> Result<Vec<TestRecord>> {
     let raw = files::read(&engine.data.join("test-records.json"))?;
@@ -241,6 +260,22 @@ fn save_observation(
     let note = field(input, "note", 240, false)?;
     let installation_source = field(input, "installation_source", 80, false)?;
     let request = crate::reports::RequestContext::reported(input)?;
+    let source = if report.is_null() {
+        choice(input, "source", &["manual", "play_store"])?
+    } else {
+        Some("decoded".into())
+    };
+    let target = choice(input, "target", &["unknown", "local", "other"])?;
+    let profile_type = choice(
+        input,
+        "profile_type",
+        &["unknown", "personal", "work", "secondary", "private"],
+    )?;
+    let optional_labels = choice(
+        input,
+        "optional_labels",
+        &["unknown", "both", "basic", "strong", "neither"],
+    )?;
     let mut results = [String::new(), String::new(), String::new()];
     for (i, key) in ["basic", "device", "strong"].iter().enumerate() {
         let value = text(input, key)?;
@@ -249,8 +284,10 @@ fn save_observation(
         }
         results[i] = value.into();
     }
-    if request.api_error.is_some() && results.iter().any(|value| value != "unknown") {
-        bail!("an API error has no verdict labels");
+    if (request.api_error.is_some() || request.http_status.is_some())
+        && results.iter().any(|value| value != "unknown")
+    {
+        bail!("a failed request record has no verdict labels");
     }
     let current = config::current(engine)?;
     if input["revision"] != current["revision"] {
@@ -293,6 +330,10 @@ fn save_observation(
             report,
             installation_source,
             request,
+            source,
+            target,
+            profile_type,
+            optional_labels,
         },
     );
     previous.truncate(24);

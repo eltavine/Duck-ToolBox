@@ -233,6 +233,108 @@
     "invalidApiError": "请输入非零的 32 位整数错误码。",
     "importContext": "下方配置和设备环境取自导入时。"
   },
+  "evidence": {
+    "source": "证据来源",
+    "snapshotTime": "本机快照时间",
+    "httpStatus": "HTTP 状态码",
+    "stage": "失败阶段",
+    "noVerdict": "此次请求无判定",
+    "invalidHttp": "请输入 400 到 599 的 HTTP 状态码，并将 Play Integrity 错误码留空。",
+    "testResponse": "Play Console 预设测试响应",
+    "labelField": "响应中的设备标签",
+    "licensing": "Play 许可",
+    "recognition": "应用识别",
+    "responseSdk": "PI 响应中的 SDK",
+    "yes": "是",
+    "no": "否",
+    "requestEnvironmentUnknown": "本机快照无法确认该次请求的运行环境。",
+    "contextDiffers": "两条记录的请求环境不同，无法仅凭此对照将判定变化归因于配置。",
+    "deviceTitle": "系统启动与补丁读数",
+    "bootMismatch": "内核启动参数与 Android 属性不一致。硬件签名的启动状态需独立核验。",
+    "proofTitle": "硬件证明证据",
+    "rkpTitle": "RKP HAL 能力",
+    "sources": {
+      "manual": "手动观察",
+      "play_store": "Play 商店自检（用户记录）",
+      "decoded": "导入的解码响应"
+    },
+    "origin": {
+      "target": "被测设备",
+      "profile_type": "请求资料空间",
+      "optional_labels": "请求的可选标签"
+    },
+    "values": {
+      "local": "本机（用户记录）",
+      "other": "其他设备",
+      "personal": "个人资料",
+      "work": "工作资料",
+      "secondary": "次要用户",
+      "private": "私人空间",
+      "both": "Basic 和 Strong",
+      "basic": "仅 Basic",
+      "strong": "仅 Strong",
+      "neither": "均未请求"
+    },
+    "labels": {
+      "missing": "设备标签字段省略",
+      "empty": "设备标签数组为空",
+      "present": "响应包含设备标签数组"
+    },
+    "stages": {
+      "unknown": "失败阶段未知",
+      "provider": "准备 provider",
+      "token": "请求 PI token",
+      "google_decode": "Google token 解码",
+      "app_check": "Firebase App Check 交换",
+      "app_backend": "应用业务后端"
+    },
+    "explanations": {
+      "providerInvalid": "Standard token provider 无效。",
+      "unlicensed": "在 Android 13 及以上，应用缺少 Play 许可时无法收到 Basic 和 Strong。",
+      "notRequested": "按记录的可选标签配置，至少一项缺失标签未被请求。",
+      "eligibilityUnknown": "现有记录不足以确认缺失的可选标签是否具备返回条件。"
+    },
+    "device": {
+      "system_sdk": "当前系统 SDK（属性）",
+      "product_first_api": "产品首发 API（属性）",
+      "board_first_api": "主板首发 API（属性）",
+      "kernel_verified_boot": "验证启动（内核）",
+      "kernel_lock": "引导加载程序锁定（内核）",
+      "property_verified_boot": "验证启动（Android 属性）",
+      "property_lock": "引导加载程序锁定（Android 属性）",
+      "system_patch": "系统补丁（属性）",
+      "vendor_patch": "厂商补丁（属性）",
+      "boot_patch": "启动镜像补丁（属性）"
+    },
+    "attestation": {
+      "title": "独立 Key Attestation 证据",
+      "help": "粘贴独立证明工具的摘要。仅在当前会话显示，摘要真实性和与 PI 请求的关联均未验证。",
+      "input": "证明验证摘要 JSON",
+      "import": "显示证明摘要",
+      "invalid": "证明摘要格式无效。请使用示例字段和带时区的时间戳。",
+      "site": "记录的验证地点",
+      "local": "被测设备本机",
+      "independent": "独立验证端",
+      "chain_signatures": "证书链签名",
+      "trust_anchor": "受信任根",
+      "validity": "证书有效期",
+      "revocation": "撤销状态",
+      "security_level": "证明安全级别",
+      "device_locked": "签名证明中的锁定状态",
+      "verified_boot_state": "签名证明中的验证启动状态",
+      "os_patch_level": "证明中的 OS 补丁",
+      "vendor_patch_level": "证明中的厂商补丁",
+      "boot_patch_level": "证明中的启动补丁",
+      "values": {
+        "pass": "通过（导入记录）",
+        "fail": "失败（导入记录）",
+        "not_checked": "未检查",
+        "clear": "记录中未发现撤销",
+        "revoked": "已撤销",
+        "suspended": "已暂停"
+      }
+    }
+  },
   "guide": {
     "title": "规则与依据",
     "checked": "最近核对",

@@ -21,6 +21,7 @@ import QueryState from "@/core/components/QueryState.vue"
 import SectionCard from "@/core/components/SectionCard.vue"
 import { useCopy } from "@/core/links"
 import { notifyError } from "@/core/notify"
+import { contributions } from "@/core/features"
 import EnginePower from "../components/EnginePower.vue"
 import PixelFingerprints from "../components/PixelFingerprints.vue"
 import PixelArchive from "../components/PixelArchive.vue"
@@ -29,6 +30,7 @@ import ConfigFields from "../components/ConfigFields.vue"
 import SettingDetails from "../components/SettingDetails.vue"
 import ProfileLibrary from "../components/ProfileLibrary.vue"
 import ConfigInspection from "../components/ConfigInspection.vue"
+import AttestationEvidence from "../components/AttestationEvidence.vue"
 import TestHistory from "../components/TestHistory.vue"
 import RuleGuide from "../components/RuleGuide.vue"
 import { integrityApi } from "../api"
@@ -38,6 +40,7 @@ import { useIntegrity } from "../use-integrity"
 const props = withDefaults(defineProps<{ section?: string }>(), { section: "status" })
 const s = useIntegrity()
 const { t } = s
+const diagnostics = computed(() => contributions("playIntegrityDiagnostics"))
 const global = useI18n()
 const copy = useCopy()
 const upload = useTemplateRef<HTMLInputElement>("upload")
@@ -454,6 +457,14 @@ async function importFile(event: Event) {
           </SettingDetails>
         </SectionCard>
         <ConfigInspection v-if="section === 'diagnostics'" />
+        <SectionCard v-if="section === 'diagnostics'" :title="t('evidence.proofTitle')">
+          <SettingDetails v-if="diagnostics.length" :title="t('evidence.rkpTitle')">
+            <component :is="panel" v-for="(panel, index) in diagnostics" :key="index" />
+          </SettingDetails>
+          <SettingDetails :title="t('evidence.attestation.title')" class="mt-3">
+            <AttestationEvidence />
+          </SettingDetails>
+        </SectionCard>
         <SectionCard v-if="section === 'diagnostics'" :title="t('history.title')">
           <SettingDetails :title="t('history.title')"
             ><TestHistory :revision="s.config.data.value?.revision"

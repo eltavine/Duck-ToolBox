@@ -46,7 +46,25 @@ type DecodedReport = {
     nonce?: string
     timestampMillis?: string | number
   }
-  deviceIntegrity: { deviceRecognitionVerdict?: string[] }
+  deviceIntegrity: {
+    deviceRecognitionVerdict?: string[]
+    deviceAttributes?: { sdkVersion?: number }
+  }
+  accountDetails?: { appLicensingVerdict?: string }
+  appIntegrity?: { appRecognitionVerdict?: string; versionCode?: string }
+  testingDetails?: { isTestingResponse?: boolean }
+}
+const testDevice = {
+  system_sdk: 36,
+  product_first_api: 34,
+  board_first_api: 34,
+  kernel_verified_boot: "orange",
+  kernel_lock: "unlocked",
+  property_verified_boot: "green",
+  property_lock: "locked",
+  system_patch: "2026-10-05",
+  vendor_patch: "2026-09-01",
+  boot_patch: null,
 }
 const options: Options = {
   enabled: new URLSearchParams(location.search).get("pif-enabled") === "1",
@@ -222,7 +240,10 @@ const mock: MockModule = {
       }
     },
     "play-integrity.record-import": (args, flags, input) => {
-      const value = input as {
+      const value = input as Pick<
+        (typeof records)[number],
+        "target" | "profile_type" | "optional_labels"
+      > & {
         revision: string
         installation_source?: string
         report: DecodedReport | { tokenPayloadExternal: DecodedReport }
@@ -234,11 +255,26 @@ const mock: MockModule = {
       const labels = report.deviceIntegrity.deviceRecognitionVerdict ?? []
       return mock.handlers["play-integrity.record-save"]!(args, flags, {
         app: report.requestDetails.requestPackageName,
-        version: "",
+        version: report.appIntegrity?.versionCode ?? "",
         note: "",
         revision: value.revision,
         installation_source: value.installation_source,
-        report: { labels, licensing: null, recognition: null, sdk: null },
+        target: value.target,
+        profile_type: value.profile_type,
+        optional_labels: value.optional_labels,
+        report: {
+          labels,
+          label_state:
+            report.deviceIntegrity.deviceRecognitionVerdict == null
+              ? "missing"
+              : labels.length
+                ? "present"
+                : "empty",
+          licensing: report.accountDetails?.appLicensingVerdict ?? null,
+          recognition: report.appIntegrity?.appRecognitionVerdict ?? null,
+          sdk: report.deviceIntegrity.deviceAttributes?.sdkVersion ?? null,
+          testing_response: report.testingDetails?.isTestingResponse ?? null,
+        },
         basic: labels.includes("MEETS_BASIC_INTEGRITY") ? "pass" : "omitted",
         device: labels.includes("MEETS_DEVICE_INTEGRITY") ? "pass" : "omitted",
         strong: labels.includes("MEETS_STRONG_INTEGRITY") ? "pass" : "omitted",
@@ -293,6 +329,7 @@ const mock: MockModule = {
       runtime_observed: false,
       processes: [],
       runtime_error: null,
+      device: testDevice,
       verdict_verified: false,
       rows: identityPairs.map(([field, property]) => ({
         field,
@@ -333,6 +370,16 @@ const mock: MockModule = {
         enabled: options.enabled,
         mode: options.mode,
         installation_source: v.installation_source ?? "",
+        source: v.report ? "decoded" : v.source,
+        target: v.target,
+        profile_type: v.profile_type,
+        optional_labels: v.optional_labels,
+        environment: {
+          device: testDevice,
+          system_sdk: testDevice.system_sdk,
+          gms_version: "26",
+          store_version: "50",
+        },
         report: v.report,
         request: v.request,
       })

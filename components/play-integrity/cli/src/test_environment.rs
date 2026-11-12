@@ -47,18 +47,22 @@ fn process_readbacks(runtime: &Value) -> Vec<Value> {
                 "first_api":process["first_api_direct"],
                 "first_api_callback":process["properties"]["ro.product.first_api_level"],
                 "property_path":process["property_path"],
+                "observed_at":process["observed_at"],
+                "revision":process["revision"],
             })
         })
         .collect()
 }
 
 pub fn capture(engine: &Engine, revision: &str) -> Result<Value> {
-    let sdk = output(engine, Command::new("getprop").arg("ro.build.version.sdk"))
-        .and_then(|v| v.parse::<u32>().ok());
+    let system = output(engine, &mut Command::new("getprop"))
+        .map(|raw| crate::inspection::properties(&raw))
+        .unwrap_or_default();
+    let device = crate::inspection::device_evidence(engine, &system);
     let runtime = crate::observation::read(engine, revision);
     Ok(
         json!({"boot_id":files::read(&engine.device("/proc/sys/kernel/random/boot_id"))?.trim(),
-        "activation":crate::activation::pending(engine)?,"system_sdk":sdk,
+        "activation":crate::activation::pending(engine)?,"system_sdk":device["system_sdk"],"device":device,
         "gms_version":version(engine,"com.google.android.gms"),"store_version":version(engine,"com.android.vending"),
         "processes":process_readbacks(&runtime)}),
     )

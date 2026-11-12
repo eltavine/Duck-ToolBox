@@ -11,6 +11,20 @@ pub(crate) struct RequestContext {
     pub timestamp_ms: Option<u64>,
     pub provider: ProviderState,
     pub api_error: Option<i32>,
+    pub http_status: Option<u16>,
+    pub failure_stage: FailureStage,
+}
+
+#[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum FailureStage {
+    #[default]
+    Unknown,
+    Provider,
+    Token,
+    GoogleDecode,
+    AppCheck,
+    AppBackend,
 }
 
 #[derive(Debug, Default, Deserialize, PartialEq, Serialize)]
@@ -57,6 +71,25 @@ impl RequestContext {
         if context.timestamp_ms.is_some_and(|ms| !valid_timestamp(ms))
             || context.api_error == Some(0)
             || (context.provider != ProviderState::Unknown && context.mode != RequestMode::Standard)
+            || context
+                .http_status
+                .is_some_and(|code| !(400..=599).contains(&code))
+            || (context.http_status.is_some()
+                && (context.api_error.is_some()
+                    || !matches!(
+                        context.failure_stage,
+                        FailureStage::GoogleDecode
+                            | FailureStage::AppCheck
+                            | FailureStage::AppBackend
+                    )))
+            || (context.api_error.is_some()
+                && !matches!(
+                    context.failure_stage,
+                    FailureStage::Unknown | FailureStage::Provider | FailureStage::Token
+                ))
+            || (context.api_error.is_none()
+                && context.http_status.is_none()
+                && context.failure_stage != FailureStage::Unknown)
         {
             bail!("invalid request context");
         }
@@ -85,9 +118,14 @@ pub fn summarize(payload: &Value) -> Result<Value> {
     if !device.is_object() {
         bail!("report has no deviceIntegrity object");
     }
-    let labels = match device.get("deviceRecognitionVerdict") {
-        None => vec![],
-        Some(Value::Array(labels)) if labels.len() <= 8 && labels.iter().all(Value::is_string) => {
+    let (label_state, labels) = match device.get("deviceRecognitionVerdict") {
+        None => ("missing", vec![]),
+        Some(Value::Array(labels)) if labels.len() <= 8 && labels.iter().all(Value::is_string) => (
+            if labels.is_empty() {
+                "empty"
+            } else {
+                "present"
+            },
             labels
                 .iter()
                 .filter_map(Value::as_str)
@@ -97,23 +135,35 @@ pub fn summarize(payload: &Value) -> Result<Value> {
                         "MEETS_DEVICE_INTEGRITY",
                         "MEETS_STRONG_INTEGRITY",
                         "MEETS_VIRTUAL_INTEGRITY",
+                        "UNKNOWN",
                     ]
                     .contains(s)
                 })
-                .collect()
-        }
+                .collect(),
+        ),
         _ => bail!("invalid deviceRecognitionVerdict"),
     };
     let licensing = payload["accountDetails"]["appLicensingVerdict"]
         .as_str()
-        .filter(|s| ["LICENSED", "UNLICENSED", "UNEVALUATED"].contains(s));
+        .filter(|s| ["LICENSED", "UNLICENSED", "UNEVALUATED", "UNKNOWN"].contains(s));
     let recognition = payload["appIntegrity"]["appRecognitionVerdict"]
         .as_str()
-        .filter(|s| ["PLAY_RECOGNIZED", "UNRECOGNIZED_VERSION", "UNEVALUATED"].contains(s));
+        .filter(|s| {
+            [
+                "PLAY_RECOGNIZED",
+                "UNRECOGNIZED_VERSION",
+                "UNEVALUATED",
+                "UNKNOWN",
+            ]
+            .contains(s)
+        });
     let sdk = device["deviceAttributes"]["sdkVersion"]
         .as_u64()
-        .filter(|s| *s <= 100);
-    Ok(json!({"labels":labels,"licensing":licensing,"recognition":recognition,"sdk":sdk}))
+        .filter(|s| (1..=100).contains(s));
+    let testing_response = payload["testingDetails"]["isTestingResponse"].as_bool();
+    Ok(
+        json!({"labels":labels,"label_state":label_state,"licensing":licensing,"recognition":recognition,"sdk":sdk,"testing_response":testing_response}),
+    )
 }
 pub fn observation(input: &Value) -> Result<Value> {
     let payload = input["report"]
@@ -129,7 +179,14 @@ pub fn observation(input: &Value) -> Result<Value> {
         "version": payload["appIntegrity"]["versionCode"].as_str().unwrap_or(""),
         "request": RequestContext::decoded(details),
     });
-    for key in ["revision", "installation_source", "note"] {
+    for key in [
+        "revision",
+        "installation_source",
+        "note",
+        "target",
+        "profile_type",
+        "optional_labels",
+    ] {
         if let Some(value) = input.get(key) {
             result[key] = value.clone();
         }
@@ -156,6 +213,49 @@ pub fn observation(input: &Value) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn preserves_label_field_shape_and_test_markers_without_storing_unknown_values() {
+        for (device, shape, expected) in [
+            (json!({}), "missing", json!([])),
+            (json!({"deviceRecognitionVerdict":[]}), "empty", json!([])),
+            (
+                json!({"deviceRecognitionVerdict":["MEETS_VIRTUAL_INTEGRITY", "UNKNOWN", "unlisted"], "deviceAttributes":{"sdkVersion":36}}),
+                "present",
+                json!(["MEETS_VIRTUAL_INTEGRITY", "UNKNOWN"]),
+            ),
+        ] {
+            let value = summarize(&json!({
+                "deviceIntegrity": device,
+                "testingDetails":{"isTestingResponse":true},
+                "accountDetails":{"appLicensingVerdict":"UNLICENSED"},
+            }))
+            .unwrap();
+            assert_eq!(value["label_state"], shape);
+            assert_eq!(value["labels"], expected);
+            assert_eq!(value["testing_response"], true);
+            assert_eq!(value["licensing"], "UNLICENSED");
+        }
+        assert!(summarize(&json!({"deviceIntegrity":{}})).unwrap()["testing_response"].is_null());
+    }
+
+    #[test]
+    fn keeps_http_failures_in_the_reported_backend_stage() {
+        for stage in ["google_decode", "app_check", "app_backend"] {
+            let context = RequestContext::reported(
+                &json!({"request":{"http_status":403,"failure_stage":stage}}),
+            )
+            .unwrap();
+            assert_eq!(context.http_status, Some(403));
+            assert!(context.api_error.is_none());
+        }
+        for request in [
+            json!({"http_status":403,"failure_stage":"provider"}),
+            json!({"http_status":403,"failure_stage":"app_check","api_error":-19}),
+            json!({"http_status":200,"failure_stage":"app_check"}),
+        ] {
+            assert!(RequestContext::reported(&json!({"request":request})).is_err());
+        }
+    }
     #[test]
     fn omitted_labels_are_not_failures_and_sensitive_fields_are_discarded() {
         let value = observation(&json!({

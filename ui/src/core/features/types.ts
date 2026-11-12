@@ -33,6 +33,8 @@ export interface Contributions {
   settingsSections?: Component[]
   /** Cards rendered on the home page above the tool list. */
   homeWidgets?: Component[]
+  /** Read-only diagnostics contributed to the Play Integrity page. */
+  playIntegrityDiagnostics?: Component[]
 }
 
 export interface SecurityPatchPreview {

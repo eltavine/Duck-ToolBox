@@ -233,6 +233,108 @@
     "invalidApiError": "Enter a nonzero 32-bit integer API error code.",
     "importContext": "Configuration and device environment below were captured when this report was imported."
   },
+  "evidence": {
+    "source": "Evidence source",
+    "snapshotTime": "Local snapshot time",
+    "httpStatus": "HTTP status",
+    "stage": "Failure stage",
+    "noVerdict": "No verdict for this request",
+    "invalidHttp": "Enter an HTTP status from 400 to 599 and leave the Play Integrity error code empty.",
+    "testResponse": "Play Console test response",
+    "labelField": "Device labels in response",
+    "licensing": "Play license",
+    "recognition": "App recognition",
+    "responseSdk": "SDK in Play Integrity response",
+    "yes": "Yes",
+    "no": "No",
+    "requestEnvironmentUnknown": "The local snapshot does not establish the environment of the reported request.",
+    "contextDiffers": "The request contexts differ. A verdict change cannot be attributed to the configuration alone.",
+    "deviceTitle": "System boot and patch readings",
+    "bootMismatch": "Kernel boot parameters and Android properties disagree. The signed boot state requires separate attestation evidence.",
+    "proofTitle": "Hardware evidence",
+    "rkpTitle": "RKP HAL capabilities",
+    "sources": {
+      "manual": "Manual observation",
+      "play_store": "Play Store built-in check (reported)",
+      "decoded": "Imported decoded response"
+    },
+    "origin": {
+      "target": "Tested device",
+      "profile_type": "Request profile",
+      "optional_labels": "Optional labels requested"
+    },
+    "values": {
+      "local": "This device (reported)",
+      "other": "Another device",
+      "personal": "Personal",
+      "work": "Work",
+      "secondary": "Secondary user",
+      "private": "Private space",
+      "both": "Basic and Strong",
+      "basic": "Basic only",
+      "strong": "Strong only",
+      "neither": "Neither"
+    },
+    "labels": {
+      "missing": "Device label field omitted",
+      "empty": "Device label array empty",
+      "present": "Device label array present"
+    },
+    "stages": {
+      "unknown": "Stage unknown",
+      "provider": "Prepare provider",
+      "token": "Request Play Integrity token",
+      "google_decode": "Google token decoding",
+      "app_check": "Firebase App Check exchange",
+      "app_backend": "Application backend"
+    },
+    "explanations": {
+      "providerInvalid": "Standard token provider is invalid.",
+      "unlicensed": "On Android 13 and later, an unlicensed app is ineligible to receive Basic and Strong.",
+      "notRequested": "The reported optional label settings do not request at least one missing label.",
+      "eligibilityUnknown": "The request does not establish whether all missing optional labels were eligible to be returned."
+    },
+    "device": {
+      "system_sdk": "Running system SDK (property)",
+      "product_first_api": "Product launch API (property)",
+      "board_first_api": "Board launch API (property)",
+      "kernel_verified_boot": "Verified Boot (kernel)",
+      "kernel_lock": "Bootloader lock (kernel)",
+      "property_verified_boot": "Verified Boot (Android property)",
+      "property_lock": "Bootloader lock (Android property)",
+      "system_patch": "System patch (property)",
+      "vendor_patch": "Vendor patch (property)",
+      "boot_patch": "Boot image patch (property)"
+    },
+    "attestation": {
+      "title": "Independent Key Attestation evidence",
+      "help": "Paste a summary from your attestation verifier. The summary is displayed for this session and is not authenticated or tied to a Play Integrity request.",
+      "input": "Attestation verification summary JSON",
+      "import": "Display attestation summary",
+      "invalid": "Invalid attestation summary. Use the shown fields and a timestamp with a time zone.",
+      "site": "Reported verification location",
+      "local": "On the tested device",
+      "independent": "Separate verifier",
+      "chain_signatures": "Chain signatures",
+      "trust_anchor": "Trusted root",
+      "validity": "Certificate validity",
+      "revocation": "Revocation status",
+      "security_level": "Attestation security level",
+      "device_locked": "Signed bootloader lock",
+      "verified_boot_state": "Signed Verified Boot state",
+      "os_patch_level": "Attested OS patch",
+      "vendor_patch_level": "Attested vendor patch",
+      "boot_patch_level": "Attested boot patch",
+      "values": {
+        "pass": "Passed (reported)",
+        "fail": "Failed (reported)",
+        "not_checked": "Not checked",
+        "clear": "No matching revocation reported",
+        "revoked": "Revoked",
+        "suspended": "Suspended"
+      }
+    }
+  },
   "guide": {
     "title": "Rules and references",
     "checked": "Last checked",

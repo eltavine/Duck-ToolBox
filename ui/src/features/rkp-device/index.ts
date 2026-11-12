@@ -1,4 +1,5 @@
 import { Cpu } from "@lucide/vue"
+import { defineAsyncComponent } from "vue"
 
 import { defineFeature } from "@/core/features"
 import { localeFiles } from "@/core/i18n"
@@ -16,4 +17,7 @@ export default defineFeature({
   confirmOpen: true,
   routes: [{ path: "", name: "rkp-device", component: () => import("./pages/RkpDevicePage.vue") }],
   messages: localeFiles(import.meta.glob("./locales/*.json")),
+  contributes: {
+    playIntegrityDiagnostics: [defineAsyncComponent(() => import("./RkpAidlDiagnostics.vue"))],
+  },
 })

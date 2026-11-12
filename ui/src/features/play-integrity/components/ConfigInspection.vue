@@ -6,6 +6,7 @@ import SectionCard from "@/core/components/SectionCard.vue"
 import { libraryApi } from "../library-api"
 import { useIntegrityI18n } from "../i18n"
 import SettingDetails from "./SettingDetails.vue"
+import DeviceEvidence from "./DeviceEvidence.vue"
 const { t } = useIntegrityI18n()
 const client = useQueryClient()
 const data = useQuery({ queryKey: ["play-integrity.inspection"], queryFn: libraryApi.inspect })
@@ -45,6 +46,13 @@ async function refresh() {
         {{ t("editing.patchMode") }} ·
         {{ t(`editing.patchModes.${data.data.value.patch_property_mode}`) }}
       </p>
+      <SettingDetails
+        v-if="data.data.value?.device"
+        :title="t('evidence.deviceTitle')"
+        class="mt-3"
+      >
+        <DeviceEvidence :evidence="data.data.value.device" />
+      </SettingDetails>
       <ul v-if="data.data.value?.targets.length" class="mt-3 space-y-2 text-sm">
         <li v-for="target in data.data.value.targets" :key="`${target.process}:${target.pid}`">
           <span dir="ltr" class="font-mono text-xs break-all">

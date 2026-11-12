@@ -215,9 +215,84 @@ test("imports decoded report without treating omitted labels as failed", async (
   await expect(page.getByText("example.checker", { exact: true })).toBeVisible()
   await expect(page.getByText(/Strong: Not returned · reason unknown/)).toBeVisible()
   await expect(page.getByText(/were captured when this report was imported/)).toBeVisible()
+  await expect(page.getByText(/Local snapshot time/).first()).toBeVisible()
   await page.getByRole("button", { name: "Configuration at recording", exact: true }).click()
   await expect(page.getByText(/Request type · Standard/)).toBeVisible()
   await expect(page.getByText(/Reported request time/)).toBeVisible()
+})
+
+test("distinguishes absent labels, an empty test response, and a failed request", async ({
+  page,
+  open,
+}) => {
+  await open("/play-integrity/diagnostics")
+  await page.getByRole("button", { name: "Test history", exact: true }).click()
+  await page.getByRole("button", { name: "Import decoded report", exact: true }).click()
+  const importButton = page
+    .getByRole("button", { name: "Import decoded report", exact: true })
+    .last()
+  const input = page.getByLabel("Decoded integrity report JSON", { exact: true })
+  await input.fill(
+    JSON.stringify({
+      requestDetails: { requestPackageName: "example.missing" },
+      deviceIntegrity: {},
+    }),
+  )
+  await importButton.click()
+  await expect(page.getByText("Device label field omitted", { exact: true })).toBeVisible()
+  await input.fill(
+    JSON.stringify({
+      requestDetails: { requestPackageName: "example.test" },
+      deviceIntegrity: { deviceRecognitionVerdict: [] },
+      testingDetails: { isTestingResponse: true },
+    }),
+  )
+  await importButton.click()
+  await expect(page.getByText("Device label array empty", { exact: true })).toBeVisible()
+  await expect(page.getByText("Play Console test response", { exact: true })).toBeVisible()
+
+  await page.getByRole("button", { name: "Record a test", exact: true }).click()
+  await page.getByLabel("Test app or source", { exact: true }).fill("example.request")
+  await page.getByRole("combobox", { name: "Request type", exact: true }).click()
+  await page.getByRole("option", { name: "Standard", exact: true }).click()
+  await page.getByLabel("API error code", { exact: true }).fill("-19")
+  await page.getByRole("button", { name: "Save observation", exact: true }).click()
+  await expect(
+    page.getByText(/No verdict for this request.*Standard token provider is invalid/),
+  ).toBeVisible()
+})
+
+test("shows separate boot observations and imports an attestation summary", async ({
+  page,
+  open,
+}) => {
+  await open("/play-integrity/diagnostics")
+  await page.getByRole("button", { name: "System boot and patch readings", exact: true }).click()
+  await expect(
+    page.getByText(/Kernel boot parameters and Android properties disagree/),
+  ).toBeVisible()
+  await page
+    .getByRole("button", { name: "Independent Key Attestation evidence", exact: true })
+    .click()
+  const input = page.getByLabel("Attestation verification summary JSON", { exact: true })
+  const report = {
+    verification_site: "independent",
+    checked_at: "2026-11-12T10:00:00Z",
+    chain_signatures: "pass",
+    trust_anchor: "pass",
+    validity: "fail",
+    revocation: "not_checked",
+    os_patch_level: "202609",
+  }
+  await input.fill(JSON.stringify(report))
+  await page.getByRole("button", { name: "Display attestation summary", exact: true }).click()
+  await expect(page.getByText("Separate verifier", { exact: true })).toBeVisible()
+  await expect(page.getByText("202609", { exact: true })).toBeVisible()
+  await input.fill(JSON.stringify({ ...report, private_key: "not part of a summary" }))
+  await page.getByRole("button", { name: "Display attestation summary", exact: true }).click()
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Invalid attestation summary" }),
+  ).toBeVisible()
 })
 
 test("compares two verdicts and can reverse the baseline", async ({ page, open }) => {

@@ -29,10 +29,32 @@ const requestSchema = z.object({
   timestamp_ms: z.number().int().positive().max(253402300799999).nullable().optional(),
   provider: z.enum(["unknown", "prepared", "reused"]),
   api_error: z.number().int().min(-2147483648).max(2147483647).nullable().optional(),
+  http_status: z.number().int().min(400).max(599).nullable().optional(),
+  failure_stage: z
+    .enum(["unknown", "provider", "token", "google_decode", "app_check", "app_backend"])
+    .optional(),
+})
+const originSchema = z.object({
+  target: z.enum(["unknown", "local", "other"]),
+  profile_type: z.enum(["unknown", "personal", "work", "secondary", "private"]),
+  optional_labels: z.enum(["unknown", "both", "basic", "strong", "neither"]),
+})
+const recordSourceSchema = z.enum(["manual", "play_store", "decoded"])
+const deviceEvidenceSchema = z.object({
+  system_sdk: z.number().nullable(),
+  product_first_api: z.number().nullable(),
+  board_first_api: z.number().nullable(),
+  kernel_verified_boot: z.string().nullable(),
+  kernel_lock: z.string().nullable(),
+  property_verified_boot: z.string().nullable(),
+  property_lock: z.string().nullable(),
+  system_patch: z.string().nullable(),
+  vendor_patch: z.string().nullable(),
+  boot_patch: z.string().nullable(),
 })
 const recordsSchema = z.object({
   records: z.array(
-    z.object({
+    originSchema.partial().extend({
       id: z.string(),
       created: z.number(),
       app: z.string(),
@@ -44,11 +66,13 @@ const recordsSchema = z.object({
       fingerprint: z.string(),
       enabled: z.boolean(),
       mode: z.enum(["full", "scripts-only"]),
+      source: recordSourceSchema.nullable().optional(),
       environment: z
         .object({
           system_sdk: z.number().nullable().optional(),
           gms_version: z.string().nullable().optional(),
           store_version: z.string().nullable().optional(),
+          device: deviceEvidenceSchema.optional(),
           processes: z
             .array(
               z.object({
@@ -60,6 +84,8 @@ const recordsSchema = z.object({
                 first_api: z.string().nullable(),
                 first_api_callback: z.string().nullable().optional(),
                 property_path: propertyPathSchema.nullable(),
+                observed_at: z.number().nullable().optional(),
+                revision: z.string().nullable().optional(),
               }),
             )
             .optional(),
@@ -75,6 +101,8 @@ const recordsSchema = z.object({
           licensing: z.string().nullable(),
           recognition: z.string().nullable(),
           sdk: z.number().nullable(),
+          label_state: z.enum(["missing", "empty", "present"]).optional(),
+          testing_response: z.boolean().nullable().optional(),
         })
         .nullable()
         .optional(),
@@ -91,6 +119,7 @@ export const inspectionSchema = z.object({
   read_error: z.string().nullable(),
   runtime_observed: z.boolean(),
   runtime_error: z.string().nullable().optional(),
+  device: deviceEvidenceSchema.optional(),
   targets: z
     .array(
       z.object({
@@ -143,8 +172,10 @@ export const inspectionSchema = z.object({
 })
 export type ReportedResult = z.infer<typeof resultSchema>
 export type RequestContext = z.infer<typeof requestSchema>
+export type RecordOrigin = z.infer<typeof originSchema>
+export type DeviceEvidence = z.infer<typeof deviceEvidenceSchema>
 export type TestRecord = z.infer<typeof recordsSchema>["records"][number]
-export type TestRecordInput = {
+export type TestRecordInput = Partial<RecordOrigin> & {
   app: string
   version: string
   note: string
@@ -154,6 +185,7 @@ export type TestRecordInput = {
   revision: string
   installation_source?: string
   request?: RequestContext
+  source?: "manual" | "play_store"
 }
 const command = (op: string) => ["play-integrity", op]
 export const libraryApi = {
@@ -171,9 +203,14 @@ export const libraryApi = {
   records: () => duckd(command("record-list"), { schema: recordsSchema }),
   saveRecord: (input: TestRecordInput) =>
     duckd(command("record-save"), { input, schema: recordsSchema }),
-  importRecord: (report: unknown, revision: string, installation_source: string) =>
+  importRecord: (
+    report: unknown,
+    revision: string,
+    installation_source: string,
+    origin?: RecordOrigin,
+  ) =>
     duckd(command("record-import"), {
-      input: { report, revision, installation_source },
+      input: { report, revision, installation_source, ...origin },
       schema: recordsSchema,
     }),
   clearRecords: () => duckd(command("record-clear"), { schema: recordsSchema }),
