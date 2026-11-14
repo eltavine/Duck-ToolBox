@@ -15,37 +15,38 @@ const emit = defineEmits<{ preview: [id: string] }>()
 const { t } = useIntegrityI18n()
 const global = useI18n()
 const client = useQueryClient()
-const profiles = useQuery({ queryKey: ["play-integrity.profiles"], queryFn: libraryApi.profiles })
+const profilesKey = ["play-integrity.profiles"] as const
+const profiles = useQuery({ queryKey: profilesKey, queryFn: libraryApi.profiles })
 const name = ref(""),
   busy = ref(false),
   removal = ref<string | null>(null),
   confirm = ref(false)
-async function work(action: () => Promise<unknown>) {
+async function work(action: () => ReturnType<typeof libraryApi.profiles>) {
   if (busy.value) return
   busy.value = true
   try {
-    await action()
+    const updated = await action()
+    await client.cancelQueries({ queryKey: profilesKey, exact: true })
+    client.setQueryData(profilesKey, updated)
+    return true
   } catch (error) {
     notifyError(error)
+    return false
   } finally {
     busy.value = false
   }
 }
 async function save(content: string) {
-  await work(async () => {
-    await libraryApi.saveProfile(name.value, content)
-    await client.invalidateQueries({ queryKey: ["play-integrity.profiles"] })
-    name.value = ""
+  const submitted = name.value
+  if (await work(() => libraryApi.saveProfile(submitted, content))) {
+    if (name.value === submitted) name.value = ""
     notifySuccess(t("profiles.saved"))
-  })
+  }
 }
 async function remove() {
   const id = removal.value
   if (!id) return
-  await work(async () => {
-    await libraryApi.deleteProfile(id)
-    await client.invalidateQueries({ queryKey: ["play-integrity.profiles"] })
-  })
+  await work(() => libraryApi.deleteProfile(id))
 }
 function askRemove(id: string) {
   removal.value = id

@@ -33,11 +33,20 @@ fn process_readbacks(runtime: &Value) -> Vec<Value> {
     crate::observation::TARGETS
         .into_iter()
         .flat_map(|target| {
-            processes
+            let mut matches: Vec<_> = processes
                 .iter()
-                .rev()
-                .filter(move |process| process["process"] == target)
-                .take(2)
+                .filter(|process| process["process"] == target)
+                .collect();
+            matches.sort_by_key(|process| {
+                std::cmp::Reverse((
+                    process["start"]
+                        .as_str()
+                        .and_then(|value| value.parse::<u64>().ok()),
+                    process["observed_at"].as_u64(),
+                    process["pid"].as_u64(),
+                ))
+            });
+            matches.into_iter().take(2)
         })
         .map(|process| {
             json!({
@@ -79,24 +88,31 @@ mod tests {
     use super::*;
 
     #[test]
-    fn each_target_keeps_compact_readbacks_when_one_has_several_pids() {
-        let processes: Vec<_> = (1..=5)
-            .map(|pid| {
-                json!({
-                    "pid":pid,"process":crate::observation::TARGETS[usize::from(pid == 5)],
-                    "build":{"SDK_INT":"36","EXTRA":"ignored"},
-                    "properties":{"ro.product.first_api_level":"34"},
-                    "first_api_direct":"33","start":"ignored"
-                })
+    fn each_target_keeps_the_newest_processes_even_if_pids_wrap() {
+        let processes: Vec<_> = [
+            (1, "100", 2),
+            (2, "100", 1),
+            (3, "99", 1),
+            (4, "98", 1),
+            (5, "100", 1),
+        ]
+        .into_iter()
+        .map(|(pid, start, observed_at)| {
+            json!({
+                "pid":pid,"process":crate::observation::TARGETS[usize::from(pid == 5)],
+                "build":{"SDK_INT":"36","EXTRA":"ignored"},
+                "properties":{"ro.product.first_api_level":"34"},
+                "first_api_direct":"33","start":start,"observed_at":observed_at
             })
-            .collect();
+        })
+        .collect();
         let readbacks = process_readbacks(&json!({"processes":processes}));
         assert_eq!(
             readbacks
                 .iter()
                 .map(|p| p["pid"].as_u64().unwrap())
                 .collect::<Vec<_>>(),
-            [4, 3, 5]
+            [1, 2, 5]
         );
         assert_eq!(readbacks[0]["sdk"], "36");
         assert_eq!(readbacks[0]["first_api"], "33");

@@ -130,6 +130,71 @@ test("saves named drafts and previews them without applying or enabling PIF", as
   await expect(page.getByText("No saved configurations.", { exact: true })).toBeVisible()
 })
 
+test("uses the saved snapshot list and preserves a newer name during save", async ({
+  page,
+  open,
+}) => {
+  await open("/play-integrity/config")
+  await page.getByRole("button", { name: "Saved configurations", exact: true }).click()
+  await expect(page.getByText("No saved configurations.", { exact: true })).toBeVisible()
+  await page.evaluate(() => {
+    const scope = window as unknown as Record<string, unknown>
+    const host = scope.ksu as {
+      exec: (shell: string, options: string, callback: string) => void
+    }
+    const exec = host.exec.bind(host)
+    const calls = { saves: 0, lists: 0, deletes: 0 }
+    scope.profileCalls = calls
+    host.exec = (shell, options, callback) => {
+      if (shell.includes("'play-integrity' 'profile-list'")) calls.lists++
+      if (shell.includes("'play-integrity' 'profile-delete'")) calls.deletes++
+      if (shell.includes("'play-integrity' 'profile-save'")) {
+        calls.saves++
+        if (calls.saves === 1) {
+          window.addEventListener("release-profile-save", () => exec(shell, options, callback), {
+            once: true,
+          })
+          return
+        }
+        const respond = scope[callback] as (code: number, stdout: string, stderr: string) => void
+        respond(
+          1,
+          JSON.stringify({
+            ok: false,
+            api: 1,
+            command: "play-integrity.profile-save",
+            data: null,
+            error: { code: "engine_error", message: "Snapshot write failed" },
+          }),
+          "",
+        )
+        return
+      }
+      exec(shell, options, callback)
+    }
+  })
+  const calls = () =>
+    page.evaluate(() => (window as unknown as Record<string, unknown>).profileCalls)
+  const name = page.getByLabel("Configuration name", { exact: true })
+  const save = page.getByRole("button", { name: "Save draft as snapshot", exact: true })
+  await name.fill("First snapshot")
+  await save.click()
+  await expect.poll(calls).toEqual({ saves: 1, lists: 0, deletes: 0 })
+  await name.fill("Next draft")
+  await expect(save).toBeDisabled()
+  await page.evaluate(() => window.dispatchEvent(new Event("release-profile-save")))
+  await expect(page.getByText("First snapshot", { exact: true })).toBeVisible()
+  await expect(name).toHaveValue("Next draft")
+  await save.click()
+  await expect(page.getByText("Snapshot write failed", { exact: true })).toBeVisible()
+  await expect(name).toHaveValue("Next draft")
+  await expect(page.getByText("First snapshot", { exact: true })).toBeVisible()
+  await page.getByRole("button", { name: "Remove: First snapshot", exact: true }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click()
+  await expect(page.getByText("No saved configurations.", { exact: true })).toBeVisible()
+  expect(await calls()).toEqual({ saves: 2, lists: 0, deletes: 1 })
+})
+
 test("records manual observations and clearly separates unobserved runtime values", async ({
   page,
   open,
