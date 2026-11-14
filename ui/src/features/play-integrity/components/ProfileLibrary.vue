@@ -1,39 +1,33 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { useQuery, useQueryClient } from "@tanstack/vue-query"
+import { useQuery } from "@tanstack/vue-query"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Field, FieldLabel } from "@/components/ui/field"
 import QueryState from "@/core/components/QueryState.vue"
 import ConfirmDialog from "@/core/components/ConfirmDialog.vue"
-import { notifyError, notifySuccess } from "@/core/notify"
+import { notifySuccess } from "@/core/notify"
 import { libraryApi } from "../library-api"
+import { profileListQuery, useProfileMutation } from "../profile-queries"
 import { useIntegrityI18n } from "../i18n"
 defineProps<{ content: string; preparing: boolean }>()
 const emit = defineEmits<{ preview: [id: string] }>()
 const { t } = useIntegrityI18n()
 const global = useI18n()
-const client = useQueryClient()
-const profilesKey = ["play-integrity.profiles"] as const
-const profiles = useQuery({ queryKey: profilesKey, queryFn: libraryApi.profiles })
+const profiles = useQuery(profileListQuery)
+const mutation = useProfileMutation()
+const busy = mutation.isPending
 const name = ref(""),
-  busy = ref(false),
   removal = ref<string | null>(null),
   confirm = ref(false)
 async function work(action: () => ReturnType<typeof libraryApi.profiles>) {
   if (busy.value) return
-  busy.value = true
   try {
-    const updated = await action()
-    await client.cancelQueries({ queryKey: profilesKey, exact: true })
-    client.setQueryData(profilesKey, updated)
+    await mutation.mutateAsync(action)
     return true
-  } catch (error) {
-    notifyError(error)
+  } catch {
     return false
-  } finally {
-    busy.value = false
   }
 }
 async function save(content: string) {

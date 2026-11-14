@@ -3,10 +3,10 @@ import { Button } from "@/components/ui/button"
 import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { isRtl } from "@/core/i18n"
-import { useQueryClient } from "@tanstack/vue-query"
 import { Input } from "@/components/ui/input"
 import { libraryApi } from "../library-api"
-import { notifyError, notifySuccess } from "@/core/notify"
+import { useProfileMutation } from "../profile-queries"
+import { notifySuccess } from "@/core/notify"
 import PatchPlan from "./PatchPlan.vue"
 import SectionCard from "@/core/components/SectionCard.vue"
 import type { SecurityPatchPreview } from "@/core/features"
@@ -38,20 +38,18 @@ function formatDate(value: string | null) {
   }).format(date)
 }
 const profileName = ref("")
-const saving = ref(false)
-const client = useQueryClient()
+const mutation = useProfileMutation()
+const saving = mutation.isPending
 async function saveCandidate() {
   if (saving.value) return
-  saving.value = true
+  const submitted = profileName.value
+  const { json, provenance } = props.preview
   try {
-    await libraryApi.saveProfile(profileName.value, props.preview.json, props.preview.provenance)
-    await client.invalidateQueries({ queryKey: ["play-integrity.profiles"] })
+    await mutation.mutateAsync(() => libraryApi.saveProfile(submitted, json, provenance))
+    if (profileName.value === submitted) profileName.value = ""
     notifySuccess(t("profiles.saved"))
-    profileName.value = ""
-  } catch (error) {
-    notifyError(error)
-  } finally {
-    saving.value = false
+  } catch {
+    // The shared mutation cache displays the failure and the name stays editable.
   }
 }
 </script>

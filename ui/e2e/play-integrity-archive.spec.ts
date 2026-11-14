@@ -29,6 +29,10 @@ test("community archive previews and saves a Canary candidate without applying o
   )
   await page.getByLabel("Configuration name", { exact: true }).fill("Archived Canary")
   await page.getByRole("button", { name: "Save draft as snapshot", exact: true }).click()
+  await expect(
+    page.getByText("Snapshot saved. The active configuration is unchanged."),
+  ).toBeVisible()
+  await expect(page.getByLabel("Configuration name", { exact: true })).toHaveValue("")
   await page.getByRole("button", { name: "Dismiss preview", exact: true }).click()
   await page.getByRole("link", { name: "Configuration", exact: true }).click()
   await expect(page.getByLabel("Device model · MODEL", { exact: true })).toHaveValue("Pixel 9 Pro")
