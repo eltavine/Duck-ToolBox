@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Saved configurations",
     "help": "Save up to 12 named snapshots. Previewing a snapshot does not apply it or enable PIF.",
+    "overflow": "Showing up to 12 snapshots. Remove snapshots to see the rest.",
     "name": "Configuration name",
     "save": "Save draft as snapshot",
     "saved": "Snapshot saved. The active configuration is unchanged.",

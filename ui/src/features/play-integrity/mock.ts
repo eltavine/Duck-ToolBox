@@ -35,9 +35,22 @@ const pixelDevices = [
 ]
 const profileContents = new Map<string, string>()
 let nextProfileId = 0
-const invalidProfiles = new URLSearchParams(location.search).has("corrupt-pif-library")
-  ? [{ id: "a".repeat(64), error: "Invalid snapshot fixture" }]
-  : []
+const profileFixtures = new URLSearchParams(location.search)
+const invalidProfiles = profileFixtures.has("overfull-pif-library")
+  ? Array.from({ length: 13 }, (_, index) => ({
+      id: (index + 1).toString(16).padStart(64, "f"),
+      error: "Invalid snapshot fixture",
+    }))
+  : profileFixtures.has("corrupt-pif-library")
+    ? [{ id: "a".repeat(64), error: "Invalid snapshot fixture" }]
+    : []
+function profileList() {
+  return {
+    profiles: [...profiles],
+    invalid_profiles: invalidProfiles.slice(0, 12 - profiles.length),
+    overflow: profiles.length + invalidProfiles.length > 12,
+  }
+}
 let corruptHistory = new URLSearchParams(location.search).has("corrupt-pif-history")
 const records: Awaited<ReturnType<typeof libraryApi.records>>["records"] = []
 let nextRecordId = 0
@@ -303,10 +316,7 @@ const mock: MockModule = {
         },
       })
     },
-    "play-integrity.profile-list": () => ({
-      profiles: [...profiles],
-      invalid_profiles: [...invalidProfiles],
-    }),
+    "play-integrity.profile-list": profileList,
     "play-integrity.profile-save": (_args, _flags, input) => {
       const value = input as { name: string; content: string; provenance?: Preview["provenance"] }
       if (profiles.length + invalidProfiles.length >= 12)
@@ -320,7 +330,7 @@ const mock: MockModule = {
         provenance: value.provenance ?? null,
       })
       profileContents.set(id, value.content)
-      return { profiles: [...profiles], invalid_profiles: [...invalidProfiles] }
+      return profileList()
     },
     "play-integrity.profile-preview": (_args, _flags, input) => {
       const id = (input as { id: string }).id
@@ -336,7 +346,7 @@ const mock: MockModule = {
       const invalid = invalidProfiles.findIndex((p) => p.id === id)
       if (invalid >= 0) invalidProfiles.splice(invalid, 1)
       profileContents.delete(id)
-      return { profiles: [...profiles], invalid_profiles: [...invalidProfiles] }
+      return profileList()
     },
     "play-integrity.inspect": () => ({
       revision,

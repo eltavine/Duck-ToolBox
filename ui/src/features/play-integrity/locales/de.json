@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Gespeicherte Konfigurationen",
     "help": "Bis zu 12 benannte Schnappschüsse speichern. Die Vorschau wendet nichts an und aktiviert PIF nicht.",
+    "overflow": "Bis zu 12 Snapshots werden angezeigt. Entferne Snapshots, um die restlichen zu sehen.",
     "name": "Konfigurationsname",
     "save": "Entwurf speichern",
     "saved": "Schnappschuss gespeichert. Die angewendete Konfiguration bleibt unverändert.",

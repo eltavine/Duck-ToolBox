@@ -59,10 +59,12 @@ fn read_profile(engine: &Engine, id: &str) -> Result<Profile> {
     field(&json!({"name":value.name}), "name", 64, true)?;
     Ok(value)
 }
+const MAX_PROFILES: usize = 12;
 pub fn profiles(engine: &Engine) -> Result<Value> {
     let directory = engine.data.join("profiles");
     let mut profiles = Vec::new();
     let mut invalid = Vec::new();
+    let mut overflow = false;
     if directory.exists() {
         for entry in fs::read_dir(directory)? {
             let path = entry?.path();
@@ -76,8 +78,9 @@ pub fn profiles(engine: &Engine) -> Result<Value> {
             else {
                 continue;
             };
-            if profiles.len() + invalid.len() >= 12 {
-                bail!("profile limit exceeded");
+            if profiles.len() + invalid.len() >= MAX_PROFILES {
+                overflow = true;
+                break;
             }
             match read_profile(engine, id) {
                 Ok(p) => profiles.push(
@@ -95,7 +98,7 @@ pub fn profiles(engine: &Engine) -> Result<Value> {
         )
     });
     invalid.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
-    Ok(json!({"profiles":profiles,"invalid_profiles":invalid}))
+    Ok(json!({"profiles":profiles,"invalid_profiles":invalid,"overflow":overflow}))
 }
 pub fn save_profile(engine: &Engine, input: &Value) -> Result<Value> {
     let _lock = files::Lock::acquire(&engine.data)?;
@@ -104,7 +107,7 @@ pub fn save_profile(engine: &Engine, input: &Value) -> Result<Value> {
         .iter()
         .map(|key| existing[key].as_array().map_or(0, Vec::len))
         .sum::<usize>()
-        >= 12
+        >= MAX_PROFILES
     {
         bail!("at most 12 profiles can be saved");
     }

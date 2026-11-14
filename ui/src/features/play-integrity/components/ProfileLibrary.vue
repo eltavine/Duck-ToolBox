@@ -48,6 +48,9 @@ function askRemove(id: string) {
 <template>
   <div class="flex flex-col gap-4">
     <p class="text-muted-foreground text-sm">{{ t("profiles.help") }}</p>
+    <p v-if="profiles.data.value?.overflow" role="status" class="text-muted-foreground text-sm">
+      {{ t("profiles.overflow") }}
+    </p>
     <Field>
       <FieldLabel for="pif-profile-name">{{ t("profiles.name") }}</FieldLabel>
       <div class="flex flex-wrap gap-2">
@@ -59,6 +62,7 @@ function askRemove(id: string) {
             preparing ||
             profiles.isPending.value ||
             !!profiles.error.value ||
+            profiles.data.value?.overflow ||
             !name.trim() ||
             !content.trim() ||
             (profiles.data.value?.profiles.length ?? 0) +

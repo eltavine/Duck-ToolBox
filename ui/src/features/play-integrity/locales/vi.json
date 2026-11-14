@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Cấu hình đã lưu",
     "help": "Lưu tối đa 12 bản chụp có tên. Xem trước không áp dụng cấu hình hay bật PIF.",
+    "overflow": "Hiển thị tối đa 12 bản chụp. Xóa bớt để xem các bản còn lại.",
     "name": "Tên cấu hình",
     "save": "Lưu bản nháp",
     "saved": "Đã lưu bản chụp. Cấu hình đã áp dụng không thay đổi.",

@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Configurações salvas",
     "help": "Salve até 12 instantâneos nomeados. A prévia não aplica mudanças nem ativa o PIF.",
+    "overflow": "Até 12 snapshots são exibidos. Remova alguns para ver os demais.",
     "name": "Nome da configuração",
     "save": "Salvar rascunho",
     "saved": "Instantâneo salvo. A configuração aplicada não mudou.",

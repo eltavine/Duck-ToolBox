@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Zapisane konfiguracje",
     "help": "Zapisz do 12 nazwanych migawek. Podgląd migawki nie stosuje jej ani nie włącza PIF.",
+    "overflow": "Wyświetlanych jest do 12 migawek. Usuń niektóre, aby zobaczyć pozostałe.",
     "name": "Nazwa konfiguracji",
     "save": "Zapisz szkic jako migawkę",
     "saved": "Migawka została zapisana. Aktywna konfiguracja pozostaje bez zmian.",

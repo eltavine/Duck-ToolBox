@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Konfigurasi tersimpan",
     "help": "Simpan hingga 12 snapshot bernama. Pratinjau tidak menerapkan konfigurasi atau mengaktifkan PIF.",
+    "overflow": "Menampilkan hingga 12 snapshot. Hapus beberapa untuk melihat sisanya.",
     "name": "Nama konfigurasi",
     "save": "Simpan draf",
     "saved": "Snapshot disimpan. Konfigurasi yang diterapkan tidak berubah.",

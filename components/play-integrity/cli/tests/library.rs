@@ -271,6 +271,38 @@ fn a_corrupt_snapshot_does_not_hide_valid_snapshots_or_evade_capacity() {
     );
 }
 
+#[test]
+fn an_over_capacity_library_can_be_listed_and_pruned() {
+    let root = tempfile::tempdir().unwrap();
+    let directory = root.path().join("data/profiles");
+    std::fs::create_dir_all(&directory).unwrap();
+    for i in 1..=15 {
+        std::fs::write(directory.join(format!("{i:064x}.json")), "{}").unwrap();
+    }
+    let mut list = request(root.path(), "profile-list", json!({}));
+    assert_eq!(list["ok"], true);
+    assert_eq!(list["data"]["overflow"], true);
+    assert_eq!(
+        list["data"]["invalid_profiles"].as_array().unwrap().len(),
+        12
+    );
+    assert_eq!(
+        request(
+            root.path(),
+            "profile-save",
+            json!({"name":"Too many","content":"MODEL=A"})
+        )["ok"],
+        false
+    );
+    for remaining in (12..15).rev() {
+        let id = list["data"]["invalid_profiles"][0]["id"].clone();
+        list = request(root.path(), "profile-delete", json!({"id":id}));
+        assert_eq!(list["ok"], true);
+        assert_eq!(list["data"]["overflow"], remaining > 12);
+    }
+    assert_eq!(std::fs::read_dir(directory).unwrap().count(), 12);
+}
+
 #[cfg(unix)]
 #[test]
 fn linked_snapshot_is_recoverable_without_reading_or_removing_its_target() {

@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Configurazioni salvate",
     "help": "Salva fino a 12 istantanee con nome. L’anteprima non applica modifiche e non attiva PIF.",
+    "overflow": "Sono mostrate fino a 12 istantanee. Rimuovine alcune per vedere le altre.",
     "name": "Nome della configurazione",
     "save": "Salva la bozza",
     "saved": "Istantanea salvata. La configurazione applicata non è cambiata.",

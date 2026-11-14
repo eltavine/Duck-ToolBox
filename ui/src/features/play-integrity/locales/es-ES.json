@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Configuraciones guardadas",
     "help": "Guarda hasta 12 instantáneas con nombre. La vista previa no aplica cambios ni activa PIF.",
+    "overflow": "Se muestran hasta 12 instantáneas. Elimina algunas para ver las demás.",
     "name": "Nombre de la configuración",
     "save": "Guardar borrador",
     "saved": "Instantánea guardada. La configuración aplicada no ha cambiado.",

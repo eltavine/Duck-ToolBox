@@ -4,6 +4,7 @@ import { previewSchema } from "./api"
 const provenanceSchema = previewSchema.shape.provenance
 
 const profilesSchema = z.object({
+  overflow: z.boolean().default(false),
   invalid_profiles: z.array(z.object({ id: z.string(), error: z.string() })).default([]),
   profiles: z.array(
     z.object({

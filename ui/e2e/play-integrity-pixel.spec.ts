@@ -379,6 +379,7 @@ test("disables RKP diagnostics when the installed module lacks the feature", asy
 })
 
 test("compares two verdicts and can reverse the baseline", async ({ page, open }) => {
+  await page.clock.setFixedTime(new Date("2026-11-14T11:00:00Z"))
   await open("/play-integrity/diagnostics")
   await page.getByRole("button", { name: "Test history", exact: true }).click()
   await page.getByRole("button", { name: "Import decoded report", exact: true }).click()
@@ -425,6 +426,11 @@ test("compares two verdicts and can reverse the baseline", async ({ page, open }
   await page.getByRole("button", { name: "Import decoded report", exact: true }).last().click()
   await expect(page.getByRole("article")).toHaveCount(3)
   await page.getByRole("combobox", { name: "Comparison record" }).click()
+  const duplicateDescriptions = await page
+    .getByRole("option", { name: /example.comparison/ })
+    .allTextContents()
+  expect(duplicateDescriptions).toHaveLength(2)
+  expect(new Set(duplicateDescriptions).size).toBe(2)
   await page
     .getByRole("option", { name: /example.comparison/ })
     .first()

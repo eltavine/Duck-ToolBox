@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from "vue"
+import { computed, onScopeDispose, reactive, ref } from "vue"
 import { useQuery, useQueryClient } from "@tanstack/vue-query"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
@@ -33,7 +33,8 @@ const props = defineProps<{ revision?: string }>()
 const { t } = useIntegrityI18n()
 const global = useI18n()
 const client = useQueryClient()
-const history = useQuery({ queryKey: ["play-integrity.records"], queryFn: libraryApi.records })
+const historyKey = ["play-integrity.records"] as const
+const history = useQuery({ queryKey: historyKey, queryFn: libraryApi.records })
 const unknownOrigin: RecordOrigin = {
   target: "unknown",
   profile_type: "unknown",
@@ -72,6 +73,16 @@ const time = (value: number) => new Date(value).toLocaleString(global.locale.val
 const busy = ref(false),
   confirm = ref(false)
 const report = ref("")
+let disposed = false
+onScopeDispose(() => {
+  disposed = true
+})
+async function publishHistory(updated: Awaited<ReturnType<typeof libraryApi.records>>) {
+  if (!disposed) await client.cancelQueries({ queryKey: historyKey, exact: true })
+  if (disposed) await client.invalidateQueries({ queryKey: historyKey, exact: true })
+  else client.setQueryData(historyKey, updated)
+  notifySuccess(t("history.saved"))
+}
 async function importReport() {
   if (busy.value || !props.revision) return
   const draft = report.value
@@ -86,7 +97,7 @@ async function importReport() {
     } catch {
       throw new Error(t("history.invalidReportJson"))
     }
-    await libraryApi.importRecord(payload, props.revision, installation, origin)
+    const updated = await libraryApi.importRecord(payload, props.revision, installation, origin)
     if (
       report.value === draft &&
       importOrigin.value === origin &&
@@ -96,8 +107,7 @@ async function importReport() {
       importOrigin.value = { ...unknownOrigin }
       importInstallation.value = ""
     }
-    await client.invalidateQueries({ queryKey: ["play-integrity.records"] })
-    notifySuccess(t("history.saved"))
+    await publishHistory(updated)
   } catch (error) {
     notifyError(error)
   } finally {
@@ -108,8 +118,10 @@ async function work(clear = false) {
   if (busy.value) return
   busy.value = true
   try {
-    if (clear) await libraryApi.clearRecords()
+    if (clear) await publishHistory(await libraryApi.clearRecords())
     else {
+      const revision = props.revision
+      if (!revision) return
       const {
         requestMode,
         provider,
@@ -131,12 +143,12 @@ async function work(clear = false) {
       const status = rawStatus ? Number(rawStatus) : null
       if (status !== null && (!/^[45]\d{2}$/.test(rawStatus) || error !== null))
         throw new Error(t("evidence.invalidHttp"))
-      await libraryApi.saveRecord({
+      const updated = await libraryApi.saveRecord({
         ...fields,
         ...origin.value,
         ...(fields.source === "play_store" ? { optional_labels: "both" } : {}),
         ...(hasFailure.value ? { basic: "unknown", device: "unknown", strong: "unknown" } : {}),
-        revision: props.revision ?? "",
+        revision,
         request: {
           mode: requestMode,
           provider: requestMode === "standard" ? provider : "unknown",
@@ -149,9 +161,8 @@ async function work(clear = false) {
           timestamp_ms: requestTime ? Date.parse(requestTime) : null,
         },
       })
+      await publishHistory(updated)
     }
-    await client.invalidateQueries({ queryKey: ["play-integrity.records"] })
-    notifySuccess(t("history.saved"))
   } catch (error) {
     notifyError(error)
   } finally {

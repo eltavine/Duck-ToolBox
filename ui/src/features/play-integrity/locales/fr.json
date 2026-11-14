@@ -148,6 +148,7 @@
   "profiles": {
     "title": "Configurations enregistrées",
     "help": "Enregistrez jusqu’à 12 instantanés nommés. L’aperçu n’applique rien et n’active pas PIF.",
+    "overflow": "Jusqu’à 12 instantanés sont affichés. Supprimez-en pour voir les autres.",
     "name": "Nom de la configuration",
     "save": "Enregistrer le brouillon",
     "saved": "Instantané enregistré. La configuration appliquée est inchangée.",

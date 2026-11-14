@@ -39,6 +39,17 @@ function describe(record: TestRecord) {
   const date = new Date(record.created * 1000).toLocaleString(props.locale)
   return `${record.app} · ${date} · ${record.revision.slice(0, 8)}`
 }
+const recordDescriptions = computed(() => {
+  const entries = props.records.map((record) => [record.id, describe(record)] as const)
+  const counts = new Map<string, number>()
+  for (const [, description] of entries) counts.set(description, (counts.get(description) ?? 0) + 1)
+  return new Map(
+    entries.map(([id, description]) => [
+      id,
+      counts.get(description) === 1 ? description : `${description} · ${id.slice(-8)}`,
+    ]),
+  )
+})
 function readbacks(record: TestRecord) {
   return (
     record.environment?.processes
@@ -201,7 +212,7 @@ const contextDiffers = computed(() => {
           <SelectTrigger id="pif-history-baseline" class="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem v-for="record in records" :key="record.id" :value="record.id">
-              {{ describe(record) }}
+              {{ recordDescriptions.get(record.id) }}
             </SelectItem>
           </SelectContent>
         </Select>
@@ -215,7 +226,7 @@ const contextDiffers = computed(() => {
           <SelectTrigger id="pif-history-selected" class="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem v-for="record in records" :key="record.id" :value="record.id">
-              {{ describe(record) }}
+              {{ recordDescriptions.get(record.id) }}
             </SelectItem>
           </SelectContent>
         </Select>

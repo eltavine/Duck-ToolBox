@@ -42,9 +42,35 @@ test("keeps recovery actions available for corrupt snapshots and test history", 
   await open("/play-integrity/diagnostics", { query: { "corrupt-pif-history": "1" } })
   await page.getByRole("button", { name: "Test history", exact: true }).click()
   await expect(page.getByText("Invalid test history fixture", { exact: true })).toBeVisible()
+  await page.evaluate(() => {
+    const scope = window as unknown as Record<string, unknown>
+    const host = scope.ksu as { exec: (shell: string, options: string, callback: string) => void }
+    const exec = host.exec.bind(host)
+    scope.historyRefetches = 0
+    host.exec = (shell, options, callback) => {
+      if (shell.includes("'play-integrity' 'record-list'")) {
+        scope.historyRefetches = Number(scope.historyRefetches) + 1
+      }
+      exec(shell, options, callback)
+    }
+  })
   await page.getByRole("button", { name: "Clear test history", exact: true }).click()
   await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click()
   await expect(page.getByText("No recorded tests.", { exact: true })).toBeVisible()
+  expect(
+    await page.evaluate(() => (window as unknown as Record<string, unknown>).historyRefetches),
+  ).toBe(0)
+})
+
+test("can prune a snapshot library over capacity", async ({ page, open }) => {
+  await open("/play-integrity/config", { query: { "overfull-pif-library": "1" } })
+  await page.getByRole("button", { name: "Saved configurations", exact: true }).click()
+  const overflow = page.getByText("Showing up to 12 snapshots. Remove snapshots to see the rest.")
+  await expect(overflow).toBeVisible()
+  await page.getByRole("button", { name: new RegExp("^Remove: f{63}1$") }).click()
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove", exact: true }).click()
+  await expect(overflow).toHaveCount(0)
+  await expect(page.getByRole("button", { name: /^Remove: f{63}d$/ })).toBeVisible()
 })
 
 test("restoring an unchanged saved configuration replaces an edited form draft", async ({
