@@ -4,7 +4,6 @@ import { ref } from "vue"
 import { useI18n } from "vue-i18n"
 import { isRtl } from "@/core/i18n"
 import { Input } from "@/components/ui/input"
-import { libraryApi } from "../library-api"
 import { useProfileMutation } from "../profile-queries"
 import { notifySuccess } from "@/core/notify"
 import PatchPlan from "./PatchPlan.vue"
@@ -38,14 +37,13 @@ function formatDate(value: string | null) {
   }).format(date)
 }
 const profileName = ref("")
-const mutation = useProfileMutation()
-const saving = mutation.isPending
+const { write, busy: saving } = useProfileMutation()
 async function saveCandidate() {
   if (saving.value) return
   const submitted = profileName.value
   const { json, provenance } = props.preview
   try {
-    await mutation.mutateAsync(() => libraryApi.saveProfile(submitted, json, provenance))
+    await write({ save: [submitted, json, provenance] })
     if (profileName.value === submitted) profileName.value = ""
     notifySuccess(t("profiles.saved"))
   } catch {

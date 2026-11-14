@@ -6,7 +6,7 @@ use anyhow::{Result, bail};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    fs,
+    fs, io,
     time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -36,18 +36,21 @@ fn field(input: &Value, key: &str, limit: usize, required: bool) -> Result<Strin
     }
     Ok(value.into())
 }
-fn profile_path(engine: &Engine, id: &str) -> Result<std::path::PathBuf> {
-    if id.len() != 64
-        || !id
+fn valid_profile_id(id: &str) -> bool {
+    id.len() == 64
+        && id
             .bytes()
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
-    {
+}
+fn profile_path(engine: &Engine, id: &str) -> Result<std::path::PathBuf> {
+    if !valid_profile_id(id) {
         bail!("invalid profile id");
     }
     Ok(engine.data.join("profiles").join(format!("{id}.json")))
 }
 fn read_profile(engine: &Engine, id: &str) -> Result<Profile> {
-    let value: Profile = serde_json::from_str(&files::read(&profile_path(engine, id)?)?)?;
+    let path = profile_path(engine, id)?;
+    let value: Profile = serde_json::from_str(&files::read_regular(&path)?)?;
     if value.id != id || files::hash(value.content.as_bytes()) != value.revision {
         bail!("profile content or identity changed");
     }
@@ -66,15 +69,21 @@ pub fn profiles(engine: &Engine) -> Result<Value> {
             if path.extension().and_then(|v| v.to_str()) != Some("json") {
                 continue;
             }
+            let Some(id) = path
+                .file_stem()
+                .and_then(|v| v.to_str())
+                .filter(|id| valid_profile_id(id))
+            else {
+                continue;
+            };
             if profiles.len() + invalid.len() >= 12 {
                 bail!("profile limit exceeded");
             }
-            let id = path.file_stem().and_then(|v| v.to_str()).unwrap_or("");
-            profile_path(engine, id)?;
             match read_profile(engine, id) {
                 Ok(p) => profiles.push(
                     json!({"id":p.id,"name":p.name,"created":p.created,"revision":p.revision,"provenance":p.provenance}),
                 ),
+                Err(error) if error.downcast_ref::<io::Error>().is_some_and(|error| error.kind() == io::ErrorKind::NotFound) => {},
                 Err(error) => invalid.push(json!({"id":id,"error":format!("{error:#}")})),
             }
         }
@@ -85,6 +94,7 @@ pub fn profiles(engine: &Engine) -> Result<Value> {
             p["id"].as_str().unwrap_or("").to_owned(),
         )
     });
+    invalid.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
     Ok(json!({"profiles":profiles,"invalid_profiles":invalid}))
 }
 pub fn save_profile(engine: &Engine, input: &Value) -> Result<Value> {
@@ -172,8 +182,17 @@ fn provenance(input: &Value) -> Result<Value> {
 }
 pub fn delete_profile(engine: &Engine, input: &Value) -> Result<Value> {
     let _lock = files::Lock::acquire(&engine.data)?;
-    fs::remove_file(profile_path(engine, text(input, "id")?)?)?;
-    fs::File::open(engine.data.join("profiles"))?.sync_all()?;
+    let path = profile_path(engine, text(input, "id")?)?;
+    match fs::remove_file(&path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
+    match fs::File::open(engine.data.join("profiles")) {
+        Ok(directory) => directory.sync_all()?,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error.into()),
+    }
     profiles(engine)
 }
 

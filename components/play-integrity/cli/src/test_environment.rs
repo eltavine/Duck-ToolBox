@@ -21,10 +21,26 @@ fn version(engine: &Engine, package: &str) -> Option<String> {
         engine,
         Command::new("cmd").args(["package", "list", "packages", "--show-versioncode", package]),
     )?;
-    raw.lines().find_map(|line| {
-        let (name, value) = line.split_once(" versionCode:")?;
-        (name == format!("package:{package}") && value.parse::<u64>().is_ok()).then(|| value.into())
-    })
+    package_version(&raw, package)
+}
+fn package_version(raw: &str, package: &str) -> Option<String> {
+    let mut found = None;
+    for (name, value) in raw
+        .lines()
+        .filter_map(|line| line.split_once(" versionCode:"))
+    {
+        if name.strip_prefix("package:") != Some(package) {
+            continue;
+        }
+        let code = value.parse::<u64>().ok()?;
+        if !value.bytes().all(|byte| byte.is_ascii_digit())
+            || found.is_some_and(|previous| previous != code)
+        {
+            return None;
+        }
+        found = Some(code);
+    }
+    found.map(|code| code.to_string())
 }
 fn process_readbacks(runtime: &Value) -> Vec<Value> {
     let Some(processes) = runtime["processes"].as_array() else {
@@ -86,6 +102,22 @@ pub fn capture(engine: &Engine, revision: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_records_an_unambiguous_exact_package_version() {
+        let package = "com.example.app";
+        let valid = "package:com.example.app versionCode:4294967297";
+        let similar = "package:com.example.app.extra versionCode:7";
+        assert_eq!(
+            package_version(&format!("{similar}\r\n{valid}\r\n{valid}"), package).as_deref(),
+            Some("4294967297")
+        );
+        assert_eq!(package_version(similar, package), None);
+        for conflict in ["12", "-1", "+4294967297", "18446744073709551616"] {
+            let raw = format!("{valid}\npackage:{package} versionCode:{conflict}");
+            assert_eq!(package_version(&raw, package), None);
+        }
+    }
 
     #[test]
     fn each_target_keeps_the_newest_processes_even_if_pids_wrap() {

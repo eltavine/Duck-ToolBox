@@ -25,14 +25,34 @@ pub fn hash(bytes: &[u8]) -> String {
         .collect()
 }
 pub fn read(path: &Path) -> Result<String> {
-    use std::io::Read;
     if !path.exists() {
         return Ok(String::new());
     }
+    read_bounded(fs::File::open(path)?, path)
+}
+
+pub fn read_regular(path: &Path) -> Result<String> {
+    if !fs::symlink_metadata(path)?.is_file() {
+        bail!("not a regular file");
+    }
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
+    let file = options.open(path)?;
+    if !file.metadata()?.is_file() {
+        bail!("not a regular file");
+    }
+    read_bounded(file, path)
+}
+
+fn read_bounded(file: fs::File, path: &Path) -> Result<String> {
+    use std::io::Read;
     let mut value = String::new();
-    fs::File::open(path)?
-        .take(128 * 1024 + 1)
-        .read_to_string(&mut value)?;
+    file.take(128 * 1024 + 1).read_to_string(&mut value)?;
     if value.len() > 128 * 1024 {
         bail!("file exceeds 128 KiB: {}", path.display());
     }

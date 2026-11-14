@@ -34,6 +34,7 @@ const pixelDevices = [
   { id: "sailfish", name: "Pixel", api: 25 },
 ]
 const profileContents = new Map<string, string>()
+let nextProfileId = 0
 const invalidProfiles = new URLSearchParams(location.search).has("corrupt-pif-library")
   ? [{ id: "a".repeat(64), error: "Invalid snapshot fixture" }]
   : []
@@ -308,13 +309,15 @@ const mock: MockModule = {
     }),
     "play-integrity.profile-save": (_args, _flags, input) => {
       const value = input as { name: string; content: string; provenance?: Preview["provenance"] }
-      const id = String(Date.now())
+      if (profiles.length + invalidProfiles.length >= 12)
+        throw new MockFailure("engine_error", "at most 12 profiles can be saved")
+      const id = (++nextProfileId).toString(16).padStart(64, "0")
       profiles.unshift({
         id,
         name: value.name,
         created: Date.now() / 1000,
         revision,
-        provenance: value.provenance,
+        provenance: value.provenance ?? null,
       })
       profileContents.set(id, value.content)
       return { profiles: [...profiles], invalid_profiles: [...invalidProfiles] }
@@ -323,7 +326,7 @@ const mock: MockModule = {
       const id = (input as { id: string }).id
       return {
         ...preview(profileContents.get(id) ?? ""),
-        provenance: profiles.find((item) => item.id === id)?.provenance,
+        provenance: profiles.find((item) => item.id === id)?.provenance ?? undefined,
       }
     },
     "play-integrity.profile-delete": (_args, _flags, input) => {

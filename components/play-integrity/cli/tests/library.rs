@@ -228,6 +228,8 @@ fn a_corrupt_snapshot_does_not_hide_valid_snapshots_or_evade_capacity() {
     let id = first["data"]["profiles"][0]["id"].as_str().unwrap();
     let path = root.path().join("data/profiles").join(format!("{id}.json"));
     std::fs::write(&path, "{broken").unwrap();
+    let unrelated = path.with_file_name("notes.json");
+    std::fs::write(&unrelated, "{}").unwrap();
     for i in 0..11 {
         assert_eq!(
             request(
@@ -259,7 +261,40 @@ fn a_corrupt_snapshot_does_not_hide_valid_snapshots_or_evade_capacity() {
         true
     );
     assert_eq!(
+        request(root.path(), "profile-delete", json!({"id":id}))["ok"],
+        true
+    );
+    assert!(unrelated.is_file());
+    assert_eq!(
         request(root.path(), "profile-list", json!({}))["data"]["invalid_profiles"],
         json!([])
     );
+}
+
+#[cfg(unix)]
+#[test]
+fn linked_snapshot_is_recoverable_without_reading_or_removing_its_target() {
+    let root = tempfile::tempdir().unwrap();
+    let id = "a".repeat(64);
+    let target = root.path().join("external.json");
+    std::fs::write(&target, "{}").unwrap();
+    let profiles = root.path().join("data/profiles");
+    std::fs::create_dir_all(&profiles).unwrap();
+    std::os::unix::fs::symlink(&target, profiles.join(format!("{id}.json"))).unwrap();
+
+    let list = request(root.path(), "profile-list", json!({}));
+    assert_eq!(list["data"]["invalid_profiles"][0]["id"], id);
+    assert_eq!(
+        list["data"]["invalid_profiles"][0]["error"],
+        "not a regular file"
+    );
+    assert_eq!(
+        request(root.path(), "profile-preview", json!({"id":id}))["ok"],
+        false
+    );
+    assert_eq!(
+        request(root.path(), "profile-delete", json!({"id":id}))["data"]["invalid_profiles"],
+        json!([])
+    );
+    assert_eq!(std::fs::read_to_string(target).unwrap(), "{}");
 }

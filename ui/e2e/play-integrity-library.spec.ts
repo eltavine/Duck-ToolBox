@@ -130,7 +130,7 @@ test("saves named drafts and previews them without applying or enabling PIF", as
   await expect(page.getByText("No saved configurations.", { exact: true })).toBeVisible()
 })
 
-test("uses the saved snapshot list and preserves a newer name during save", async ({
+test("keeps snapshot writes tracked after closing and reopening the library", async ({
   page,
   open,
 }) => {
@@ -180,6 +180,11 @@ test("uses the saved snapshot list and preserves a newer name during save", asyn
   await name.fill("First snapshot")
   await save.click()
   await expect.poll(calls).toEqual({ saves: 1, lists: 0, deletes: 0 })
+  await name.fill("Next draft")
+  await expect(save).toBeDisabled()
+  await page.getByRole("button", { name: "Saved configurations", exact: true }).click()
+  await expect(name).toHaveCount(0)
+  await page.getByRole("button", { name: "Saved configurations", exact: true }).click()
   await name.fill("Next draft")
   await expect(save).toBeDisabled()
   await page.evaluate(() => window.dispatchEvent(new Event("release-profile-save")))

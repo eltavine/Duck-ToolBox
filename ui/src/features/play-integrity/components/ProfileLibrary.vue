@@ -8,7 +8,6 @@ import { Field, FieldLabel } from "@/components/ui/field"
 import QueryState from "@/core/components/QueryState.vue"
 import ConfirmDialog from "@/core/components/ConfirmDialog.vue"
 import { notifySuccess } from "@/core/notify"
-import { libraryApi } from "../library-api"
 import { profileListQuery, useProfileMutation } from "../profile-queries"
 import { useIntegrityI18n } from "../i18n"
 defineProps<{ content: string; preparing: boolean }>()
@@ -16,31 +15,30 @@ const emit = defineEmits<{ preview: [id: string] }>()
 const { t } = useIntegrityI18n()
 const global = useI18n()
 const profiles = useQuery(profileListQuery)
-const mutation = useProfileMutation()
-const busy = mutation.isPending
+const { write, busy } = useProfileMutation()
 const name = ref(""),
   removal = ref<string | null>(null),
   confirm = ref(false)
-async function work(action: () => ReturnType<typeof libraryApi.profiles>) {
-  if (busy.value) return
-  try {
-    await mutation.mutateAsync(action)
-    return true
-  } catch {
-    return false
-  }
-}
 async function save(content: string) {
+  if (busy.value) return
   const submitted = name.value
-  if (await work(() => libraryApi.saveProfile(submitted, content))) {
+  try {
+    await write({ save: [submitted, content] })
     if (name.value === submitted) name.value = ""
     notifySuccess(t("profiles.saved"))
+  } catch {
+    // The shared mutation cache displays the failure.
   }
 }
 async function remove() {
   const id = removal.value
+  removal.value = null
   if (!id) return
-  await work(() => libraryApi.deleteProfile(id))
+  try {
+    await write({ remove: id })
+  } catch {
+    // The shared mutation cache displays the failure.
+  }
 }
 function askRemove(id: string) {
   removal.value = id
