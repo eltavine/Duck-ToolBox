@@ -38,6 +38,7 @@ const statusSchema = powerSchema.extend({
   conflict: z.boolean(),
   injection_verified: z.literal(false),
   legacy_available: z.boolean(),
+  installed_module_version: z.string().nullable().default(null),
   config: configSchema,
   upstream_revision: z.string(),
 })

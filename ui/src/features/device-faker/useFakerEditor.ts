@@ -57,8 +57,17 @@ export function useFakerEditor() {
   const confirm = ref(false)
   const discard = ref(false)
   const importConfirm = ref(false)
-  const pendingFile = ref("")
+  const pendingFile = ref<Preview | null>(null)
   const previewRegion = ref<HTMLElement>()
+  watch(importConfirm, (open) => {
+    if (!open) pendingFile.value = null
+  })
+  function invalidatePreview() {
+    previewGeneration++
+    preview.value = null
+    pendingFile.value = null
+    importConfirm.value = false
+  }
   watch(
     preview,
     () => {
@@ -78,10 +87,7 @@ export function useFakerEditor() {
     () => data.value?.config,
     (config, previous) => {
       if (!config) return
-      if (previous && config.revision !== previous.revision) {
-        previewGeneration++
-        preview.value = null
-      }
+      if (previous && config.revision !== previous.revision) invalidatePreview()
       if (!initialized.value) {
         const value = stored.value
         const cached = value && value.content !== config.content ? value : null
@@ -103,8 +109,7 @@ export function useFakerEditor() {
   watch(
     draft,
     () => {
-      previewGeneration++
-      preview.value = null
+      invalidatePreview()
       if (initialized.value) {
         stored.value =
           dirty.value && new TextEncoder().encode(draft.value).length <= MAX_DRAFT_BYTES
@@ -183,8 +188,7 @@ export function useFakerEditor() {
     baseRevision.value = saved.revision
     if (draft.value === submittingDraft) draft.value = saved.content
     stored.value = dirty.value ? { content: draft.value, revision: saved.revision } : null
-    previewGeneration++
-    preview.value = null
+    invalidatePreview()
     notice.value = t("restartHelp")
     await refresh()
   }
@@ -231,30 +235,53 @@ export function useFakerEditor() {
     baseRevision.value = data.value.config.revision
     draft.value = base.value
     stored.value = null
-    preview.value = null
+    invalidatePreview()
   }
   async function loadFile(event: Event) {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0]
     if (!file) return
+    input.value = ""
     await action(async () => {
-      if (file.size > 48 * 1024) {
-        error.value = t("tooLarge")
-        return
-      }
-      const content = await file.text()
-      if (dirty.value) {
-        pendingFile.value = content
-        importConfirm.value = true
-      } else {
-        draft.value = content
+      invalidatePreview()
+      const generation = previewGeneration
+      const isCurrent = () => !disposed && generation === previewGeneration
+      try {
+        if (file.size > MAX_CONFIG_BYTES) {
+          error.value = t("tooLarge")
+          return
+        }
+        const content = await file.text()
+        if (!isCurrent()) return
+        if (new TextEncoder().encode(content).length > MAX_CONFIG_BYTES) {
+          error.value = t("tooLarge")
+          return
+        }
+        const candidate = await fakerApi.preview(content)
+        if (!isCurrent()) return
+        if (candidate.revision !== data.value?.config.revision) {
+          error.value = t("changed")
+          return
+        }
+        if (dirty.value) {
+          pendingFile.value = candidate
+          importConfirm.value = true
+        } else await acceptFile(candidate)
+      } catch (caught) {
+        if (isCurrent()) throw caught
       }
     })
-    input.value = ""
   }
-  function importFileDraft() {
-    draft.value = pendingFile.value
-    pendingFile.value = ""
+  async function acceptFile(candidate: Preview) {
+    draft.value = candidate.content
+    await show(candidate)
+  }
+  async function importFileDraft() {
+    const candidate = pendingFile.value
+    pendingFile.value = null
+    if (!candidate || disposed || busy.value || candidate.revision !== data.value?.config.revision)
+      return
+    await acceptFile(candidate)
   }
   return {
     status,

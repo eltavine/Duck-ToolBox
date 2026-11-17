@@ -47,6 +47,7 @@ beforeEach(() => {
     conflict: false,
     injection_verified: false,
     legacy_available: false,
+    installed_module_version: null,
     upstream_revision: "test",
     config: { ...candidate, error: null },
   })
@@ -78,6 +79,20 @@ function deferred<T>() {
   })
   return { promise, resolve }
 }
+
+it("discards an uploaded file whose read outlasts an edit", async () => {
+  const { editor } = await setup()
+  const pending = deferred<string>()
+  const upload = editor.loadFile({
+    target: { files: [{ size: 40, text: () => pending.promise }] },
+  } as unknown as Event)
+  editor.draft.value = content + "# Edit during file read\n"
+  pending.resolve("# Older file\n")
+  await upload
+  expect(fakerApi.preview).not.toHaveBeenCalled()
+  expect(editor.draft.value).toContain("# Edit during file read")
+  expect(editor.importConfirm.value).toBe(false)
+})
 
 it.each(["prepare", "importLegacy", "restore"] as const)(
   "discards %s results after a draft changes and changes back",

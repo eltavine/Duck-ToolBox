@@ -145,6 +145,28 @@ fn boot_fixture() -> (tempfile::TempDir, Paths) {
     (root, paths)
 }
 #[test]
+fn status_reports_the_installed_toolbox_version_when_available() {
+    let (_root, paths) = boot_fixture();
+    let installed = paths.module("duck-toolbox").join("module.prop");
+    write(
+        &paths.module("device_faker").join("module.prop"),
+        "version=1.7.0",
+    )
+    .unwrap();
+    let staged = paths
+        .root
+        .join("data/adb/modules_update/duck-toolbox/module.prop");
+    write(&staged, "version=Next").unwrap();
+    assert!(status(&paths).unwrap()["installed_module_version"].is_null());
+    write(&installed, "id=duck-toolbox\r\nversion=0.2.2-Stable\r\n").unwrap();
+    assert_eq!(
+        status(&paths).unwrap()["installed_module_version"],
+        "0.2.2-Stable"
+    );
+    write(&installed, "version=one\nversion=two\n").unwrap();
+    assert!(status(&paths).unwrap()["installed_module_version"].is_null());
+}
+#[test]
 fn boot_publishes_readiness_only_after_the_ordered_pass_and_skips_duplicates() {
     let (_root, paths) = boot_fixture();
     run_boot(&paths, || {

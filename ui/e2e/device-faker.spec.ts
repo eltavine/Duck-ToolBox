@@ -3,6 +3,48 @@ import { readFileSync } from "node:fs"
 
 test.use({ deviceScaleFactor: 1 })
 
+test("shows the installed toolbox version independently of the WebUI host", async ({
+  page,
+  open,
+}) => {
+  await open("/device-faker", { locale: "en", query: { host: "device_faker" } })
+  await page.getByText("About and compatibility", { exact: true }).click()
+  await expect(page.getByText("0.2.2-Stable", { exact: true })).toBeVisible()
+  await open("/device-faker", { locale: "en", query: { "faker-version-missing": "1" } })
+  await page.getByText("About and compatibility", { exact: true }).click()
+  await expect(page.getByText(/^Version ·\s*—$/)).toBeVisible()
+})
+
+test("validates TOML uploads before asking to replace a draft", async ({ page, open }) => {
+  await open("/device-faker", { locale: "en" })
+  const editor = page.locator("#faker-config")
+  await editor.fill("# Keep my draft\n")
+  const upload = page.locator('input[type="file"]')
+  await upload.setInputFiles({
+    name: "invalid.toml",
+    mimeType: "text/plain",
+    buffer: Buffer.from("invalid["),
+  })
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Invalid TOML configuration" }),
+  ).toBeVisible()
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
+  await expect(editor).toHaveValue("# Keep my draft\n")
+
+  const toml = '[[apps]]\npackage = "com.example.upload"\nmodel = "Test"\n'
+  const file = { name: "valid.toml", mimeType: "text/plain", buffer: Buffer.from(toml) }
+  await upload.setInputFiles(file)
+  const dialog = page.getByRole("alertdialog")
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
+  await expect(editor).toHaveValue("# Keep my draft\n")
+  await upload.setInputFiles(file)
+  await dialog.getByRole("button", { name: "Confirm", exact: true }).click()
+  await expect(editor).toHaveValue(toml)
+  await expect(page.getByRole("region", { name: "Validate and preview" })).toBeVisible()
+  await expect(page.getByText("Disabled for new app processes", { exact: true })).toBeVisible()
+})
+
 for (const locale of ["en", "zh-CN", "ar"]) {
   test(`profile fields preserve text direction and alignment in ${locale}`, async ({
     page,

@@ -53,6 +53,7 @@ const mock: MockModule = {
       conflict: parameters.has("faker-conflict"),
       injection_verified: false,
       legacy_available: true,
+      installed_module_version: parameters.has("faker-version-missing") ? null : "0.2.2-Stable",
       config: config(),
       upstream_revision: "71e778404a8b1ded3271aa09f936f688141d6b31",
     }),

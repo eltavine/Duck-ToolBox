@@ -302,6 +302,10 @@ const state = computed(() => {
         {{ t("about") }}
       </summary>
       <div class="text-muted-foreground mt-3 space-y-4 px-4 text-sm leading-6">
+        <p>
+          {{ global.t("core.settings.version") }} ·
+          <bdi class="[overflow-wrap:anywhere]">{{ data?.installed_module_version ?? "—" }}</bdi>
+        </p>
         <p>{{ t("stopHelp") }}</p>
         <p>{{ t("packageHelp") }}</p>
         <p>{{ t("attribution") }}</p>

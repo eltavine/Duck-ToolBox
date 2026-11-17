@@ -111,6 +111,23 @@ fn matches_revision(input: &Value, content: &str) -> Result<()> {
     }
     Ok(())
 }
+fn installed_module_version(directory: &Path) -> Option<String> {
+    let path = directory.join("module.prop");
+    if !path.is_file() {
+        return None;
+    }
+    let raw = read(&path, 4096).ok().flatten()?;
+    let mut versions = raw.lines().filter_map(|line| line.strip_prefix("version="));
+    let version = versions.next()?.trim();
+    if versions.next().is_some()
+        || version.is_empty()
+        || version.len() > 128
+        || version.chars().any(char::is_control)
+    {
+        return None;
+    }
+    Some(version.into())
+}
 fn status(paths: &Paths) -> Result<Value> {
     let config = snapshot(&paths.content()?);
     let installed = paths.module("duck-toolbox");
@@ -141,6 +158,7 @@ fn status(paths: &Paths) -> Result<Value> {
         "payload_pending": paths.root.join("data/adb/modules_update/duck-toolbox/module.prop").is_file(),
         "conflict": crate::gate::standalone_conflict_at(&paths.root), "injection_verified": false,
         "legacy_available": paths.root.join("data/adb/device_faker/config/config.toml").is_file(),
+        "installed_module_version": installed_module_version(&installed),
         "config": config, "upstream_revision": include_str!("../../UPSTREAM_REVISION").trim(),
     }))
 }
