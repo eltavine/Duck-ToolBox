@@ -197,6 +197,7 @@
     "sdkCeiling": "Batas SDK yang diminta"
   },
   "history": {
+    "copyDiagnostic": "Salin laporan diagnostik",
     "processReadbacks": "Pembacaan proses",
     "compare": "Bandingkan catatan pengujian",
     "baseline": "Catatan acuan",

@@ -197,6 +197,7 @@
     "sdkCeiling": "Запрошенный предел SDK"
   },
   "history": {
+    "copyDiagnostic": "Копировать диагностический отчёт",
     "processReadbacks": "Данные процессов",
     "compare": "Сравнить записи тестов",
     "baseline": "Базовая запись",

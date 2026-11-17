@@ -197,6 +197,7 @@
     "sdkCeiling": "الحد الأعلى المطلوب لـ SDK"
   },
   "history": {
+    "copyDiagnostic": "نسخ التقرير التشخيصي",
     "processReadbacks": "قراءات العملية",
     "compare": "مقارنة سجلات الاختبار",
     "baseline": "السجل المرجعي",

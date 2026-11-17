@@ -197,6 +197,7 @@
     "sdkCeiling": "Żądany limit SDK"
   },
   "history": {
+    "copyDiagnostic": "Kopiuj raport diagnostyczny",
     "processReadbacks": "Odczyty procesów",
     "compare": "Porównaj zapisy testów",
     "baseline": "Zapis odniesienia",

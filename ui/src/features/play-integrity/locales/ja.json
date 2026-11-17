@@ -197,6 +197,7 @@
     "sdkCeiling": "要求された SDK の上限"
   },
   "history": {
+    "copyDiagnostic": "診断レポートをコピー",
     "processReadbacks": "プロセスの読み取り値",
     "compare": "テスト記録を比較",
     "baseline": "基準の記録",

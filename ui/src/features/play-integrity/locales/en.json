@@ -197,6 +197,7 @@
     "sdkCeiling": "Requested SDK ceiling"
   },
   "history": {
+    "copyDiagnostic": "Copy diagnostic report",
     "processReadbacks": "Process readbacks",
     "compare": "Compare test records",
     "baseline": "Baseline record",

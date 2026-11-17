@@ -30,6 +30,11 @@ const busy = computed(() => operation.value !== null)
 const error = shallowRef<unknown>(null)
 const selectedDevice = computed(() => catalog.value?.devices[device.value])
 const selectedBuild = computed(() => selectedDevice.value?.channels[channel.value])
+const fetchedAt = computed(() => {
+  if (!catalog.value || catalog.value.fetched <= 0) return null
+  const date = new Date(catalog.value.fetched * 1000)
+  return Number.isFinite(date.getTime()) ? date : null
+})
 const channels: ArchiveChannel[] = ["release", "beta", "canary"]
 let active = true
 onScopeDispose(() => {
@@ -152,6 +157,14 @@ async function preview() {
         }}</Button>
         <SettingDetails :title="t('archive.details')">
           <dl class="grid min-w-0 gap-4 text-sm">
+            <div v-if="fetchedAt">
+              <dt class="text-muted-foreground">{{ t("guide.checked") }}</dt>
+              <dd class="mt-1">
+                <time :datetime="fetchedAt.toISOString()">{{
+                  fetchedAt.toLocaleString(global.locale.value)
+                }}</time>
+              </dd>
+            </div>
             <div>
               <dt class="text-muted-foreground">{{ t("archive.revision") }}</dt>
               <dd dir="ltr" class="mt-1 break-all font-mono text-xs">

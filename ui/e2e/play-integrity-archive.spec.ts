@@ -15,6 +15,15 @@ test("community archive previews and saves a Canary candidate without applying o
   )
   await page.getByRole("button", { name: "Source details", exact: true }).click()
   await expect(page.getByText("Boot hash (reference)", { exact: true })).toBeVisible()
+  const fetched = page
+    .locator("dl div")
+    .filter({
+      has: page.getByRole("term").filter({ hasText: /^Last checked$/ }),
+    })
+    .locator("time")
+  const oldest = Date.now() - 60_000
+  await expect(fetched).toHaveAttribute("datetime", /Z$/)
+  expect(Date.parse((await fetched.getAttribute("datetime"))!)).toBeGreaterThan(oldest)
   await page.getByRole("combobox", { name: "Release channel", exact: true }).click()
   await page.getByRole("option", { name: "Canary", exact: true }).click()
   await page.getByRole("button", { name: "Preview archive configuration", exact: true }).click()

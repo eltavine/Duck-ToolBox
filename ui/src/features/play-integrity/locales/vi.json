@@ -197,6 +197,7 @@
     "sdkCeiling": "Giới hạn SDK được yêu cầu"
   },
   "history": {
+    "copyDiagnostic": "Sao chép báo cáo chẩn đoán",
     "processReadbacks": "Giá trị đọc từ tiến trình",
     "compare": "So sánh bản ghi kiểm thử",
     "baseline": "Bản ghi tham chiếu",

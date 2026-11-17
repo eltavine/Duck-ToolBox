@@ -197,6 +197,7 @@
     "sdkCeiling": "Angeforderte SDK-Obergrenze"
   },
   "history": {
+    "copyDiagnostic": "Diagnosebericht kopieren",
     "processReadbacks": "Prozesswerte",
     "compare": "Testeinträge vergleichen",
     "baseline": "Referenzeintrag",

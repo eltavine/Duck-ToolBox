@@ -1,5 +1,64 @@
 import { expect, test } from "./fixtures"
 
+test("copies a diagnostic record with reported results and without private input", async ({
+  page,
+  open,
+}) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+  await open("/play-integrity/diagnostics")
+  await page.getByRole("button", { name: "Test history", exact: true }).click()
+  await page.getByRole("button", { name: "Import decoded report", exact: true }).click()
+  await page.getByLabel("Decoded integrity report JSON", { exact: true }).fill(
+    JSON.stringify({
+      requestDetails: {
+        requestPackageName: "example.privateapp",
+        requestHash: "private-request-hash",
+        timestampMillis: "1794211200000",
+      },
+      deviceIntegrity: {
+        deviceRecognitionVerdict: ["MEETS_DEVICE_INTEGRITY", "unknown-private-label"],
+        deviceAttributes: { sdkVersion: 36 },
+      },
+      accountDetails: { appLicensingVerdict: "LICENSED", email: "private-account@example.org" },
+      appIntegrity: { appRecognitionVerdict: "PLAY_RECOGNIZED", versionCode: 98765 },
+      testingDetails: { isTestingResponse: true },
+    }),
+  )
+  await page.locator("#pif-import-source").fill("private-installation-source")
+  await page.getByRole("button", { name: "Import decoded report", exact: true }).last().click()
+  await page.getByRole("button", { name: "Copy diagnostic report", exact: true }).click()
+  await expect(page.getByText("Copied to clipboard", { exact: true })).toBeVisible()
+  const json = await page.evaluate(() => navigator.clipboard.readText())
+  expect(JSON.parse(json)).toEqual({
+    schema_version: 1,
+    source: "decoded",
+    user_reported: true,
+    verdict_verified: false,
+    target: "unknown",
+    profile_type: "unknown",
+    optional_labels: "unknown",
+    saved_at_ms: expect.any(Number),
+    request: {
+      mode: "standard",
+      provider: "unknown",
+      timestamp_ms: 1794211200000,
+      api_error: null,
+      http_status: null,
+      failure_stage: "unknown",
+    },
+    results: { basic: "omitted", device: "pass", strong: "omitted" },
+    report: {
+      labels: ["MEETS_DEVICE_INTEGRITY"],
+      other_labels: 1,
+      label_state: "present",
+      sdk: 36,
+      licensing: "LICENSED",
+      recognition: "PLAY_RECOGNIZED",
+      testing_response: true,
+    },
+  })
+})
+
 test("exports the unsaved draft with the correct format without applying it", async ({
   page,
   open,

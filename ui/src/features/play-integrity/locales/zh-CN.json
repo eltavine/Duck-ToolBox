@@ -197,6 +197,7 @@
     "sdkCeiling": "该进程请求的 SDK 上限"
   },
   "history": {
+    "copyDiagnostic": "复制诊断报告",
     "processReadbacks": "进程读回",
     "compare": "对照测试记录",
     "baseline": "基准记录",

@@ -197,6 +197,7 @@
     "sdkCeiling": "Limite de SDK demandée"
   },
   "history": {
+    "copyDiagnostic": "Copier le rapport de diagnostic",
     "processReadbacks": "Lectures du processus",
     "compare": "Comparer les tests",
     "baseline": "Test de référence",

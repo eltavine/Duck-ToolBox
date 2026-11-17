@@ -197,6 +197,7 @@
     "sdkCeiling": "此進程要求的 SDK 上限"
   },
   "history": {
+    "copyDiagnostic": "複製診斷報告",
     "processReadbacks": "程序讀回",
     "compare": "比較測試紀錄",
     "baseline": "基準紀錄",

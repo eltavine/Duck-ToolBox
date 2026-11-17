@@ -197,6 +197,7 @@
     "sdkCeiling": "요청한 SDK 상한"
   },
   "history": {
+    "copyDiagnostic": "진단 보고서 복사",
     "processReadbacks": "프로세스 읽기 결과",
     "compare": "테스트 기록 비교",
     "baseline": "기준 기록",

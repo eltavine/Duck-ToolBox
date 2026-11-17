@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select"
 import QueryState from "@/core/components/QueryState.vue"
 import ConfirmDialog from "@/core/components/ConfirmDialog.vue"
+import { useCopy } from "@/core/links"
 import { notifyError, notifySuccess } from "@/core/notify"
 import { libraryApi } from "../library-api"
 import type { RecordOrigin, ReportedResult, RequestContext } from "../library-api"
@@ -23,6 +24,7 @@ import SettingDetails from "./SettingDetails.vue"
 import HistoryComparison from "./HistoryComparison.vue"
 import RecordOriginFields from "./RecordOriginFields.vue"
 import DeviceEvidence from "./DeviceEvidence.vue"
+import { diagnosticExport } from "../record-export"
 import {
   optionalLabelReason,
   recordFailure,
@@ -32,6 +34,7 @@ import {
 const props = defineProps<{ revision?: string }>()
 const { t } = useIntegrityI18n()
 const global = useI18n()
+const copy = useCopy()
 const client = useQueryClient()
 const historyKey = ["play-integrity.records"] as const
 const history = useQuery({ queryKey: historyKey, queryFn: libraryApi.records })
@@ -473,6 +476,12 @@ async function work(clear = false) {
           </p>
           <p v-if="record.report" class="mt-2 text-sm">{{ t("history.unverified") }}</p>
         </SettingDetails>
+        <Button
+          variant="outline"
+          class="mt-2 whitespace-normal"
+          @click="copy(JSON.stringify(diagnosticExport(record), null, 2))"
+          >{{ t("history.copyDiagnostic") }}</Button
+        >
       </article>
     </QueryState>
     <Button
