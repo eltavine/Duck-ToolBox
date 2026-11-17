@@ -251,10 +251,17 @@ export function useFakerEditor() {
           error.value = t("tooLarge")
           return
         }
-        const content = await file.text()
+        const bytes = await file.arrayBuffer()
         if (!isCurrent()) return
-        if (new TextEncoder().encode(content).length > MAX_CONFIG_BYTES) {
+        if (bytes.byteLength > MAX_CONFIG_BYTES) {
           error.value = t("tooLarge")
+          return
+        }
+        let content: string
+        try {
+          content = new TextDecoder("utf-8", { fatal: true }).decode(bytes)
+        } catch {
+          error.value = t("errors.invalid_config")
           return
         }
         const candidate = await fakerApi.preview(content)

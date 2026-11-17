@@ -89,7 +89,7 @@ host fixture root. It is not a native injection override.
 
 | Operation | Behavior |
 | --- | --- |
-| status / config | Power, readiness, conflicts, cleanup state and configuration snapshot |
+| status / config | Power, readiness, conflicts, cleanup state and configuration snapshot. Status includes the installed toolbox version when available. |
 | preview / import-preview | Validated summary, warnings and base revision; no writes |
 | apply | Revision-checked configuration publication and one-step backup; optional global acknowledgement |
 | restore-preview | Preview the prior configuration before applying it |

@@ -12,7 +12,7 @@ test("shows the installed toolbox version independently of the WebUI host", asyn
   await expect(page.getByText("0.2.2-Stable", { exact: true })).toBeVisible()
   await open("/device-faker", { locale: "en", query: { "faker-version-missing": "1" } })
   await page.getByText("About and compatibility", { exact: true }).click()
-  await expect(page.getByText(/^Version ·\s*—$/)).toBeVisible()
+  await expect(page.getByText(/^Duck ToolBox · Version ·\s*—$/)).toBeVisible()
 })
 
 test("validates TOML uploads before asking to replace a draft", async ({ page, open }) => {

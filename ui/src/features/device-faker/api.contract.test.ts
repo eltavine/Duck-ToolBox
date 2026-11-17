@@ -34,9 +34,14 @@ describe.skipIf(!hasDuckd)("Device Faker real process contract", CONTRACT, () =>
     host = installHost({
       files: {
         "/data/adb/device_faker/config/config.toml": content,
+        "/data/adb/modules/duck-toolbox/module.prop": "id=duck-toolbox\nversion=Fixture version\n",
       },
     })
-    expect(await fakerApi.status()).toMatchObject({ enabled: false, injection_verified: false })
+    expect(await fakerApi.status()).toMatchObject({
+      enabled: false,
+      injection_verified: false,
+      installed_module_version: "Fixture version",
+    })
     const before = await fakerApi.config()
     const imported = await fakerApi.importPreview()
     expect(imported.summary.targets).toEqual(["com.example.app@999"])

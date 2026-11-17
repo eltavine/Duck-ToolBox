@@ -80,18 +80,50 @@ function deferred<T>() {
   return { promise, resolve }
 }
 
+function uploadEvent(bytes: Uint8Array | Promise<Uint8Array>) {
+  return {
+    target: { files: [{ size: 40, arrayBuffer: () => Promise.resolve(bytes) }] },
+  } as unknown as Event
+}
+
 it("discards an uploaded file whose read outlasts an edit", async () => {
   const { editor } = await setup()
-  const pending = deferred<string>()
-  const upload = editor.loadFile({
-    target: { files: [{ size: 40, text: () => pending.promise }] },
-  } as unknown as Event)
+  const pending = deferred<Uint8Array>()
+  const upload = editor.loadFile(uploadEvent(pending.promise))
   editor.draft.value = content + "# Edit during file read\n"
-  pending.resolve("# Older file\n")
+  pending.resolve(new TextEncoder().encode("# Older file\n"))
   await upload
   expect(fakerApi.preview).not.toHaveBeenCalled()
   expect(editor.draft.value).toContain("# Edit during file read")
   expect(editor.importConfirm.value).toBe(false)
+})
+
+it("rejects invalid UTF-8 without sending or replacing the draft", async () => {
+  const { editor } = await setup()
+  await editor.loadFile(uploadEvent(Uint8Array.of(0xff)))
+  expect(editor.error.value).toBe("errors.invalid_config")
+  expect(fakerApi.preview).not.toHaveBeenCalled()
+  expect(editor.draft.value).toBe(content)
+})
+
+it("closes a pending upload confirmation when the saved revision changes", async () => {
+  const { editor } = await setup()
+  const nextDraft = content + "# Unsaved\n"
+  editor.draft.value = nextDraft
+  const uploaded = content + "# Uploaded\n"
+  vi.mocked(fakerApi.preview).mockResolvedValue({ ...candidate, content: uploaded })
+  await editor.loadFile(uploadEvent(new TextEncoder().encode(uploaded)))
+  expect(editor.importConfirm.value).toBe(true)
+  vi.mocked(fakerApi.status).mockResolvedValue({
+    ...(await fakerApi.status()),
+    config: { ...candidate, revision: "external", error: null },
+  })
+  await editor.refresh()
+  await flushPromises()
+  expect(editor.importConfirm.value).toBe(false)
+  await editor.importFileDraft()
+  expect(editor.draft.value).toBe(nextDraft)
+  expect(editor.preview.value).toBeNull()
 })
 
 it.each(["prepare", "importLegacy", "restore"] as const)(
