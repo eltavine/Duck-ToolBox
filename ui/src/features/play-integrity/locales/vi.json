@@ -27,6 +27,7 @@
   "restore": "Khôi phục cấu hình trước",
   "deviceFile": "Nhập tệp trên thiết bị",
   "fileLimit": "Chọn tệp không quá 64 KiB.",
+  "fileEmpty": "Tệp đã chọn không chứa trường cấu hình nào.",
   "mode": "Chế độ bộ máy",
   "full": "Đầy đủ",
   "scriptsOnly": "Chỉ tập lệnh",

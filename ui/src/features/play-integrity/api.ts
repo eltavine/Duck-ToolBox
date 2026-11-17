@@ -133,9 +133,15 @@ export const integrityApi = {
     }),
   status: () => duckd(command("status"), { schema: statusSchema }),
   config: () => duckd(command("config"), { schema: configSchema }),
-  preview: (content: string, format = "auto", migrate = false) =>
+  preview: (content: string, format = "auto", migrate = false, requireEntries = false) =>
     duckd(command("preview"), {
-      input: { content, format, migrate, advanced: true },
+      input: {
+        content,
+        format,
+        migrate,
+        advanced: true,
+        ...(requireEntries && { require_entries: true }),
+      },
       schema: previewSchema,
     }),
   importPreview: (source: string) =>

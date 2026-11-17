@@ -290,6 +290,9 @@ pub fn preview(engine: &Engine, input: &Value) -> Result<Value> {
     let raw = crate::text(input, "content")?;
     let format = input["format"].as_str().unwrap_or("auto");
     let mut entries = parse(raw, format)?;
+    if entries.is_empty() && input["require_entries"] == true {
+        bail!("the selected file contains no configuration fields");
+    }
     if input["migrate"].as_bool().unwrap_or(false) {
         migrate(
             &mut entries,

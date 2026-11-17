@@ -1,5 +1,22 @@
 import { expect, test } from "./fixtures"
 
+test("an empty upload leaves the current draft intact", async ({ page, open }) => {
+  await open("/play-integrity/config")
+  const model = page.getByLabel("Device model · MODEL", { exact: true })
+  await model.fill("Keep this draft")
+  await page.getByRole("button", { name: "Import, export and raw files", exact: true }).click()
+  await page.locator('input[aria-label="Import"]').setInputFiles({
+    name: "empty.prop",
+    mimeType: "text/plain",
+    buffer: Buffer.from("# Comment only\n"),
+  })
+  await expect(page.getByText("The selected file contains no configuration fields.")).toBeVisible()
+  await expect(model).toHaveValue("Keep this draft")
+  await expect(page.getByRole("button", { name: "Apply configuration", exact: true })).toHaveCount(
+    0,
+  )
+})
+
 test("changing the device-file path invalidates an in-flight import preview", async ({
   page,
   open,

@@ -27,6 +27,7 @@
   "restore": "恢复上次配置",
   "deviceFile": "导入设备文件",
   "fileLimit": "请选择不超过 64 KiB 的文件。",
+  "fileEmpty": "所选文件没有配置字段。",
   "mode": "引擎模式",
   "full": "完整引擎",
   "scriptsOnly": "仅脚本",

@@ -86,7 +86,7 @@ pub fn run(engine: &Engine, operation: &str, input: Value) -> Result<Value> {
             }
             config::preview(
                 engine,
-                &json!({"content":content,"format":"auto","migrate":true,"advanced":true}),
+                &json!({"content":content,"format":"auto","migrate":true,"advanced":true,"require_entries":true}),
             )
         }
         "prepare" => prepare(engine, &input),

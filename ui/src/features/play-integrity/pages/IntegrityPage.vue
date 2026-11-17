@@ -20,7 +20,6 @@ import FilePickerDialog from "@/core/components/FilePickerDialog.vue"
 import QueryState from "@/core/components/QueryState.vue"
 import SectionCard from "@/core/components/SectionCard.vue"
 import { useCopy } from "@/core/links"
-import { notifyError } from "@/core/notify"
 import { contributions } from "@/core/features"
 import EnginePower from "../components/EnginePower.vue"
 import PixelFingerprints from "../components/PixelFingerprints.vue"
@@ -36,7 +35,7 @@ import RuleGuide from "../components/RuleGuide.vue"
 import { integrityApi } from "../api"
 import ConfigPreview from "../components/ConfigPreview.vue"
 import LicenseFooter from "../components/LicenseFooter.vue"
-import { useIntegrity } from "../use-integrity"
+import { CONFIG_FILE_LIMIT, useIntegrity } from "../use-integrity"
 const props = withDefaults(defineProps<{ section?: string }>(), { section: "status" })
 const s = useIntegrity()
 const { t } = s
@@ -112,14 +111,18 @@ watch(
   { immediate: true },
 )
 function picked(file: PickedFile) {
-  rawEditor.value = true
   if ("path" in file) {
+    rawEditor.value = true
     source.value = file.path
     void s.importSource(file.path)
   } else {
-    s.content.value = file.content
-    void s.previewContent(true)
+    previewUpload(() => file.content)
   }
+}
+function previewUpload(read: () => string | Promise<string>) {
+  void s.previewUpload(read, () => {
+    rawEditor.value = true
+  })
 }
 async function exportContent(json = false) {
   await s.action(async () => {
@@ -133,20 +136,15 @@ async function exportContent(json = false) {
     URL.revokeObjectURL(url)
   })
 }
-async function importFile(event: Event) {
+function importFile(event: Event) {
   const input = event.target as HTMLInputElement
   const file = input.files?.[0]
   if (!file) return
-  try {
-    if (file.size > 65536) throw new Error(t("fileLimit"))
-    rawEditor.value = true
-    s.content.value = await file.text()
-    await s.previewContent(true)
-  } catch (error) {
-    notifyError(error)
-  } finally {
-    input.value = ""
-  }
+  input.value = ""
+  previewUpload(() => {
+    if (file.size > CONFIG_FILE_LIMIT) throw new Error(t("fileLimit"))
+    return file.text()
+  })
 }
 </script>
 <template>
@@ -513,6 +511,7 @@ async function importFile(event: Event) {
       extension=""
       :start="pickerStart"
       root="/"
+      :max-bytes="CONFIG_FILE_LIMIT"
       @pick="picked"
     />
   </div>

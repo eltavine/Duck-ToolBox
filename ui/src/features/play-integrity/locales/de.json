@@ -27,6 +27,7 @@
   "restore": "Vorherige Konfiguration wiederherstellen",
   "deviceFile": "Gerätedatei importieren",
   "fileLimit": "Datei mit höchstens 64 KiB auswählen.",
+  "fileEmpty": "Die ausgewählte Datei enthält keine Konfigurationsfelder.",
   "mode": "Engine-Modus",
   "full": "Vollständige Engine",
   "scriptsOnly": "Nur Skripte",

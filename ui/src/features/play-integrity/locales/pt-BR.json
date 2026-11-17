@@ -27,6 +27,7 @@
   "restore": "Restaurar configuração anterior",
   "deviceFile": "Importar arquivo do dispositivo",
   "fileLimit": "Escolha um arquivo de até 64 KiB.",
+  "fileEmpty": "O arquivo selecionado não contém campos de configuração.",
   "mode": "Modo do mecanismo",
   "full": "Mecanismo completo",
   "scriptsOnly": "Somente scripts",

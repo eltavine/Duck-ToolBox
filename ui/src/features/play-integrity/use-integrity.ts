@@ -10,6 +10,7 @@ import type { Options, Preview, Task } from "./api"
 import { useIntegrityI18n } from "./i18n"
 
 const TASK_STORAGE_KEY = "duck-toolbox/play-integrity-task"
+export const CONFIG_FILE_LIMIT = 64 * 1024
 
 export function useIntegrity() {
   const { t } = useIntegrityI18n()
@@ -90,7 +91,7 @@ export function useIntegrity() {
       client.invalidateQueries({ queryKey: ["play-integrity.inspection"] }),
     ])
   }
-  async function prepare(value: Preview) {
+  async function prepare(value: Preview, draft?: string) {
     clearPreview()
     const generation = previewGeneration
     const prepared: typeof patches.value = []
@@ -108,20 +109,29 @@ export function useIntegrity() {
       }
     }
     if (disposed || generation !== previewGeneration) return
+    if (draft !== undefined) content.value = draft
     patches.value = prepared
     preview.value = value
+    return true
   }
-  async function requestPreview(load: () => Promise<Preview>) {
+  async function requestPreview(
+    load: () => Promise<Preview | { candidate: Preview; draft: string }>,
+  ) {
     clearPreview()
     const generation = previewGeneration
-    let value: Preview
+    let value: Awaited<ReturnType<typeof load>>
     try {
       value = await load()
     } catch (error) {
       if (!disposed && generation === previewGeneration) throw error
       return
     }
-    if (!disposed && generation === previewGeneration) await prepare(value)
+    if (disposed || generation !== previewGeneration) return
+    return "candidate" in value ? prepare(value.candidate, value.draft) : prepare(value)
+  }
+  function requireImportFields(candidate: Preview) {
+    if (!Object.keys(candidate.entries).length) throw new Error(t("fileEmpty"))
+    return candidate
   }
   async function apply() {
     const candidate = preview.value
@@ -221,8 +231,23 @@ export function useIntegrity() {
       }),
     previewContent: (migrate = false) =>
       action(() => requestPreview(() => integrityApi.preview(content.value, "auto", migrate))),
+    previewUpload: (read: () => string | Promise<string>, onReady: () => void) =>
+      action(async () => {
+        const prepared = await requestPreview(async () => {
+          const draft = await read()
+          if (new TextEncoder().encode(draft).length > CONFIG_FILE_LIMIT)
+            throw new Error(t("fileLimit"))
+          const candidate = requireImportFields(
+            await integrityApi.preview(draft, "auto", true, true),
+          )
+          return { draft, candidate }
+        })
+        if (!disposed && prepared) onReady()
+      }),
     importSource: (source: string) =>
-      action(() => requestPreview(() => integrityApi.importPreview(source))),
+      action(() =>
+        requestPreview(async () => requireImportFields(await integrityApi.importPreview(source))),
+      ),
     previewProfile: (id: string) =>
       action(() => requestPreview(() => libraryApi.profilePreview(id))),
     saveOptions: (list: string) =>

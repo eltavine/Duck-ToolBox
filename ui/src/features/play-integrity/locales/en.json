@@ -27,6 +27,7 @@
   "restore": "Restore previous configuration",
   "deviceFile": "Import device file",
   "fileLimit": "Choose a file of at most 64 KiB.",
+  "fileEmpty": "The selected file contains no configuration fields.",
   "mode": "Engine mode",
   "full": "Full engine",
   "scriptsOnly": "Scripts only",

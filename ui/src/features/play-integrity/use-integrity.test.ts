@@ -113,6 +113,45 @@ it("leaves no partially prepared candidate after a keystore error", async () => 
   expect(state.patches.value).toEqual([])
 })
 
+it("keeps the upload draft out of the editor until preview preparation succeeds", async () => {
+  const state = await setup()
+  const onReady = vi.fn()
+  const loaded = "# Original file\nMODEL=Upload\n"
+  const pending = deferred<SecurityPatchPreview | null>()
+  const target = { id: "keystore", labelKey: "test", preview: () => pending.promise }
+  targets.push(target)
+  vi.mocked(integrityApi.preview).mockResolvedValueOnce(candidate("Upload", "2026-10-05"))
+  const upload = state.previewUpload(() => loaded, onReady)
+  await flushPromises()
+  expect(state.busy.value).toBe(true)
+  expect(state.content.value).toBe("MODEL=Saved")
+  expect(state.preview.value).toBeNull()
+  pending.resolve(null)
+  await upload
+  expect(state.content.value).toBe(loaded)
+  expect(state.preview.value?.entries.MODEL).toBe("Upload")
+  expect(onReady).toHaveBeenCalledOnce()
+})
+
+it("preserves the draft after an upload fails or becomes stale", async () => {
+  const state = await setup()
+  const onReady = vi.fn()
+  vi.mocked(integrityApi.preview).mockRejectedValueOnce(new Error("Invalid config"))
+  await state.previewUpload(() => "invalid", onReady)
+  expect(state.content.value).toBe("MODEL=Saved")
+  expect(notifyError).toHaveBeenCalledOnce()
+
+  const pending = deferred<string>()
+  const upload = state.previewUpload(() => pending.promise, onReady)
+  state.content.value = "MODEL=Edited"
+  vi.mocked(integrityApi.preview).mockResolvedValueOnce(candidate("Old"))
+  pending.resolve("MODEL=Old")
+  await upload
+  expect(state.content.value).toBe("MODEL=Edited")
+  expect(state.preview.value).toBeNull()
+  expect(onReady).not.toHaveBeenCalled()
+})
+
 it("retains a finished generator result without overwriting a later archive selection", async () => {
   const pending = deferred<Awaited<ReturnType<typeof integrityApi.taskStatus>>>()
   vi.mocked(integrityApi.taskStart).mockResolvedValue({

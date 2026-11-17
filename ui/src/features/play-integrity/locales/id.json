@@ -27,6 +27,7 @@
   "restore": "Pulihkan konfigurasi sebelumnya",
   "deviceFile": "Impor berkas perangkat",
   "fileLimit": "Pilih berkas maksimal 64 KiB.",
+  "fileEmpty": "File yang dipilih tidak berisi bidang konfigurasi.",
   "mode": "Mode mesin",
   "full": "Mesin lengkap",
   "scriptsOnly": "Hanya skrip",

@@ -132,6 +132,28 @@ fn generation_previews_without_publishing_and_import_keeps_source() {
         fs::read_to_string(root.path().join("sys/source/pif.prop")).unwrap(),
         "MODEL=Original\nEXTRA=keep"
     );
+    let empty = "# Comment only\n";
+    fs::write(root.path().join("sys/source/empty.prop"), empty).unwrap();
+    assert_eq!(
+        request(
+            root.path(),
+            "import-preview",
+            json!({"source":"/source/empty.prop"})
+        )["ok"],
+        false
+    );
+    assert_eq!(
+        request(
+            root.path(),
+            "preview",
+            json!({"content":empty,"migrate":true,"require_entries":true})
+        )["ok"],
+        false
+    );
+    assert_eq!(
+        request(root.path(), "preview", json!({"content":""}))["ok"],
+        true
+    );
 }
 #[test]
 fn cancellation_terminates_worker_and_preserves_live_config() {

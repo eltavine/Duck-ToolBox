@@ -27,6 +27,7 @@
   "restore": "還原上次設定",
   "deviceFile": "匯入裝置檔案",
   "fileLimit": "請選擇不超過 64 KiB 的檔案。",
+  "fileEmpty": "選取的檔案沒有設定欄位。",
   "mode": "引擎模式",
   "full": "完整引擎",
   "scriptsOnly": "僅指令碼",

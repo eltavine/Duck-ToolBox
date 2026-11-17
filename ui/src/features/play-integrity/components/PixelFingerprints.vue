@@ -20,7 +20,7 @@ import { useIntegrityI18n } from "../i18n"
 const emit = defineEmits<{ preview: [value: Preview]; invalidate: [] }>()
 const { t } = useIntegrityI18n()
 const devices = useQuery({ queryKey: ["play-integrity.pixel-devices"], queryFn: pixelApi.devices })
-const device = ref("bluejay"),
+const device = ref(""),
   build = ref("")
 const search = ref("")
 const operation = ref<"fetch" | "preview" | null>(null)
@@ -54,9 +54,18 @@ watch(
   { flush: "sync" },
 )
 watch([device, build], () => emit("invalidate"), { flush: "sync" })
+watch(
+  devices.data,
+  (value) => {
+    if (!value || value.devices.some((item) => item.id === device.value)) return
+    device.value =
+      value.devices.find((item) => item.id === value.default)?.id ?? value.devices[0]?.id ?? ""
+  },
+  { immediate: true },
+)
 async function work(preview = false) {
-  if (busy.value) return
-  const product = device.value
+  const product = selectedDevice.value?.id
+  if (busy.value || !product) return
   const selected = selectedBuild.value
   if (preview && !selected) return
   operation.value = preview ? "preview" : "fetch"
@@ -119,7 +128,7 @@ async function work(preview = false) {
           {{ t("pixel.noDevices") }}
         </p>
         <p class="text-muted-foreground text-sm">{{ t("pixel.availability") }}</p>
-        <Button class="self-start" :disabled="busy" @click="work()">{{
+        <Button class="self-start" :disabled="busy || !selectedDevice" @click="work()">{{
           operation === "fetch" ? t("pixel.loading") : t("pixel.fetch")
         }}</Button>
         <p v-if="busy" role="status" aria-live="polite" class="text-muted-foreground text-sm">

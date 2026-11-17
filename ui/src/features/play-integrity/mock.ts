@@ -212,8 +212,8 @@ const mock: MockModule = {
       }
     },
     "play-integrity.pixel-devices": () => ({
-      default: "bluejay",
-      devices: pixelDevices,
+      default: new URLSearchParams(location.search).get("pixel-default") ?? "bluejay",
+      devices: new URLSearchParams(location.search).has("pixel-empty") ? [] : pixelDevices,
     }),
     "play-integrity.pixel-builds": (_a, _f, input) => {
       const device = (input as { device: string }).device

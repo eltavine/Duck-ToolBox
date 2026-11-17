@@ -27,6 +27,7 @@
   "restore": "Przywróć poprzednią konfigurację",
   "deviceFile": "Importuj plik urządzenia",
   "fileLimit": "Wybierz plik o rozmiarze maksymalnie 64 KiB.",
+  "fileEmpty": "Wybrany plik nie zawiera pól konfiguracji.",
   "mode": "Tryb silnika",
   "full": "Pełny silnik",
   "scriptsOnly": "Tylko skrypty",

@@ -1,5 +1,19 @@
 import { expect, test } from "./fixtures"
 
+test("uses the catalog default and disables fetching when there are no devices", async ({
+  page,
+  open,
+}) => {
+  const device = page.getByRole("combobox", { name: "Pixel device", exact: true })
+  const fetch = page.getByRole("button", { name: "Fetch Pixel builds", exact: true })
+  await open("/play-integrity/generate", { query: { "pixel-default": "stallion" } })
+  await expect(device).toHaveText("Pixel 10a")
+  await expect(fetch).toBeEnabled()
+  await open("/play-integrity/generate", { query: { "pixel-empty": "1" } })
+  await expect(device).toBeDisabled()
+  await expect(fetch).toBeDisabled()
+})
+
 test.describe("Canary date-only metadata", () => {
   test.use({ timezoneId: "America/Los_Angeles" })
   for (const [locale, generate, released, expiry] of [
