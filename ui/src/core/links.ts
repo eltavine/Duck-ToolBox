@@ -1,4 +1,3 @@
-import { useClipboard } from "@vueuse/core"
 import { toast } from "vue-sonner"
 
 import { bridge } from "@/core/bridge"
@@ -24,14 +23,37 @@ export async function openExternal(url: string): Promise<void> {
 }
 
 export function useCopy() {
-  // `legacy` falls back to execCommand when the WebView denies the async clipboard API.
-  const clipboard = useClipboard({ legacy: true })
   return async (text: string) => {
     try {
-      await clipboard.copy(text)
+      await writeClipboard(text)
       toast.success(i18n.global.t("core.actions.copied"))
     } catch {
       toast.error(i18n.global.t("core.actions.copyFailed"))
     }
+  }
+}
+
+async function writeClipboard(text: string) {
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return
+    } catch {
+      // The manager's WebView may reject the async clipboard API.
+    }
+  }
+  const focused = document.activeElement
+  const input = document.createElement("textarea")
+  input.value = text
+  input.readOnly = true
+  input.style.position = "fixed"
+  input.style.opacity = "0"
+  document.body.appendChild(input)
+  try {
+    input.select()
+    if (!document.execCommand("copy")) throw new Error("Clipboard write was rejected")
+  } finally {
+    input.remove()
+    if (focused instanceof HTMLElement) focused.focus({ preventScroll: true })
   }
 }

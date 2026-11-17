@@ -9,6 +9,7 @@ test("community archive previews and saves a Canary candidate without applying o
     page.getByRole("switch", { name: "Enable the engine", exact: true }),
   ).not.toBeChecked()
   await page.getByRole("link", { name: "Pixel property library", exact: true }).click()
+  await page.clock.setFixedTime(new Date("2026-11-17T09:00:00Z"))
   await page.getByRole("button", { name: "Fetch property library", exact: true }).click()
   await expect(page.getByRole("combobox", { name: "Pixel device", exact: true })).toHaveText(
     "Pixel 6a",
@@ -21,9 +22,12 @@ test("community archive previews and saves a Canary candidate without applying o
       has: page.getByRole("term").filter({ hasText: /^Last checked$/ }),
     })
     .locator("time")
-  const oldest = Date.now() - 60_000
-  await expect(fetched).toHaveAttribute("datetime", /Z$/)
-  expect(Date.parse((await fetched.getAttribute("datetime"))!)).toBeGreaterThan(oldest)
+  await expect(fetched).toHaveAttribute("datetime", "2026-11-17T09:00:00.000Z")
+  await page.clock.setFixedTime(new Date("2026-11-17T09:01:00Z"))
+  await page.getByRole("button", { name: "Fetch property library", exact: true }).click()
+  await page.getByRole("button", { name: "Source details", exact: true }).click()
+  await expect(fetched).toHaveAttribute("datetime", "2026-11-17T09:01:00.000Z")
+  await expect(page.locator('time[datetime="2026-10-30T00:00:00Z"]')).toBeVisible()
   await page.getByRole("combobox", { name: "Release channel", exact: true }).click()
   await page.getByRole("option", { name: "Canary", exact: true }).click()
   await page.getByRole("button", { name: "Preview archive configuration", exact: true }).click()

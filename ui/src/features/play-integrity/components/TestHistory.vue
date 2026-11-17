@@ -478,7 +478,7 @@ async function work(clear = false) {
         </SettingDetails>
         <Button
           variant="outline"
-          class="mt-2 whitespace-normal"
+          class="mt-2"
           @click="copy(JSON.stringify(diagnosticExport(record), null, 2))"
           >{{ t("history.copyDiagnostic") }}</Button
         >

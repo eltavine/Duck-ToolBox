@@ -1,5 +1,5 @@
 import type { TestRecord } from "./library-api"
-import { recordSource } from "./record-presentation"
+import { recordFailure, recordSource } from "./record-presentation"
 
 const deviceLabels = new Set([
   "MEETS_BASIC_INTEGRITY",
@@ -35,7 +35,11 @@ function reportFields(report: NonNullable<TestRecord["report"]>) {
 
 export function diagnosticExport(record: TestRecord) {
   const request = record.request
-  const [basic, device, strong] = record.results
+  const failed = recordFailure(record) !== null
+  const [basic, device, strong] = failed
+    ? (["unknown", "unknown", "unknown"] as const)
+    : record.results
+  const savedAtMs = Math.round(record.created * 1000)
   return {
     schema_version: 1,
     source: recordSource(record),
@@ -44,7 +48,7 @@ export function diagnosticExport(record: TestRecord) {
     target: record.target ?? "unknown",
     profile_type: record.profile_type ?? "unknown",
     optional_labels: record.optional_labels ?? "unknown",
-    saved_at_ms: Math.round(record.created * 1000),
+    saved_at_ms: savedAtMs > 0 && savedAtMs <= 253_402_300_799_999 ? savedAtMs : null,
     request: request
       ? {
           mode: request.mode,
@@ -56,6 +60,6 @@ export function diagnosticExport(record: TestRecord) {
         }
       : null,
     results: { basic, device, strong },
-    report: record.report ? reportFields(record.report) : null,
+    report: !failed && record.report ? reportFields(record.report) : null,
   }
 }

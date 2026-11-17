@@ -57,6 +57,12 @@ test("copies a diagnostic record with reported results and without private input
       testing_response: true,
     },
   })
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("WebView denies clipboard"))
+    document.execCommand = () => false
+  })
+  await page.getByRole("button", { name: "Copy diagnostic report", exact: true }).click()
+  await expect(page.getByText("Copying is not available here", { exact: true })).toBeVisible()
 })
 
 test("exports the unsaved draft with the correct format without applying it", async ({

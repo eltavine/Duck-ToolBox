@@ -168,6 +168,7 @@ const mock: MockModule = {
     "play-integrity.pixel-archive-catalog": () => {
       if (new URLSearchParams(location.search).has("archive-offline"))
         throw new MockFailure("engine_error", "Archive unavailable")
+      archive.fetched = Math.floor(Date.now() / 1000)
       return archive
     },
     "play-integrity.pixel-archive-preview": (_a, _f, input) => {
