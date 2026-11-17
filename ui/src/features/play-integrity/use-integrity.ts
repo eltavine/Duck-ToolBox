@@ -115,18 +115,21 @@ export function useIntegrity() {
     return true
   }
   async function requestPreview(
-    load: () => Promise<Preview | { candidate: Preview; draft: string }>,
+    load: (
+      isCurrent: () => boolean,
+    ) => Promise<Preview | { candidate: Preview; draft: string } | undefined>,
   ) {
     clearPreview()
     const generation = previewGeneration
+    const isCurrent = () => !disposed && generation === previewGeneration
     let value: Awaited<ReturnType<typeof load>>
     try {
-      value = await load()
+      value = await load(isCurrent)
     } catch (error) {
-      if (!disposed && generation === previewGeneration) throw error
+      if (isCurrent()) throw error
       return
     }
-    if (disposed || generation !== previewGeneration) return
+    if (!value || !isCurrent()) return
     return "candidate" in value ? prepare(value.candidate, value.draft) : prepare(value)
   }
   function requireImportFields(candidate: Preview) {
@@ -233,8 +236,9 @@ export function useIntegrity() {
       action(() => requestPreview(() => integrityApi.preview(content.value, "auto", migrate))),
     previewUpload: (read: () => string | Promise<string>, onReady: () => void) =>
       action(async () => {
-        const prepared = await requestPreview(async () => {
+        const prepared = await requestPreview(async (isCurrent) => {
           const draft = await read()
+          if (!isCurrent()) return
           if (new TextEncoder().encode(draft).length > CONFIG_FILE_LIMIT)
             throw new Error(t("fileLimit"))
           const candidate = requireImportFields(

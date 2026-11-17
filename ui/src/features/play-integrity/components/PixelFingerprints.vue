@@ -53,7 +53,13 @@ watch(
   },
   { flush: "sync" },
 )
-watch([device, build], () => emit("invalidate"), { flush: "sync" })
+watch(
+  [device, build],
+  ([, currentBuild], [previousDevice]) => {
+    if (previousDevice || currentBuild) emit("invalidate")
+  },
+  { flush: "sync" },
+)
 watch(
   devices.data,
   (value) => {
@@ -87,7 +93,7 @@ async function work(preview = false) {
       build.value = first ? buildKey(first) : ""
     }
   } catch (error) {
-    if (active) notifyError(error)
+    if (active && product === selectedDevice.value?.id) notifyError(error)
   } finally {
     operation.value = null
   }
@@ -125,7 +131,7 @@ async function work(preview = false) {
           </Select>
         </Field>
         <p v-if="!filteredDevices.length" role="status" class="text-muted-foreground text-sm">
-          {{ t("pixel.noDevices") }}
+          {{ t(devices.data.value?.devices.length ? "pixel.noDevices" : "pixel.emptyCatalog") }}
         </p>
         <p class="text-muted-foreground text-sm">{{ t("pixel.availability") }}</p>
         <Button class="self-start" :disabled="busy || !selectedDevice" @click="work()">{{

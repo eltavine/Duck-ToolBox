@@ -12,6 +12,24 @@ test("uses the catalog default and disables fetching when there are no devices",
   await open("/play-integrity/generate", { query: { "pixel-empty": "1" } })
   await expect(device).toBeDisabled()
   await expect(fetch).toBeDisabled()
+  await expect(
+    page.getByRole("status").filter({ hasText: "The catalog contains no devices." }),
+  ).toBeVisible()
+})
+
+test("initializing the device selector keeps an existing configuration preview", async ({
+  page,
+  open,
+}) => {
+  await open("/play-integrity/config", { query: { "pixel-default": "missing" } })
+  await page.getByRole("button", { name: "Preview changes", exact: true }).click()
+  const apply = page.getByRole("button", { name: "Apply configuration", exact: true })
+  await expect(apply).toBeVisible()
+  await page.getByRole("link", { name: "Fingerprints", exact: true }).click()
+  await expect(page.getByRole("combobox", { name: "Pixel device", exact: true })).toHaveText(
+    "Pixel 11",
+  )
+  await expect(apply).toBeVisible()
 })
 
 test.describe("Canary date-only metadata", () => {

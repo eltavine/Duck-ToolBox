@@ -144,9 +144,9 @@ it("preserves the draft after an upload fails or becomes stale", async () => {
   const pending = deferred<string>()
   const upload = state.previewUpload(() => pending.promise, onReady)
   state.content.value = "MODEL=Edited"
-  vi.mocked(integrityApi.preview).mockResolvedValueOnce(candidate("Old"))
   pending.resolve("MODEL=Old")
   await upload
+  expect(integrityApi.preview).toHaveBeenCalledOnce()
   expect(state.content.value).toBe("MODEL=Edited")
   expect(state.preview.value).toBeNull()
   expect(onReady).not.toHaveBeenCalled()
