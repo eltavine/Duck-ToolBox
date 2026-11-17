@@ -70,7 +70,7 @@ async function setup() {
     client.clear()
   })
   await flushPromises()
-  return { editor, wrapper }
+  return { editor, wrapper, client }
 }
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -233,18 +233,51 @@ it("a save acknowledgement preserves edits made while it was pending", async () 
   })
 })
 
-it("a save completing after navigation cannot clear the next page's draft", async () => {
-  const { editor, wrapper } = await setup()
+it("a save completing after navigation preserves the shared cache and the next draft", async () => {
+  const { editor, wrapper, client } = await setup()
   editor.preview.value = candidate
   const pending = deferred<Awaited<ReturnType<typeof fakerApi.apply>>>()
   vi.mocked(fakerApi.apply).mockReturnValue(pending.promise)
   const applying = editor.apply()
   wrapper.unmount()
+  const nextStatus = {
+    ...(await fakerApi.status()),
+    config: { ...candidate, revision: "next-page", error: null },
+  }
+  client.setQueryData(["device-faker.status"], nextStatus)
   const nextDraft = JSON.stringify({ content: "# another page", revision: "saved" })
   sessionStorage.setItem("duck-toolbox/device-faker/draft", nextDraft)
   pending.resolve({ ...candidate, revision: "new-revision", error: null })
   await applying
+  expect(client.getQueryData(["device-faker.status"])).toEqual(nextStatus)
   expect(sessionStorage.getItem("duck-toolbox/device-faker/draft")).toBe(nextDraft)
+})
+
+it("does not publish a save acknowledgement over a newer saved revision", async () => {
+  const { editor } = await setup()
+  editor.preview.value = candidate
+  const pending = deferred<Awaited<ReturnType<typeof fakerApi.apply>>>()
+  vi.mocked(fakerApi.apply).mockReturnValue(pending.promise)
+  const applying = editor.apply()
+  const external = {
+    ...candidate,
+    content: content + "# Later configuration\n",
+    revision: "external",
+    error: null,
+  }
+  vi.mocked(fakerApi.status).mockResolvedValue({ ...(await fakerApi.status()), config: external })
+  await editor.refresh()
+  await flushPromises()
+  pending.resolve({
+    ...candidate,
+    content: content + "# Earlier save\n",
+    revision: "earlier",
+    error: null,
+  })
+  await applying
+  expect(editor.data.value?.config).toEqual(external)
+  expect(editor.draft.value).toBe(external.content)
+  expect(editor.notice.value).toBe("")
 })
 it("retains an acknowledged stop when status readback fails", async () => {
   const { editor } = await setup()

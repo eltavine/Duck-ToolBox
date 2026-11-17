@@ -110,6 +110,36 @@ fn empty_power_tokens_never_report_an_enabled_engine() {
     assert_eq!(stop(&paths).unwrap()["enabled"], false);
     assert!(!paths.stop_revision().unwrap().is_empty());
 }
+
+#[test]
+fn a_staged_backup_tracks_the_configuration_that_reached_disk() {
+    let (_root, paths) = fixture();
+    let config = paths.file("config/config.toml");
+    let before = "debug = false\n";
+    let current = "debug = false\n# current\n";
+    let next = "debug = false\n# next\n";
+    let later = "debug = false\n# later\n";
+    write(&config, current).unwrap();
+    write(
+        &paths.file("backup.json"),
+        &json!({"before":before,"after":revision(current)}).to_string(),
+    )
+    .unwrap();
+
+    let pending = stage_backup(&paths, current, next).unwrap();
+    assert_eq!(backup_content(&paths, current).unwrap(), before);
+    assert!(pending.is_file());
+
+    write(&config, next).unwrap();
+    assert_eq!(backup_content(&paths, next).unwrap(), current);
+    stage_backup(&paths, next, later).unwrap();
+    assert_eq!(backup_content(&paths, next).unwrap(), current);
+    assert_eq!(
+        read_backup(&paths.file("backup.json")).unwrap().unwrap()["after"],
+        revision(next)
+    );
+    assert_eq!(paths.content().unwrap(), next);
+}
 #[test]
 fn atomic_config_writes_are_private_and_stale_revisions_fail() {
     let (_root, paths) = fixture();

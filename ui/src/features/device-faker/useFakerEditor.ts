@@ -26,7 +26,8 @@ const errorCodes = [
 export function useFakerEditor() {
   const { t } = useFakerI18n()
   const client = useQueryClient()
-  const status = useQuery({ queryKey: ["device-faker.status"], queryFn: fakerApi.status })
+  const statusKey = ["device-faker.status"] as const
+  const status = useQuery({ queryKey: statusKey, queryFn: fakerApi.status })
   const data = computed(() => status.data.value)
   const stored = useSessionStorage<Draft | null>("duck-toolbox/device-faker/draft", null, {
     serializer: { read: readDraft, write: (value) => JSON.stringify(value) },
@@ -188,11 +189,22 @@ export function useFakerEditor() {
     if (!candidate) return
     const submittingDraft = draft.value
     const saved = await fakerApi.apply(candidate, candidate.summary.global_effects)
-    client.setQueryData<Awaited<ReturnType<typeof fakerApi.status>>>(
-      ["device-faker.status"],
-      (current) => (current ? { ...current, config: saved } : current),
+    if (disposed) {
+      await client.invalidateQueries({ queryKey: statusKey, exact: true })
+      return
+    }
+    const currentRevision = data.value?.config.revision
+    if (
+      currentRevision &&
+      currentRevision !== candidate.revision &&
+      currentRevision !== saved.revision
+    ) {
+      await refresh()
+      return
+    }
+    client.setQueryData<Awaited<ReturnType<typeof fakerApi.status>>>(statusKey, (current) =>
+      current ? { ...current, config: saved } : current,
     )
-    if (disposed) return
     base.value = saved.content
     baseRevision.value = saved.revision
     if (draft.value === submittingDraft) draft.value = saved.content
@@ -207,9 +219,8 @@ export function useFakerEditor() {
     try {
       const enabled = await fakerApi.enable(data.value.config.revision, data.value.stop_revision)
       if (disposed || generation !== powerGeneration) return
-      client.setQueryData<Awaited<ReturnType<typeof fakerApi.status>>>(
-        ["device-faker.status"],
-        (current) => (current ? { ...current, ...enabled } : current),
+      client.setQueryData<Awaited<ReturnType<typeof fakerApi.status>>>(statusKey, (current) =>
+        current ? { ...current, ...enabled } : current,
       )
       notice.value = t("restartHelp")
       await refresh()
@@ -225,9 +236,8 @@ export function useFakerEditor() {
     try {
       const stopped = await fakerApi.disable()
       if (disposed || generation !== powerGeneration) return
-      client.setQueryData<Awaited<ReturnType<typeof fakerApi.status>>>(
-        ["device-faker.status"],
-        (current) => (current ? { ...current, ...stopped } : current),
+      client.setQueryData<Awaited<ReturnType<typeof fakerApi.status>>>(statusKey, (current) =>
+        current ? { ...current, ...stopped } : current,
       )
       notice.value = t("stopHelp")
       await refresh()

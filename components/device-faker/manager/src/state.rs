@@ -342,13 +342,12 @@ pub fn request(operation: &str, input: &Value) -> Result<Value> {
             let before = paths.content()?;
             matches_revision(input, &before)?;
             if before == content {
+                settle_backup(&paths, &before)?;
                 return Ok(snapshot(content));
             }
-            write(
-                &paths.file("backup.json"),
-                &json!({"before": before, "after": revision(content)}).to_string(),
-            )?;
+            let pending = stage_backup(&paths, &before, content)?;
             write(&paths.file("config/config.toml"), content)?;
+            promote_backup(&paths, &pending)?;
             Ok(snapshot(content))
         }
         "restore" => {
@@ -361,6 +360,7 @@ pub fn request(operation: &str, input: &Value) -> Result<Value> {
                     "Global changes require acknowledgement"
                 ));
             }
+            settle_backup(&paths, &current)?;
             write(&paths.file("config/config.toml"), &before)?;
             Ok(snapshot(&before))
         }
@@ -421,13 +421,51 @@ pub fn request(operation: &str, input: &Value) -> Result<Value> {
         _ => bail!("unsupported operation: {operation}"),
     }
 }
+fn read_backup(path: &Path) -> Result<Option<Value>> {
+    read(path, MAX_CONFIG * 2 + 4096)?
+        .map(|raw| serde_json::from_str(&raw).map_err(Into::into))
+        .transpose()
+}
+
+fn promote_backup(paths: &Paths, pending: &Path) -> Result<()> {
+    fs::rename(pending, paths.file("backup.json"))?;
+    File::open(&paths.data)?.sync_all()?;
+    Ok(())
+}
+
+fn settle_backup(paths: &Paths, current: &str) -> Result<()> {
+    let pending = paths.file("backup-pending.json");
+    if matching_backup(&pending, &revision(current))?.is_some() {
+        promote_backup(paths, &pending)?;
+    }
+    Ok(())
+}
+
+fn stage_backup(paths: &Paths, before: &str, after: &str) -> Result<PathBuf> {
+    // Finish a prior publication before reusing its staging file.
+    settle_backup(paths, before)?;
+    let pending = paths.file("backup-pending.json");
+    write(
+        &pending,
+        &json!({"before": before, "after": revision(after)}).to_string(),
+    )?;
+    Ok(pending)
+}
+
+fn matching_backup(path: &Path, current_revision: &str) -> Result<Option<Value>> {
+    Ok(read_backup(path)?.filter(|backup| backup["after"] == current_revision))
+}
+
 fn backup_content(paths: &Paths, current: &str) -> Result<String> {
-    let backup: Value = serde_json::from_str(
-        &read(&paths.file("backup.json"), MAX_CONFIG * 2 + 4096)?.ok_or_else(|| {
+    let current_revision = revision(current);
+    // The live revision identifies which backup survived an interrupted publication.
+    let backup = match matching_backup(&paths.file("backup-pending.json"), &current_revision)? {
+        Some(pending) => pending,
+        None => read_backup(&paths.file("backup.json"))?.ok_or_else(|| {
             Error::new("backup_missing", "No previous configuration is available")
         })?,
-    )?;
-    if backup["after"] != revision(current) {
+    };
+    if backup["after"] != current_revision {
         bail!(Error::new(
             "backup_stale",
             "The backup belongs to another configuration"

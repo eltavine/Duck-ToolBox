@@ -91,7 +91,7 @@ host fixture root. It is not a native injection override.
 | --- | --- |
 | status / config | Power, readiness, conflicts, cleanup state and configuration snapshot. Status includes the installed toolbox version when available. |
 | preview / import-preview | Validated summary, warnings and base revision; no writes |
-| apply | Revision-checked configuration publication and one-step backup; optional global acknowledgement |
+| apply | Revision-checked configuration publication and one-step backup. The manager stages the new backup, then selects the backup matching the saved revision after an interrupted write. Global changes require acknowledgement. |
 | restore-preview | Preview the prior configuration before applying it |
 | enable | Requires valid targets, current revision and stop token, readiness and no conflict |
 | disable | Publishes a stop token without waiting for configuration parsing or its lock |
