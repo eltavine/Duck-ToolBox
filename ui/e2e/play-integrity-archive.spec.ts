@@ -86,11 +86,22 @@ test("archive outage is recoverable and preserves the saved configuration", asyn
   page,
   open,
 }) => {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
   await open("/play-integrity/archive", { query: { "archive-offline": "1" } })
   await page.getByRole("button", { name: "Fetch property library", exact: true }).click()
   await expect(page.getByRole("alert").filter({ hasText: "Engine operation failed" })).toBeVisible()
   await page.getByRole("button", { name: "Details", exact: true }).click()
-  await expect(page.getByRole("dialog")).toContainText("Archive unavailable")
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toContainText("Archive unavailable")
+  const report = await dialog.locator("pre").textContent()
+  await page.evaluate(async () => {
+    await navigator.clipboard.writeText("before copying")
+    navigator.clipboard.writeText = () => Promise.reject(new Error("WebView denies clipboard"))
+  })
+  const copy = dialog.getByRole("button", { name: "Copy", exact: true })
+  await copy.click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(report)
+  await expect(copy).toBeFocused()
   await page.keyboard.press("Escape")
   await expect(
     page.getByRole("button", { name: "Fetch property library", exact: true }),

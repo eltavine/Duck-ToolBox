@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onScopeDispose, reactive, ref } from "vue"
+import { computed, reactive, ref } from "vue"
 import { useQuery, useQueryClient } from "@tanstack/vue-query"
+import { storeToRefs } from "pinia"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,7 +19,8 @@ import ConfirmDialog from "@/core/components/ConfirmDialog.vue"
 import { useCopy } from "@/core/links"
 import { notifyError, notifySuccess } from "@/core/notify"
 import { libraryApi } from "../library-api"
-import type { RecordOrigin, ReportedResult, RequestContext } from "../library-api"
+import type { RecordOrigin, ReportedResult, RequestContext, TestRecordInput } from "../library-api"
+import { historyQuery, useHistoryWrites } from "../history-queries"
 import { useIntegrityI18n } from "../i18n"
 import SettingDetails from "./SettingDetails.vue"
 import HistoryComparison from "./HistoryComparison.vue"
@@ -28,6 +30,8 @@ import { diagnosticExport } from "../record-export"
 import {
   optionalLabelReason,
   recordFailure,
+  recordReport,
+  recordSavedAtMs,
   recordSource,
   reportLabelList,
 } from "../record-presentation"
@@ -36,8 +40,9 @@ const { t } = useIntegrityI18n()
 const global = useI18n()
 const copy = useCopy()
 const client = useQueryClient()
-const historyKey = ["play-integrity.records"] as const
-const history = useQuery({ queryKey: historyKey, queryFn: libraryApi.records })
+const history = useQuery(historyQuery)
+const writes = useHistoryWrites()
+const { busy } = storeToRefs(writes)
 const unknownOrigin: RecordOrigin = {
   target: "unknown",
   profile_type: "unknown",
@@ -65,33 +70,27 @@ const form = reactive({
 })
 const hasFailure = computed(() => !!(form.apiError.trim() || form.httpStatus.trim()))
 const records = computed(() =>
-  (history.data.value?.records ?? []).map((record) => ({
-    record,
-    failure: recordFailure(record),
-    explanation: optionalLabelReason(record),
-    labels: record.report ? reportLabelList(record.report, t("history.contextUnknown")) : [],
-  })),
+  (history.data.value?.records ?? []).map((record) => {
+    const summary = recordReport(record)
+    return {
+      record,
+      summary,
+      savedAt: recordSavedAtMs(record),
+      failure: recordFailure(record),
+      explanation: summary && optionalLabelReason(summary, record.optional_labels),
+      labels: summary ? reportLabelList(summary, t("history.contextUnknown")) : [],
+    }
+  }),
 )
 const time = (value: number) => new Date(value).toLocaleString(global.locale.value)
-const busy = ref(false),
-  confirm = ref(false)
+const confirm = ref(false)
 const report = ref("")
-let disposed = false
-onScopeDispose(() => {
-  disposed = true
-})
-async function publishHistory(updated: Awaited<ReturnType<typeof libraryApi.records>>) {
-  if (!disposed) await client.cancelQueries({ queryKey: historyKey, exact: true })
-  if (disposed) await client.invalidateQueries({ queryKey: historyKey, exact: true })
-  else client.setQueryData(historyKey, updated)
-  notifySuccess(t("history.saved"))
-}
 async function importReport() {
-  if (busy.value || !props.revision) return
+  const revision = props.revision
+  if (busy.value || !revision) return
   const draft = report.value
   const origin = importOrigin.value
   const installation = importInstallation.value
-  busy.value = true
   try {
     if (new TextEncoder().encode(draft).length > 65536) throw new Error(t("fileLimit"))
     let payload: unknown
@@ -100,7 +99,10 @@ async function importReport() {
     } catch {
       throw new Error(t("history.invalidReportJson"))
     }
-    const updated = await libraryApi.importRecord(payload, props.revision, installation, origin)
+    const saved = await writes.write(client, () =>
+      libraryApi.importRecord(payload, revision, installation, origin),
+    )
+    if (!saved) return
     if (
       report.value === draft &&
       importOrigin.value === origin &&
@@ -110,19 +112,17 @@ async function importReport() {
       importOrigin.value = { ...unknownOrigin }
       importInstallation.value = ""
     }
-    await publishHistory(updated)
+    notifySuccess(t("history.saved"))
   } catch (error) {
     notifyError(error)
-  } finally {
-    busy.value = false
   }
 }
 async function work(clear = false) {
   if (busy.value) return
-  busy.value = true
   try {
-    if (clear) await publishHistory(await libraryApi.clearRecords())
-    else {
+    if (clear) {
+      if (!(await writes.write(client, libraryApi.clearRecords))) return
+    } else {
       const revision = props.revision
       if (!revision) return
       const {
@@ -146,7 +146,7 @@ async function work(clear = false) {
       const status = rawStatus ? Number(rawStatus) : null
       if (status !== null && (!/^[45]\d{2}$/.test(rawStatus) || error !== null))
         throw new Error(t("evidence.invalidHttp"))
-      const updated = await libraryApi.saveRecord({
+      const input: TestRecordInput = {
         ...fields,
         ...origin.value,
         ...(fields.source === "play_store" ? { optional_labels: "both" } : {}),
@@ -163,13 +163,12 @@ async function work(clear = false) {
             : {}),
           timestamp_ms: requestTime ? Date.parse(requestTime) : null,
         },
-      })
-      await publishHistory(updated)
+      }
+      if (!(await writes.write(client, () => libraryApi.saveRecord(input)))) return
     }
+    notifySuccess(t("history.saved"))
   } catch (error) {
     notifyError(error)
-  } finally {
-    busy.value = false
   }
 }
 </script>
@@ -356,14 +355,14 @@ async function work(clear = false) {
         :locale="global.locale.value"
       />
       <article
-        v-for="{ record, failure, explanation, labels } in records"
+        v-for="{ record, summary, savedAt, failure, explanation, labels } in records"
         :key="record.id"
         class="rounded-xl border p-3 text-sm"
       >
         <p class="font-medium break-words">{{ record.app }} {{ record.version }}</p>
         <p class="text-muted-foreground mt-1 text-xs">
           {{ t(`evidence.sources.${recordSource(record)}`) }} · {{ t("evidence.savedTime") }} ·
-          {{ time(record.created * 1000) }}
+          {{ savedAt === null ? t("history.contextUnknown") : time(savedAt) }}
         </p>
         <p v-if="failure" class="mt-2">
           {{ t(`evidence.stages.${failure.stage}`) }} · {{ failure.code }} ·
@@ -379,16 +378,15 @@ async function work(clear = false) {
               .join(" · ")
           }}
         </p>
-        <p v-if="record.report" class="text-muted-foreground mt-2 text-xs">
+        <p v-if="summary" class="text-muted-foreground mt-2 text-xs">
           {{ t("history.importContext") }}
         </p>
-        <p v-if="record.report?.testing_response === true" class="mt-2 font-medium">
+        <p v-if="summary?.testing_response === true" class="mt-2 font-medium">
           {{ t("evidence.testResponse") }}
         </p>
-        <p v-if="record.report?.label_state || labels.length" class="mt-2">
-          <span v-if="record.report?.label_state"
-            >{{ t(`evidence.labels.${record.report.label_state}`)
-            }}{{ labels.length ? " · " : "" }}</span
+        <p v-if="summary?.label_state || labels.length" class="mt-2">
+          <span v-if="summary?.label_state"
+            >{{ t(`evidence.labels.${summary.label_state}`) }}{{ labels.length ? " · " : "" }}</span
           >{{ labels.join(", ") }}
         </p>
         <p v-if="explanation" class="mt-2">{{ t(`evidence.explanations.${explanation}`) }}</p>
@@ -470,11 +468,11 @@ async function work(clear = false) {
           <p v-if="record.installation_source" class="mt-2 break-words">
             {{ t("history.installationSource") }}: {{ record.installation_source }}
           </p>
-          <p v-if="record.report" class="mt-2 break-words">
-            {{ record.report.licensing ?? "—" }} · {{ record.report.recognition ?? "—" }} · SDK
-            {{ record.report.sdk ?? "—" }}
+          <p v-if="summary" class="mt-2 break-words">
+            {{ summary.licensing ?? "—" }} · {{ summary.recognition ?? "—" }} · SDK
+            {{ summary.sdk ?? "—" }}
           </p>
-          <p v-if="record.report" class="mt-2 text-sm">{{ t("history.unverified") }}</p>
+          <p v-if="summary" class="mt-2 text-sm">{{ t("history.unverified") }}</p>
         </SettingDetails>
         <Button
           variant="outline"

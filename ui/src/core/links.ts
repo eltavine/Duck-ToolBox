@@ -1,3 +1,4 @@
+import { onScopeDispose } from "vue"
 import { toast } from "vue-sonner"
 
 import { bridge } from "@/core/bridge"
@@ -23,17 +24,23 @@ export async function openExternal(url: string): Promise<void> {
 }
 
 export function useCopy() {
+  let latest = 0
+  onScopeDispose(() => {
+    latest++
+  })
   return async (text: string) => {
+    const attempt = ++latest
+    const isCurrent = () => attempt === latest
     try {
-      await writeClipboard(text)
-      toast.success(i18n.global.t("core.actions.copied"))
+      await writeClipboard(text, isCurrent)
+      if (isCurrent()) toast.success(i18n.global.t("core.actions.copied"))
     } catch {
-      toast.error(i18n.global.t("core.actions.copyFailed"))
+      if (isCurrent()) toast.error(i18n.global.t("core.actions.copyFailed"))
     }
   }
 }
 
-async function writeClipboard(text: string) {
+async function writeClipboard(text: string, isCurrent: () => boolean) {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text)
@@ -42,13 +49,16 @@ async function writeClipboard(text: string) {
       // The manager's WebView may reject the async clipboard API.
     }
   }
+  if (!isCurrent()) return
   const focused = document.activeElement
+  const container = focused?.closest("dialog, [role=dialog], [role=alertdialog]") ?? document.body
   const input = document.createElement("textarea")
   input.value = text
   input.readOnly = true
+  input.tabIndex = -1
   input.style.position = "fixed"
   input.style.opacity = "0"
-  document.body.appendChild(input)
+  container.appendChild(input)
   try {
     input.select()
     if (!document.execCommand("copy")) throw new Error("Clipboard write was rejected")

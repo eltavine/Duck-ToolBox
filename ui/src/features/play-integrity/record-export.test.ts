@@ -81,4 +81,36 @@ describe("diagnosticExport", () => {
     expect(exported.results).toEqual({ basic: "unknown", device: "unknown", strong: "unknown" })
     expect(exported.report).toBeNull()
   })
+
+  it("keeps explicit false and zero values in a recognized report", () => {
+    const exported = diagnosticExport({
+      ...record,
+      report: {
+        labels: [],
+        label_state: "empty",
+        other_labels: 0,
+        sdk: 36,
+        licensing: "UNEVALUATED",
+        recognition: "PLAY_RECOGNIZED",
+        testing_response: false,
+      },
+    })
+    expect(exported.report).toEqual({
+      labels: [],
+      label_state: "empty",
+      other_labels: 0,
+      sdk: 36,
+      licensing: "UNEVALUATED",
+      recognition: "PLAY_RECOGNIZED",
+      testing_response: false,
+    })
+  })
+
+  it.each(["classic", "unknown"] as const)(
+    "leaves provider state unknown for a legacy %s request",
+    (mode) => {
+      const exported = diagnosticExport({ ...record, request: { mode, provider: "reused" } })
+      expect(exported.request).toMatchObject({ mode, provider: "unknown" })
+    },
+  )
 })

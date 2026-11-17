@@ -10,7 +10,14 @@ import {
 } from "@/components/ui/select"
 import { useIntegrityI18n } from "../i18n"
 import type { TestRecord } from "../library-api"
-import { recordFailure, recordSource, reportLabelList } from "../record-presentation"
+import {
+  recordFailure,
+  recordProvider,
+  recordReport,
+  recordSavedAtMs,
+  recordSource,
+  reportLabelList,
+} from "../record-presentation"
 import SettingDetails from "./SettingDetails.vue"
 
 const props = defineProps<{ records: TestRecord[]; locale: string }>()
@@ -26,6 +33,8 @@ const baseline = computed(
       (record) => record.id === baselineId.value && record.id !== selected.value?.id,
     ) ?? props.records.find((record) => record.id !== selected.value?.id),
 )
+const baselineReport = computed(() => (baseline.value ? recordReport(baseline.value) : null))
+const selectedReport = computed(() => (selected.value ? recordReport(selected.value) : null))
 function chooseRecord(side: "baseline" | "comparison", id: string) {
   if (side === "baseline") {
     if (id === selected.value?.id) selectedId.value = baseline.value?.id ?? ""
@@ -36,7 +45,7 @@ function chooseRecord(side: "baseline" | "comparison", id: string) {
   }
 }
 function describe(record: TestRecord) {
-  const date = new Date(record.created * 1000).toLocaleString(props.locale)
+  const date = time(recordSavedAtMs(record))
   return `${record.app} · ${date} · ${record.revision.slice(0, 8)}`
 }
 const recordDescriptions = computed(() => {
@@ -85,11 +94,14 @@ const rows = computed(() => {
   const before = baseline.value
   const after = selected.value
   if (!before || !after) return []
-  const fields: [string, (record: TestRecord) => string][] = [
+  const fields: [
+    string,
+    (record: TestRecord, report: ReturnType<typeof recordReport>) => string,
+  ][] = [
     [t("history.app"), (record) => [record.app, record.version].filter(Boolean).join(" ")],
     [t("evidence.source"), (record) => t(`evidence.sources.${recordSource(record)}`)],
     [t("history.requestTime"), (record) => time(record.request?.timestamp_ms)],
-    [t("evidence.savedTime"), (record) => time(record.created * 1000)],
+    [t("evidence.savedTime"), (record) => time(recordSavedAtMs(record))],
     [
       t("evidence.snapshotTime"),
       (record) =>
@@ -108,10 +120,10 @@ const rows = computed(() => {
     ],
     [
       t("history.providerState"),
-      (record) =>
-        record.request?.provider && record.request.provider !== "unknown"
-          ? t(`history.provider.${record.request.provider}`)
-          : "—",
+      (record) => {
+        const provider = recordProvider(record)
+        return provider === "unknown" ? "—" : t(`history.provider.${provider}`)
+      },
     ],
     [t("history.installationSource"), (record) => record.installation_source || "—"],
     ...(["target", "profile_type", "optional_labels"] as const).map(
@@ -135,24 +147,23 @@ const rows = computed(() => {
     [t("evidence.stage"), failureText],
     [
       t("evidence.labelField"),
-      (record) => {
-        if (!record.report) return "—"
-        const labels = reportLabelList(record.report, t("history.contextUnknown"))
-        if (record.report.label_state)
-          labels.unshift(t(`evidence.labels.${record.report.label_state}`))
+      (_, report) => {
+        if (!report) return "—"
+        const labels = reportLabelList(report, t("history.contextUnknown"))
+        if (report.label_state) labels.unshift(t(`evidence.labels.${report.label_state}`))
         return labels.join(" · ") || "—"
       },
     ],
     [
       t("evidence.testResponse"),
-      (record) =>
-        record.report?.testing_response == null
+      (_, report) =>
+        report?.testing_response == null
           ? "—"
-          : t(record.report.testing_response ? "evidence.yes" : "evidence.no"),
+          : t(report.testing_response ? "evidence.yes" : "evidence.no"),
     ],
-    [t("evidence.licensing"), (record) => record.report?.licensing ?? "—"],
-    [t("evidence.recognition"), (record) => record.report?.recognition ?? "—"],
-    [t("evidence.responseSdk"), (record) => String(record.report?.sdk ?? "—")],
+    [t("evidence.licensing"), (_, report) => report?.licensing ?? "—"],
+    [t("evidence.recognition"), (_, report) => report?.recognition ?? "—"],
+    [t("evidence.responseSdk"), (_, report) => String(report?.sdk ?? "—")],
     [t("history.configRevision"), (record) => record.revision],
     [t("editing.FINGERPRINT"), (record) => record.fingerprint || "—"],
     [t("evidence.device.system_sdk"), (record) => String(record.environment?.system_sdk ?? "—")],
@@ -176,26 +187,32 @@ const rows = computed(() => {
       (record) => String(record.environment?.device?.[key] ?? "—"),
     ]),
   ]
-  return fields.map(([label, field]) => ({ label, before: field(before), after: field(after) }))
+  return fields.map(([label, field]) => ({
+    label,
+    before: field(before, baselineReport.value),
+    after: field(after, selectedReport.value),
+  }))
 })
 const contextDiffers = computed(() => {
   const before = baseline.value
   const after = selected.value
   if (!before || !after) return false
+  const beforeReport = baselineReport.value
+  const afterReport = selectedReport.value
   return (
     before.app !== after.app ||
     before.version !== after.version ||
     before.installation_source !== after.installation_source ||
     recordSource(before) !== recordSource(after) ||
     (before.request?.mode ?? "unknown") !== (after.request?.mode ?? "unknown") ||
-    (before.request?.provider ?? "unknown") !== (after.request?.provider ?? "unknown") ||
+    recordProvider(before) !== recordProvider(after) ||
     (before.target ?? "unknown") !== (after.target ?? "unknown") ||
     (before.profile_type ?? "unknown") !== (after.profile_type ?? "unknown") ||
     (before.optional_labels ?? "unknown") !== (after.optional_labels ?? "unknown") ||
-    (before.report?.sdk ?? null) !== (after.report?.sdk ?? null) ||
-    (before.report?.licensing ?? null) !== (after.report?.licensing ?? null) ||
-    (before.report?.recognition ?? null) !== (after.report?.recognition ?? null) ||
-    (before.report?.testing_response ?? null) !== (after.report?.testing_response ?? null)
+    (beforeReport?.sdk ?? null) !== (afterReport?.sdk ?? null) ||
+    (beforeReport?.licensing ?? null) !== (afterReport?.licensing ?? null) ||
+    (beforeReport?.recognition ?? null) !== (afterReport?.recognition ?? null) ||
+    (beforeReport?.testing_response ?? null) !== (afterReport?.testing_response ?? null)
   )
 })
 </script>
