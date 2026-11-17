@@ -98,10 +98,12 @@ export function useFakerEditor() {
             : config.content
         baseRevision.value = cached?.revision || config.revision
         initialized.value = true
-      } else if (!dirty.value) {
+        if (value && !cached) stored.value = null
+      } else if (!dirty.value || draft.value === config.content) {
         base.value = config.content
-        draft.value = config.content
         baseRevision.value = config.revision
+        draft.value = config.content
+        stored.value = null
       }
     },
     { immediate: true },
@@ -146,16 +148,23 @@ export function useFakerEditor() {
   }
   async function show(candidate: Preview) {
     preview.value = candidate
+    const generation = previewGeneration
     await nextTick()
-    if (disposed) return
+    if (disposed || generation !== previewGeneration) return
     previewRegion.value?.focus({ preventScroll: true })
     previewRegion.value?.scrollIntoView({ block: "nearest", behavior: "instant" })
   }
   async function requestPreview(request: () => Promise<Preview>) {
-    const generation = ++previewGeneration
+    invalidatePreview()
+    const generation = previewGeneration
     try {
       const candidate = await request()
-      if (!disposed && generation === previewGeneration) await show(candidate)
+      if (disposed || generation !== previewGeneration) return
+      if (candidate.revision !== data.value?.config.revision) {
+        error.value = t("changed")
+        return
+      }
+      await show(candidate)
     } catch (caught) {
       if (!disposed && generation === previewGeneration) throw caught
     }

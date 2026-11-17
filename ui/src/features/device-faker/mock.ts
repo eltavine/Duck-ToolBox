@@ -70,8 +70,10 @@ const mock: MockModule = {
     },
     "device-faker.apply": (_a, _f, value) => {
       check(value)
+      const next = String(input(value).content)
+      if (next === content) return config()
       backup = content
-      content = String(input(value).content)
+      content = next
       backupAfter = revision = `${Date.now()}`
       return config()
     },

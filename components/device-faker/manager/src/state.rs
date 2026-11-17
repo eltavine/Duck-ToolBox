@@ -117,8 +117,12 @@ fn installed_module_version(directory: &Path) -> Option<String> {
         return None;
     }
     let raw = read(&path, 4096).ok().flatten()?;
-    let mut versions = raw.lines().filter_map(|line| line.strip_prefix("version="));
-    let version = versions.next()?.trim();
+    let mut versions = raw
+        .trim_start_matches('\u{feff}')
+        .lines()
+        .filter_map(|line| line.split_once('='))
+        .filter_map(|(key, value)| (key.trim() == "version").then_some(value.trim()));
+    let version = versions.next()?;
     if versions.next().is_some()
         || version.is_empty()
         || version.len() > 128
@@ -314,15 +318,15 @@ pub fn request(operation: &str, input: &Value) -> Result<Value> {
             MAX_CONFIG,
         )?
         .context("upstream configuration does not exist")?;
-        return preview(&paths, &content);
+        return preview(&content, &paths.content()?);
     }
     if operation == "preview" {
-        return preview(&paths, required(input, "content")?);
+        return preview(required(input, "content")?, &paths.content()?);
     }
     if operation == "restore-preview" {
         let current = paths.content()?;
         let before = backup_content(&paths, &current)?;
-        return preview(&paths, &before);
+        return preview(&before, &current);
     }
     let _lock = paths.lock()?;
     match operation {
@@ -337,6 +341,9 @@ pub fn request(operation: &str, input: &Value) -> Result<Value> {
             }
             let before = paths.content()?;
             matches_revision(input, &before)?;
+            if before == content {
+                return Ok(snapshot(content));
+            }
             write(
                 &paths.file("backup.json"),
                 &json!({"before": before, "after": revision(content)}).to_string(),
@@ -431,9 +438,9 @@ fn backup_content(paths: &Paths, current: &str) -> Result<String> {
     Ok(content.into())
 }
 
-fn preview(paths: &Paths, content: &str) -> Result<Value> {
+fn preview(content: &str, current: &str) -> Result<Value> {
     let summary = document::inspect(content)?;
-    Ok(json!({"content": content, "revision": revision(&paths.content()?), "summary": summary}))
+    Ok(json!({"content": content, "revision": revision(current), "summary": summary}))
 }
 
 #[cfg(test)]

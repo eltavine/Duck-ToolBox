@@ -163,7 +163,16 @@ fn status_reports_the_installed_toolbox_version_when_available() {
         status(&paths).unwrap()["installed_module_version"],
         "0.2.2-Stable"
     );
-    write(&installed, "version=one\nversion=two\n").unwrap();
+    write(
+        &installed,
+        "\u{feff} version = 0.2.3 Canary\n# version=unused\n",
+    )
+    .unwrap();
+    assert_eq!(
+        status(&paths).unwrap()["installed_module_version"],
+        "0.2.3 Canary"
+    );
+    write(&installed, "version=one\n version = two\n").unwrap();
     assert!(status(&paths).unwrap()["installed_module_version"].is_null());
 }
 #[test]

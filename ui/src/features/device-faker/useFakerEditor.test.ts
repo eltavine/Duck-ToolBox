@@ -126,6 +126,44 @@ it("closes a pending upload confirmation when the saved revision changes", async
   expect(editor.preview.value).toBeNull()
 })
 
+it("drops the cached copy when it already matches the saved configuration", async () => {
+  sessionStorage.setItem(
+    "duck-toolbox/device-faker/draft",
+    JSON.stringify({ content, revision: "old" }),
+  )
+  const { editor } = await setup()
+  expect(editor.changed.value).toBe(false)
+  expect(editor.draft.value).toBe(content)
+  expect(sessionStorage.getItem("duck-toolbox/device-faker/draft")).toBeNull()
+})
+
+it("marks a draft clean when a refreshed saved configuration matches it", async () => {
+  const { editor } = await setup()
+  const edited = content + "# Saved elsewhere\n"
+  editor.draft.value = edited
+  vi.mocked(fakerApi.status).mockResolvedValue({
+    ...(await fakerApi.status()),
+    config: { ...candidate, content: edited, revision: "external", error: null },
+  })
+  await editor.refresh()
+  await flushPromises()
+  expect(editor.draft.value).toBe(edited)
+  expect(editor.dirty.value).toBe(false)
+  expect(editor.changed.value).toBe(false)
+  expect(sessionStorage.getItem("duck-toolbox/device-faker/draft")).toBeNull()
+})
+
+it("clears a prior preview when a new request is based on another revision", async () => {
+  const { editor } = await setup()
+  vi.mocked(fakerApi.preview).mockResolvedValue(candidate)
+  await editor.prepare()
+  expect(editor.preview.value).toEqual(candidate)
+  vi.mocked(fakerApi.restorePreview).mockResolvedValue({ ...candidate, revision: "external" })
+  await editor.restore()
+  expect(editor.preview.value).toBeNull()
+  expect(editor.error.value).toBe("changed")
+})
+
 it.each(["prepare", "importLegacy", "restore"] as const)(
   "discards %s results after a draft changes and changes back",
   async (operation) => {
