@@ -38,6 +38,7 @@ pub fn hook_build_fields(
                 (jni_str!("FINGERPRINT"), "ro.build.fingerprint"),
                 (jni_str!("ID"), "ro.build.id"),
                 (jni_str!("DISPLAY"), "ro.build.display.id"),
+                (jni_str!("SERIAL"), "ro.serialno"),
             ] {
                 if let Some(value) = props.get(value) {
                     set_build_field(jenv, &build_class, field, value)?;

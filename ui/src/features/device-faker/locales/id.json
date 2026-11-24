@@ -113,5 +113,7 @@
     "existing": "Sudah ditambahkan",
     "selected": "Dipilih: {count}",
     "add": "Tambahkan aplikasi terpilih"
-  }
+  },
+  "randomDeviceId": "ID perangkat acak",
+  "randomDeviceIdHelp": "Menghasilkan pengenal yang stabil dan masuk akal untuk profil ini. Penyimpanan dan pengaktifan tetap terpisah."
 }

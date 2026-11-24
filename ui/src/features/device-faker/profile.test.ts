@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { profileSnippet } from "./profile"
+import { ensureIdentitySeed, profileSnippet, randomIdentitySeed } from "./profile"
+import { pixel7 } from "./presets/pixel7"
 
 describe("profile candidates", () => {
   it("retains exact multi-user package keys and escapes TOML values", () => {
@@ -20,5 +21,26 @@ describe("profile candidates", () => {
   it("requires explicit targets and device fields", () => {
     expect(() => profileSnippet("", "", { model: "Phone" })).toThrow()
     expect(() => profileSnippet("", "com.example.a", { model: "" })).toThrow()
+  })
+  it("marks random identity and seeds the configuration only once", () => {
+    const content = profileSnippet(
+      "",
+      "com.example.a",
+      { model: "Pixel 7" },
+      {
+        randomDeviceId: true,
+      },
+    )
+    expect(content).toContain("random_device_id = true")
+    const seed = "ab".repeat(32)
+    const seeded = ensureIdentitySeed(content, seed)
+    expect(seeded.startsWith(`[identity]\nseed = "${seed}"`)).toBe(true)
+    expect(ensureIdentitySeed(seeded, "cd".repeat(32))).toBe(seeded)
+    expect(randomIdentitySeed()).toMatch(/^[0-9a-f]{64}$/)
+  })
+  it("starts new profiles from the built-in Pixel 7 identity", () => {
+    expect(pixel7.fields.device).toBe("panther")
+    expect(pixel7.fields.model).toBe("Pixel 7")
+    expect(pixel7.fields.fingerprint).toContain("/panther/panther:17/")
   })
 })

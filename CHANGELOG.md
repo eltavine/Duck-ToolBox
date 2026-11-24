@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Device Faker
+
+- Add opt-in random device identity per profile, derived from one saved seed
+  and applied only inside selected apps. Cover SSAID, MediaDrm, serial and
+  telephony identifiers while preserving the platform's access checks.
+- Start new profiles from a built-in Pixel 7 identity.
+
 ## 0.2.2-Stable - 2026-11-09
 
 ### Lite

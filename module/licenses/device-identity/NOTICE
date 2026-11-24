@@ -1,0 +1,5 @@
+Process-local device identity hooks for the Duck ToolBox Zygisk payload.
+
+Distributed under GPL-3.0-only. Values are derived by the workspace crate
+`duck-identity`; the Java hook class is compiled into the combined module DEX
+and loaded by the shared ART hook backend.

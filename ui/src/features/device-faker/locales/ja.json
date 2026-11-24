@@ -113,5 +113,7 @@
     "existing": "追加済み",
     "selected": "選択済み：{count} 件",
     "add": "選択したアプリを追加"
-  }
+  },
+  "randomDeviceId": "ランダムなデバイス ID",
+  "randomDeviceIdHelp": "このプロファイル用に安定した妥当な識別子を生成します。保存と有効化は別操作です。"
 }

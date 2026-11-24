@@ -204,6 +204,9 @@ class NoticePreservationTest(unittest.TestCase):
                 copy("components/device-faker/" + original, "licenses/device-faker/" + name)
             for name in ["LICENSE", "NOTICE", "README.md"]:
                 copy("components/language-spoof/" + name, "licenses/language-spoof/" + name)
+            for component in ["art-hooks", "device-identity"]:
+                for name in ["LICENSE", "NOTICE", "README.md"]:
+                    copy(f"components/{component}/" + name, f"licenses/{component}/" + name)
             package.validate_component_notices(module=module)
             for relative in ["LICENSE", "licenses/play-integrity/NOTICE", "licenses/play-integrity/zygisk-ISC.txt", "licenses/device-faker/NOTICE", "licenses/language-spoof/NOTICE", "licenses/language-spoof/LICENSE"]:
                 path = module / relative

@@ -113,5 +113,7 @@
     "existing": "Już dodano",
     "selected": "Wybrano: {count}",
     "add": "Dodaj wybrane aplikacje"
-  }
+  },
+  "randomDeviceId": "Losowy identyfikator urządzenia",
+  "randomDeviceIdHelp": "Tworzy stabilne i wiarygodne identyfikatory dla tego profilu. Zapisywanie i włączanie pozostają osobne."
 }

@@ -113,5 +113,7 @@
     "existing": "Ya añadida",
     "selected": "Seleccionadas: {count}",
     "add": "Añadir aplicaciones seleccionadas"
-  }
+  },
+  "randomDeviceId": "ID de dispositivo aleatorio",
+  "randomDeviceIdHelp": "Genera identificadores estables y verosímiles para este perfil. Guardar y activar siguen siendo independientes."
 }

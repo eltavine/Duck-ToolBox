@@ -149,6 +149,24 @@ def embedded_components(root, commit, variant="full"):
             f"{REPOSITORY}/tree/{commit}/components/language-spoof",
             "GPL-3.0-only",
         ),
+        package(
+            "art-hooks",
+            commit,
+            f"{REPOSITORY}/tree/{commit}/components/art-hooks",
+            "GPL-3.0-only",
+        ),
+        package(
+            "device-identity",
+            commit,
+            f"{REPOSITORY}/tree/{commit}/components/device-identity",
+            "GPL-3.0-only",
+        ),
+        package(
+            "duck-identity",
+            commit,
+            f"{REPOSITORY}/tree/{commit}/crates/duck-identity",
+            "MIT",
+        ),
     ])
     for name in ["play-integrity", "device-faker"]:
         upstream = json.loads((root / f"components/{name}/UPSTREAM.json").read_text())

@@ -1,0 +1,5 @@
+Shared ART hook backend for the Duck ToolBox Zygisk payload.
+
+Adapted from the LSPlant integration that previously lived in `language-spoof`.
+The extracted module is distributed under GPL-3.0-only; upstream LSPlant,
+ShadowHook, xDL and DexBuilder notices remain in the combined module licenses.

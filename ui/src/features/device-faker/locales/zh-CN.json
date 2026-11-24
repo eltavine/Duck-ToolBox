@@ -113,5 +113,7 @@
     "existing": "已添加",
     "selected": "已选择 {count} 个应用",
     "add": "添加所选应用"
-  }
+  },
+  "randomDeviceId": "随机设备 ID",
+  "randomDeviceIdHelp": "为该配置派生稳定且合理的设备标识；保存与启用仍然独立。"
 }

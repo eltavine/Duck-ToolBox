@@ -53,7 +53,7 @@ def check_source_checkout(commit, root=ROOT):
     if dirty:
         raise ValueError("Corresponding-source checkout contains unpublished changes: " + dirty)
     components = subprocess.check_output(
-        ["git", "ls-tree", "-r", commit, "--", "components/play-integrity", "components/device-faker", "components/zygisk-runtime", "components/language-spoof"],
+        ["git", "ls-tree", "-r", commit, "--", "crates/duck-identity", "components/play-integrity", "components/device-faker", "components/zygisk-runtime", "components/language-spoof", "components/art-hooks", "components/device-identity"],
         cwd=root, text=True,
     )
     if any(line.startswith("160000 ") for line in components.splitlines()):
@@ -112,6 +112,10 @@ def validate_component_notices(root=ROOT, module=MODULE):
         pairs.append((root / "components/device-faker" / source, module / "licenses/device-faker" / name))
     for name in ["LICENSE", "NOTICE", "README.md"]:
         pairs.append((root / "components/language-spoof" / name, module / "licenses/language-spoof" / name))
+    for component in ["art-hooks", "device-identity"]:
+        for name in ["LICENSE", "NOTICE", "README.md"]:
+            pairs.append((root / "components" / component / name,
+                          module / "licenses" / component / name))
     licenses = root / "components/play-integrity/licenses"
     for source in licenses.rglob("*"):
         if source.is_file():
@@ -201,7 +205,7 @@ def validate():
     ):
         raise ValueError("WebUI corresponding-source commit is missing or mismatched")
     embedded = manifest.get("embedded")
-    if not embedded or embedded.get("api") != 4 or embedded.get("language_contract") != 1 or embedded.get("device_faker_revision") != (ROOT / "components/device-faker/UPSTREAM_REVISION").read_text().strip():
+    if not embedded or embedded.get("api") != 4 or embedded.get("language_contract") != 1 or embedded.get("device_identity_contract") != 1 or embedded.get("device_faker_revision") != (ROOT / "components/device-faker/UPSTREAM_REVISION").read_text().strip():
         raise ValueError("Root Zygisk payload does not contain the recorded embedded engine")
     validate_language_contract(manifest)
     if any(path != MODULE / "module.prop" for path in MODULE.rglob("module.prop")):

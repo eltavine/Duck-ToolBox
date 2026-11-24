@@ -75,6 +75,9 @@ pub struct DeviceTemplate {
     /// true 时 getprop（独立进程）和进程内读取一致，适用于属性一致性对比检测
     #[serde(default)]
     pub companion_resetprop: Option<bool>,
+    /// 为该配置启用稳定随机设备标识（需要 `[identity] seed`）
+    #[serde(default)]
+    pub random_device_id: Option<bool>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -139,6 +142,16 @@ pub struct AppConfig {
     /// true 时 getprop（独立进程）和进程内读取一致，适用于属性一致性对比检测
     #[serde(default)]
     pub companion_resetprop: Option<bool>,
+    /// 为该配置启用稳定随机设备标识（需要 `[identity] seed`）
+    #[serde(default)]
+    pub random_device_id: Option<bool>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct IdentitySettings {
+    /// 32 字节随机种子（64 位十六进制），由界面生成并随配置保存。
+    #[serde(default)]
+    pub seed: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -162,6 +175,9 @@ pub struct Config {
     /// 要从 /proc/self/maps 中清除的属性映射模式列表（默认不启用）
     #[serde(default)]
     pub default_hide_maps: Vec<String>,
+    /// 随机设备标识的全局种子。
+    #[serde(default)]
+    pub identity: IdentitySettings,
 }
 
 impl Config {
@@ -213,6 +229,31 @@ impl Config {
             )
         {
             properties::validate_custom_props(props)?;
+        }
+        if let Some(seed) = config.identity.seed.as_deref()
+            && !profile::valid_identity_seed(seed)
+        {
+            return Err(ConfigValidationError::Invalid(
+                "Identity seed must be 64 hexadecimal characters and not all zero",
+            )
+            .into());
+        }
+        let random_enabled = config
+            .apps
+            .iter()
+            .map(|app| app.random_device_id)
+            .chain(
+                config
+                    .templates
+                    .values()
+                    .map(|template| template.random_device_id),
+            )
+            .any(|value| value == Some(true));
+        if random_enabled && config.identity.seed.is_none() {
+            return Err(ConfigValidationError::Invalid(
+                "random_device_id requires an [identity] seed",
+            )
+            .into());
         }
         Ok(config)
     }
@@ -279,6 +320,7 @@ impl Config {
                     .clone()
                     .unwrap_or_else(|| self.default_hide_maps.clone()),
                 companion_resetprop: app.companion_resetprop.unwrap_or(false),
+                random_device_id: app.random_device_id.unwrap_or(false),
                 derived_props: HashSet::new(),
             };
             merged.complete_device_profile();
@@ -316,6 +358,7 @@ impl Config {
                     .clone()
                     .unwrap_or_else(|| self.default_hide_maps.clone()),
                 companion_resetprop: template.companion_resetprop.unwrap_or(false),
+                random_device_id: template.random_device_id.unwrap_or(false),
                 derived_props: HashSet::new(),
             };
             merged.complete_device_profile();
@@ -358,6 +401,8 @@ pub struct MergedAppConfig {
     pub hide_maps: Vec<String>,
     /// 是否跳过 COW，所有属性走 companion resetprop（默认 false）
     pub companion_resetprop: bool,
+    /// 是否为该应用生成并注入稳定随机设备标识。
+    pub random_device_id: bool,
     /// 模块**自行注入** `custom_props` 的派生键（目前只有指纹解析出的
     /// `ro.build.type` / `ro.build.tags`，见 `complete_device_profile`）。
     /// 这些键不算「用户显式写出」，因此**不享受** patch-only 门控豁免
@@ -366,6 +411,33 @@ pub struct MergedAppConfig {
 }
 
 impl MergedAppConfig {
+    /// 稳定的配置作用域键：同一设备配置下的应用共享设备级标识，
+    /// 不同配置之间互不相关。
+    pub fn identity_key(&self) -> String {
+        let mut parts = Vec::new();
+        for value in [
+            &self.brand,
+            &self.manufacturer,
+            &self.model,
+            &self.device,
+            &self.product,
+            &self.name,
+        ]
+        .into_iter()
+        .flatten()
+        {
+            let value = value.trim().to_ascii_lowercase();
+            if !value.is_empty() && !parts.contains(&value) {
+                parts.push(value);
+            }
+        }
+        if parts.is_empty() {
+            "default".to_owned()
+        } else {
+            parts.join("|")
+        }
+    }
+
     /// 用构建指纹补齐未显式填写的标准字段，并同步指纹内携带的构建信息。
     ///
     /// 显式模板字段始终优先；指纹只负责补空，不会覆盖用户主动设置的

@@ -10,7 +10,9 @@ use the same license. The MIT `duckd` adapter uses a bounded process interface.
 
 ```sh
 cargo test --locked --manifest-path components/device-faker/manager/Cargo.toml --target-dir target/device-faker-manager
+cargo test --locked -p duck-identity
 python3 scripts/test-device-faker.py
+python3 scripts/test-device-identity.py
 python3 scripts/test-zygisk-runtime.py
 python3 scripts/build-play-integrity.py
 ```
@@ -38,7 +40,10 @@ pending updates or cleanup, absent readiness or a loaded
 standalone `device_faker` closes the gate. A standalone disable flag must predate
 the current boot. Reboot after installation or disabling a conflicting module.
 
-Private state lives under `/data/adb/duck-device-faker`. Standalone configuration
+Private state lives under `/data/adb/duck-device-faker`. Random device
+identity is opt-in per profile (`random_device_id = true`) and requires a
+32-byte `[identity] seed`; see the device identity component for the public API
+coverage and limits. Standalone configuration
 is read only for explicit import preview. Empty defaults select no apps. Saving,
 importing and restoring do not enable injection. Stop remains available while
 configuration is invalid or another operation is running. Existing process-local

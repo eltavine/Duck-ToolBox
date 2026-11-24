@@ -10,6 +10,8 @@ authors = ["Seyud"]
 license = "GPL-3.0-or-later"
 
 [dependencies]
+base64 = "0.22"
+duck-identity = { path = "../../../crates/duck-identity" }
 tempfile = "3.27.0"
 anyhow = { version = "1.0.104", default-features = false }
 jni = { version = "0.22.4", default-features = false }

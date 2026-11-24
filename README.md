@@ -37,6 +37,9 @@ that edition's local profiles and output files, including exported keyboxes.
   An offline library includes 207 community device presets from [Issue #48](https://github.com/eltavine/Duck-ToolBox/issues/48),
   with searchable identities, editable source fields and fingerprint mismatch notices.
   Configuration and power controls are independent; empty defaults target no apps.
+  New profiles start from a built-in Pixel 7 identity, and each profile can opt
+  into a stable random device identity (`[identity] seed`) that replaces
+  SSAID, DRM, serial and telephony identifiers inside the selected app only.
   Its GPLv3 engine shares the toolbox’s single Zygisk library with PI,
   with explicit callback ordering and parent disable/removal gates. Reboot after installation.
   Requires Zygisk and ARM64 apps. Global property/DPI options require acknowledgement;

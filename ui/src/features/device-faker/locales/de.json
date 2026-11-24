@@ -113,5 +113,7 @@
     "existing": "Bereits hinzugefügt",
     "selected": "Ausgewählt: {count}",
     "add": "Ausgewählte Apps hinzufügen"
-  }
+  },
+  "randomDeviceId": "Zufällige Geräte-ID",
+  "randomDeviceIdHelp": "Erzeugt stabile, plausible Kennungen für dieses Profil. Speichern und Aktivieren bleiben getrennt."
 }

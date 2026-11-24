@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package duck.identity.v1;
+
+// Process-local identity projection. Field numbers are the wire contract:
+// new identifiers are additive, and consumers ignore unknown fields.
+message IdentityPlan {
+  uint32 version = 1;
+  string profile = 2;
+  string package_name = 3;
+  uint32 user_id = 4;
+  string ssaid_key = 5;
+  string serial = 6;
+  repeated string imei = 7;
+  repeated string meid = 8;
+  repeated string imsi = 9;
+  repeated string iccid = 10;
+  string media_drm = 11;
+  string advertising_id = 12;
+  string appset_id = 13;
+  string tac = 14;
+}

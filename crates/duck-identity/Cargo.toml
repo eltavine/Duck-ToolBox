@@ -1,0 +1,24 @@
+[package]
+name = "duck-identity"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Deterministic, format-correct device identity derivation for Device Faker"
+
+[dependencies]
+anyhow.workspace = true
+hex.workspace = true
+hmac = "0.13.0"
+hkdf.workspace = true
+prost = "0.14"
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+
+[build-dependencies]
+prost-build = "0.14"
+protox = "0.9"
+
+[lints]
+workspace = true

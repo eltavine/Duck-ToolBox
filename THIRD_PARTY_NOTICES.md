@@ -31,6 +31,14 @@ and licenses accompany the combined library. Source revisions and retrieval
 instructions are recorded in the component's NOTICE and README. The MIT
 `duck-misc` management crate does not link this component.
 
+The shared ART hook backend in `components/art-hooks` owns the single LSPlant and
+ShadowHook initialization used by language spoofing and Device Identity. It was
+extracted from the language component without changing the upstream dependency
+revisions. Device Identity's Java hooks and native installer live in
+`components/device-identity` and are GPL-3.0-only like the composite library.
+Its deterministic derivation crate `crates/duck-identity` is independently
+written MIT code and is embedded in the GPL engine as a source dependency.
+
 Existing third-party notices, including `module/licenses/rkp-v1-oracle.txt`, remain
 applicable to their respective components.
 

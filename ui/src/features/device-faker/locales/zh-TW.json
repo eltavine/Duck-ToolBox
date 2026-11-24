@@ -113,5 +113,7 @@
     "existing": "已新增",
     "selected": "已選取 {count} 個應用程式",
     "add": "新增所選應用程式"
-  }
+  },
+  "randomDeviceId": "隨機裝置 ID",
+  "randomDeviceIdHelp": "為此設定衍生穩定且合理的裝置識別碼；儲存與啟用仍然分開。"
 }

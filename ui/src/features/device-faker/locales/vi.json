@@ -113,5 +113,7 @@
     "existing": "Đã thêm",
     "selected": "Đã chọn: {count}",
     "add": "Thêm ứng dụng đã chọn"
-  }
+  },
+  "randomDeviceId": "ID thiết bị ngẫu nhiên",
+  "randomDeviceIdHelp": "Tạo các mã định danh ổn định và hợp lý cho hồ sơ này. Việc lưu và bật vẫn tách biệt."
 }

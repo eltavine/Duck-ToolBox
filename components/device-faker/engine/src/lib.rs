@@ -21,6 +21,9 @@ mod process_identity;
 mod prop_backend;
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Mutex;
+
+use base64::Engine as _;
 
 use activation::Activation;
 use companion::{SessionTarget, handle_companion_request, spoof_system_props_via_companion};
@@ -36,6 +39,21 @@ use zygisk_api::{
 
 #[derive(Default)]
 struct MyModule;
+
+/// Identity payload resolved in `pre_app_specialize` and consumed after ART is
+/// ready. Each application process resolves exactly one target.
+static IDENTITY: Mutex<Option<(String, Vec<u8>)>> = Mutex::new(None);
+
+#[cfg(target_os = "android")]
+unsafe extern "C" {
+    fn duck_identity_install(
+        env: *mut jni::sys::JNIEnv,
+        plan: *const std::ffi::c_char,
+        plan_len: usize,
+        dex: *const u8,
+        dex_len: usize,
+    ) -> std::ffi::c_int;
+}
 
 impl ZygiskModule for MyModule {
     type Api = V4;
@@ -70,9 +88,22 @@ impl ZygiskModule for MyModule {
     fn post_app_specialize(
         &self,
         mut api: ZygiskApi<V4>,
-        _env: EnvUnowned,
+        mut env: EnvUnowned,
         _args: &<V4 as ZygiskRaw>::AppSpecializeArgs,
     ) {
+        #[cfg(target_os = "android")]
+        {
+            let payload = IDENTITY.lock().ok().and_then(|mut slot| slot.take());
+            let resident = payload
+                .as_ref()
+                .is_some_and(|(plan, dex)| MyModule::install_identity(&mut env, plan, dex));
+            // Installing hooks leaves LSPlant/ShadowHook patches in ART, so the
+            // shared object must stay mapped for the process lifetime.
+            if !resident {
+                api.set_option(ZygiskOption::DlCloseModuleLibrary);
+            }
+        }
+        #[cfg(not(target_os = "android"))]
         api.set_option(ZygiskOption::DlCloseModuleLibrary);
     }
 
@@ -104,6 +135,7 @@ impl MyModule {
             profile: mut merged,
             debug,
             warnings,
+            identity,
         } = match load_profile(api, &package_with_user) {
             Ok(Some(snapshot)) => snapshot,
             Ok(None) => {
@@ -124,6 +156,23 @@ impl MyModule {
         configure_log_level(debug);
         for warning in warnings {
             warn!("{warning}");
+        }
+
+        let mut identity_ready = false;
+        let mut identity_serial = None;
+        if let Some(payload) = &identity {
+            match base64::engine::general_purpose::STANDARD.decode(&payload.dex) {
+                Ok(dex) if !dex.is_empty() => {
+                    identity_serial = Some(payload.serial.clone());
+                    identity_ready = IDENTITY
+                        .lock()
+                        .map(|mut slot| {
+                            *slot = Some((payload.plan.clone(), dex));
+                        })
+                        .is_ok();
+                }
+                _ => warn!("Random device IDs were skipped: the module DEX payload is invalid"),
+            }
         }
 
         // Configuration and package resolution must not revive an older enable generation.
@@ -147,7 +196,14 @@ impl MyModule {
 
         // ── 统一执行流（按需调度）──────────────────────────────────────────
         // JNI and property adapters consume the same final plan, including explicit overrides.
-        let (prop_map, explicit_props) = Config::build_merged_property_map_with_explicit(&merged);
+        let (mut prop_map, explicit_props) =
+            Config::build_merged_property_map_with_explicit(&merged);
+        if let Some(serial) = &identity_serial {
+            // Build.SERIAL, `getprop ro.serialno` and getSerial() must agree.
+            // The derived serial wins over an explicit profile property because
+            // a partial override would make the three surfaces disagree.
+            prop_map.insert("ro.serialno".to_owned(), serial.clone());
+        }
         hook_build_fields(env, &prop_map)?;
         if debug {
             info!("Build fields faked successfully");
@@ -267,9 +323,32 @@ impl MyModule {
             warn!("Unreadable-context property synth failed: {e:#}");
         }
 
-        // ③ DlClose（始终执行）
-        api.set_option(ZygiskOption::DlCloseModuleLibrary);
+        // ③ DlClose：身份 hook 需要 LSPlant/ShadowHook 保持映射到进程结束。
+        if !identity_ready {
+            api.set_option(ZygiskOption::DlCloseModuleLibrary);
+        }
         Ok(())
+    }
+
+    #[cfg(target_os = "android")]
+    fn install_identity(env: &mut EnvUnowned, plan: &str, dex: &[u8]) -> bool {
+        let Ok(plan) = std::ffi::CString::new(plan) else {
+            return false;
+        };
+        let length = plan.as_bytes().len();
+        env.with_env(|jenv| {
+            let code = unsafe {
+                duck_identity_install(
+                    jenv.get_raw(),
+                    plan.as_ptr(),
+                    length,
+                    dex.as_ptr(),
+                    dex.len(),
+                )
+            };
+            Ok::<_, jni::errors::Error>(code >= 1)
+        })
+        .resolve::<crate::jni_policy::ClearAndDefault>()
     }
 
     fn extract_android_user_id(args: &<V4 as ZygiskRaw>::AppSpecializeArgs) -> u32 {

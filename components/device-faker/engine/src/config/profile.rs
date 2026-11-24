@@ -6,6 +6,13 @@ use serde::{Deserialize, Serialize, Serializer};
 pub const DPI_MIN: u32 = 120;
 pub const DPI_MAX: u32 = 640;
 
+/// Validates the 32-byte identity seed used for deterministic derivation.
+pub fn valid_identity_seed(value: &str) -> bool {
+    value.len() == 64
+        && value.bytes().all(|byte| byte.is_ascii_hexdigit())
+        && !value.bytes().all(|byte| byte == b'0')
+}
+
 pub fn parse_sdk_override(value: &str) -> Result<i32> {
     let sdk = value.parse::<i32>().ok().filter(|sdk| *sdk > 0);
     match sdk {

@@ -8,8 +8,10 @@ import { useFakerI18n } from "../i18n"
 import { profileSnippet } from "../profile"
 import PresetPicker from "../presets/PresetPicker.vue"
 import { fieldsFromPreset, type DevicePreset } from "../presets/catalog"
+import { pixel7 } from "../presets/pixel7"
 import AppPicker from "../apps/AppPicker.vue"
 import { appendPackageKeys } from "../apps/selection"
+import { Switch } from "@/components/ui/switch"
 
 const emit = defineEmits<{ append: [content: string] }>()
 const { t } = useFakerI18n()
@@ -22,7 +24,8 @@ watch(picking, async (open) => {
   await nextTick()
   pickerButton.value?.$el.focus()
 })
-const fields = ref(fieldsFromPreset())
+const fields = ref(fieldsFromPreset(pixel7))
+const randomDeviceId = ref(false)
 const primaryFields = [
   "manufacturer",
   "brand",
@@ -47,7 +50,12 @@ async function loadPreset(preset: DevicePreset) {
 }
 function add() {
   try {
-    emit("append", profileSnippet(name.value, packages.value, fields.value))
+    emit(
+      "append",
+      profileSnippet(name.value, packages.value, fields.value, {
+        randomDeviceId: randomDeviceId.value,
+      }),
+    )
     error.value = ""
   } catch {
     error.value = t("profileRequired")
@@ -128,6 +136,16 @@ function add() {
           /></label>
         </div>
       </details>
+      <div
+        class="flex items-start justify-between gap-4 rounded-xl border p-[12px]"
+        :aria-label="t('randomDeviceId')"
+      >
+        <div class="min-w-0">
+          <p class="text-sm font-medium">{{ t("randomDeviceId") }}</p>
+          <p class="text-muted-foreground mt-1 text-xs leading-5">{{ t("randomDeviceIdHelp") }}</p>
+        </div>
+        <Switch v-model="randomDeviceId" :aria-label="t('randomDeviceId')" />
+      </div>
       <p v-if="error" role="alert" class="text-destructive text-sm">{{ error }}</p>
       <Button variant="outline" @click="add">{{ t("append") }}</Button>
     </div>

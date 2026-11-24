@@ -4,6 +4,7 @@ use crate::{
     gate,
 };
 use anyhow::{Context, Result, ensure};
+use base64::Engine as _;
 use serde::{Deserialize, Serialize};
 use std::{io::Read, path::Path};
 
@@ -13,6 +14,17 @@ pub struct Activation {
     pub profile: MergedAppConfig,
     pub debug: bool,
     pub warnings: Vec<String>,
+    /// Process-local identity projection and the DEX that carries its hook
+    /// class. The zygote domain cannot read the module payload directly.
+    #[serde(default)]
+    pub identity: Option<IdentityPayload>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct IdentityPayload {
+    pub plan: String,
+    pub dex: String,
+    pub serial: String,
 }
 
 pub fn resolve_at(root: &Path, package: &str) -> Result<Option<Activation>> {
@@ -54,12 +66,61 @@ pub fn resolve_at(root: &Path, package: &str) -> Result<Option<Activation>> {
     if gate::activation_at(root).as_deref() != Some(generation.as_str()) {
         return Ok(None);
     }
+    let mut identity = None;
+    if profile.random_device_id {
+        match config.identity.seed.as_deref() {
+            Some(seed) => {
+                let user_id = package
+                    .rsplit_once('@')
+                    .and_then(|(_, value)| value.parse::<u32>().ok())
+                    .unwrap_or(0);
+                let base = package.split('@').next().unwrap_or(package);
+                let family = duck_identity::Family::for_device(
+                    profile.brand.as_deref(),
+                    profile.model.as_deref(),
+                );
+                match duck_identity::derive(seed, &profile.identity_key(), base, user_id, family) {
+                    Ok(plan) => match (plan.to_json(), identity_dex(root)) {
+                        (Ok(plan_json), Some(dex)) => {
+                            identity = Some(IdentityPayload {
+                                plan: plan_json,
+                                dex,
+                                serial: plan.serial,
+                            });
+                        }
+                        (_, None) => warnings.push(
+                            "Random device IDs were skipped: the module DEX payload is unavailable"
+                                .to_owned(),
+                        ),
+                        (Err(error), _) => warnings
+                            .push(format!("Random device IDs could not be encoded: {error}")),
+                    },
+                    Err(error) => warnings.push(format!("Random device IDs were skipped: {error}")),
+                }
+            }
+            None => warnings.push("random_device_id requires an [identity] seed".to_owned()),
+        }
+    }
     Ok(Some(Activation {
         generation,
         profile,
         debug: config.debug,
         warnings,
+        identity,
     }))
+}
+
+/// Reads the module DEX once per resolution. The companion frame is bounded to
+/// 256 KiB, so the encoded payload must stay well below it.
+fn identity_dex(root: &Path) -> Option<String> {
+    const MAX_DEX: u64 = 128 * 1024;
+    let path = root.join("data/adb/modules/duck-toolbox/play-integrity/classes.dex");
+    let metadata = std::fs::metadata(&path).ok()?;
+    if !metadata.is_file() || metadata.len() == 0 || metadata.len() > MAX_DEX {
+        return None;
+    }
+    let bytes = std::fs::read(path).ok()?;
+    Some(base64::engine::general_purpose::STANDARD.encode(bytes))
 }
 
 #[cfg(test)]

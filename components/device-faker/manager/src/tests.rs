@@ -71,6 +71,46 @@ fn disabling_invalidates_a_stale_enable_without_taking_the_write_lock() {
 }
 
 #[test]
+fn random_device_identity_requires_a_valid_seed() {
+    assert!(
+        crate::config::Config::from_toml("[[apps]]\npackage='com.app'\nrandom_device_id=true")
+            .is_err()
+    );
+    assert!(
+        crate::config::Config::from_toml(&format!(
+            "[[apps]]\npackage='com.app'\nrandom_device_id=true\n[identity]\nseed='{}'",
+            "0".repeat(64)
+        ))
+        .is_err()
+    );
+    assert!(
+        crate::config::Config::from_toml(&format!(
+            "[[apps]]\npackage='com.app'\nrandom_device_id=true\n[identity]\nseed='{}'",
+            "1".repeat(63)
+        ))
+        .is_err()
+    );
+    let config = crate::config::Config::from_toml(&format!(
+        "[[apps]]\npackage='com.app'\nrandom_device_id=true\n[identity]\nseed='{}'",
+        "1".repeat(64)
+    ))
+    .unwrap();
+    assert!(
+        config
+            .get_merged_config("com.app")
+            .expect("merged")
+            .random_device_id
+    );
+    assert!(
+        !crate::config::Config::from_toml("[[apps]]\npackage='com.app'\nmodel='Phone'")
+            .expect("identity is opt-in")
+            .get_merged_config("com.app")
+            .expect("merged")
+            .random_device_id
+    );
+}
+
+#[test]
 fn custom_properties_follow_android_name_and_mutable_value_constraints() {
     for key in [
         "",

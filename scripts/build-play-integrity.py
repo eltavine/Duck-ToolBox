@@ -114,6 +114,8 @@ def main():
     run(sys.executable, ROOT / "scripts/build-device-faker.py", "--sdk", args.sdk)
     env.update({"DUCK_RUNTIME_DIR": str(ROOT / "components/zygisk-runtime"),
                 "DUCK_LANGUAGE_DIR": str(ROOT / "components/language-spoof"),
+                "DUCK_ART_DIR": str(ROOT / "components/art-hooks"),
+                "DUCK_IDENTITY_DIR": str(ROOT / "components/device-identity"),
                 "DUCK_FAKER_LIBRARY": str(ROOT / "target/device-faker/libdevicefaker.a"),
                 "DUCK_FAKER_JAVA": str(ROOT / "components/device-faker/java")})
     wrapper = ENGINE / "android/gradlew"
@@ -152,6 +154,11 @@ def main():
     language_notices.mkdir(parents=True, exist_ok=True)
     for name in ["LICENSE", "NOTICE", "README.md"]:
         shutil.copy2(ROOT / "components/language-spoof" / name, language_notices / name)
+    for component in ["art-hooks", "device-identity"]:
+        notices_dir = ROOT / "module/licenses" / component
+        notices_dir.mkdir(parents=True, exist_ok=True)
+        for name in ["LICENSE", "NOTICE", "README.md"]:
+            shutil.copy2(ROOT / "components" / component / name, notices_dir / name)
     # Maven dependencies' license texts are kept with the source component.
     shutil.copytree(ENGINE / "licenses", notices, dirs_exist_ok=True)
     # Source links identify the same immutable commit as the engine payload.
@@ -171,7 +178,7 @@ def main():
     (payload / "build.json").write_text(json.dumps({
         "upstream_revision": json.loads((ENGINE / "UPSTREAM.json").read_text())["revision"],
         "source_commit": commit,
-        "embedded": {"api": 4, "language_contract": 1, "device_faker_revision": (ROOT / "components/device-faker/UPSTREAM_REVISION").read_text().strip()},
+        "embedded": {"api": 4, "language_contract": 1, "device_identity_contract": 1, "device_faker_revision": (ROOT / "components/device-faker/UPSTREAM_REVISION").read_text().strip()},
         "files": {p.relative_to(ROOT / "module").as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in artifacts},
     }, indent=2) + "\n")
 

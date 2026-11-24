@@ -39,6 +39,8 @@ android {
                 arguments += "-DCMAKE_BUILD_TYPE=Release"
                 arguments += "-DDUCK_RUNTIME_DIR=${System.getenv("DUCK_RUNTIME_DIR") ?: ""}"
                 arguments += "-DDUCK_LANGUAGE_DIR=${System.getenv("DUCK_LANGUAGE_DIR") ?: ""}"
+                arguments += "-DDUCK_ART_DIR=${System.getenv("DUCK_ART_DIR") ?: ""}"
+                arguments += "-DDUCK_IDENTITY_DIR=${System.getenv("DUCK_IDENTITY_DIR") ?: ""}"
                 arguments += "-DDUCK_FAKER_LIBRARY=${System.getenv("DUCK_FAKER_LIBRARY") ?: ""}"
 
                 cppFlags += "-std=c++23"
@@ -56,6 +58,9 @@ android {
     System.getenv("DUCK_LANGUAGE_DIR")?.takeIf { it.isNotBlank() }?.let { source ->
         sourceSets.getByName("main").java.srcDir("$source/java")
     }
+    System.getenv("DUCK_IDENTITY_DIR")?.takeIf { it.isNotBlank() }?.let { source ->
+        sourceSets.getByName("main").java.srcDir("$source/java")
+    }
 
     buildTypes {
         release {
@@ -67,6 +72,9 @@ android {
             }
             System.getenv("DUCK_FAKER_JAVA")?.takeIf { it.isNotBlank() }?.let { source ->
                 proguardFiles(file(source).resolve("../proguard-rules.pro"))
+            }
+            System.getenv("DUCK_IDENTITY_DIR")?.takeIf { it.isNotBlank() }?.let { source ->
+                proguardFiles("$source/proguard-rules.pro")
             }
         }
     }

@@ -93,6 +93,7 @@ jobs:
           cargo fmt --manifest-path components/play-integrity/Cargo.toml --all --check
           cargo clippy --locked --manifest-path components/play-integrity/Cargo.toml --target-dir target/pif-engine --all-targets -- -D warnings
           cargo test --locked --manifest-path components/play-integrity/Cargo.toml --target-dir target/pif-engine
+          cargo test --locked -p duck-identity --target-dir target/identity
       - name: Native parser, companion and Java value tests
         run: |
           python3 scripts/build-play-integrity.py --dependencies-only
@@ -101,6 +102,7 @@ jobs:
           python3 scripts/test-play-integrity-scripts.py
           cargo build --locked --manifest-path components/device-faker/manager/Cargo.toml --target-dir target/device-faker-manager
           python3 scripts/test-prop-handler.py
+          python3 scripts/test-device-identity.py
           python3 scripts/test-zygisk-runtime.py
           python3 scripts/test-language-spoof.py
       - name: Engine scripts
@@ -115,6 +117,8 @@ jobs:
             module/zygisk
             module/licenses/play-integrity
             module/licenses/language-spoof
+            module/licenses/art-hooks
+            module/licenses/device-identity
 
   device-faker:
     name: Embedded Device Faker engine

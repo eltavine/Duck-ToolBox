@@ -33,6 +33,7 @@ custom_props = { "ro.product.model" = "__EMPTY__" }
             &mut server,
             &CompanionResponse {
                 activation: Some(Activation {
+                    identity: None,
                     generation: "initial".into(),
                     profile,
                     debug: true,
