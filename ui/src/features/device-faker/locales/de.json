@@ -115,5 +115,6 @@
     "add": "Ausgewählte Apps hinzufügen"
   },
   "randomDeviceId": "Zufällige Geräte-ID",
-  "randomDeviceIdHelp": "Erzeugt stabile, plausible Kennungen für dieses Profil. Speichern und Aktivieren bleiben getrennt."
+  "randomDeviceIdHelp": "Erzeugt stabile, plausible Kennungen für dieses Profil. Speichern und Aktivieren bleiben getrennt.",
+  "keymintNote": "KeyMint-Attestierungs-IDs benötigen OhMyKeymint und ein provisionierbares Gerät."
 }

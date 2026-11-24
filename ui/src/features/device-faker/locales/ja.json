@@ -115,5 +115,6 @@
     "add": "選択したアプリを追加"
   },
   "randomDeviceId": "ランダムなデバイス ID",
-  "randomDeviceIdHelp": "このプロファイル用に安定した妥当な識別子を生成します。保存と有効化は別操作です。"
+  "randomDeviceIdHelp": "このプロファイル用に安定した妥当な識別子を生成します。保存と有効化は別操作です。",
+  "keymintNote": "KeyMint 証明 ID には OhMyKeymint と書き込み可能なデバイスが必要です。"
 }

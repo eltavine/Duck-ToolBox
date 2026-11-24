@@ -10,6 +10,12 @@
   placeholder/denied results.
 - Start new profiles from a built-in Pixel 7 identity with matching hardware,
   SoC, display and build fields.
+- Derive MAC, sensor, storage-volume, MediaStore generation, WebView user agent,
+  Google Play advertising/app-set, Firebase installation and Vulkan UUID values
+  from the same seed. Keep device-wide values stable across Android users.
+- Export the matching serial/IMEI/MEID profile for KeyMint ID provisioning;
+  writes remain limited to devices that support OhMyKeymint or another
+  provisionable KeyMint/Keymaster trustlet.
 
 ## 0.2.2-Stable - 2026-11-09
 

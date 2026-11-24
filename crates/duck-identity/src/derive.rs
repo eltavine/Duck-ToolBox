@@ -5,6 +5,7 @@
 //! changing its derived bytes, and there is no shared mutable state.
 
 use anyhow::{Context, Result, bail};
+use base64::Engine as _;
 use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
@@ -41,6 +42,14 @@ impl Family {
     }
 }
 
+/// Display values used by surfaces that need a human-readable device identity.
+#[derive(Clone, Copy, Debug)]
+pub struct DeviceInfo<'a> {
+    pub model: &'a str,
+    pub build_id: &'a str,
+    pub android_version: &'a str,
+}
+
 /// Derives a complete plan from a 32-byte hexadecimal seed.
 ///
 /// `profile` identifies the logical fake device (for example brand/model/product)
@@ -52,6 +61,7 @@ pub fn derive(
     package: &str,
     user_id: u32,
     family: Family,
+    device: DeviceInfo<'_>,
 ) -> Result<IdentityPlan> {
     let seed = decode_seed(seed_hex)?;
     let user = user_id.to_string();
@@ -133,6 +143,68 @@ pub fn derive(
     let mut appset = [0u8; 16];
     expand(&seed, "appset-id", &app_context, &mut appset);
 
+    // 16 bytes encode as the 22-character URL-safe ID used by Firebase.
+    let mut firebase = [0u8; 16];
+    expand(&seed, "firebase-id", &app_context, &mut firebase);
+    let firebase_id = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(firebase);
+
+    // A locally administered unicast address, matching Android's randomized
+    // Wi-Fi MAC convention rather than a factory address.
+    let mut mac = [0u8; 6];
+    expand(&seed, "mac", &device_context, &mut mac);
+    mac[0] = (mac[0] & 0xfc) | 0x02;
+    let mut bluetooth_mac = [0u8; 6];
+    expand(&seed, "bluetooth-mac", &device_context, &mut bluetooth_mac);
+    bluetooth_mac[0] = (bluetooth_mac[0] & 0xfc) | 0x02;
+
+    let mut mac_key = [0u8; 32];
+    expand(&seed, "mac-key", &device_context, &mut mac_key);
+    let mut sensor_key = [0u8; 32];
+    expand(&seed, "sensor-key", &app_context, &mut sensor_key);
+    let mut storage_key = [0u8; 32];
+    expand(&seed, "storage-key", &device_context, &mut storage_key);
+
+    let mut vulkan_device_uuid = [0u8; 16];
+    expand(
+        &seed,
+        "vulkan-device-uuid",
+        &device_context,
+        &mut vulkan_device_uuid,
+    );
+    let mut vulkan_driver_uuid = [0u8; 16];
+    expand(
+        &seed,
+        "vulkan-driver-uuid",
+        &device_context,
+        &mut vulkan_driver_uuid,
+    );
+    let mut vulkan_pipeline_uuid = [0u8; 16];
+    expand(
+        &seed,
+        "vulkan-pipeline-uuid",
+        &device_context,
+        &mut vulkan_pipeline_uuid,
+    );
+
+    let mut generation = [0u8; 8];
+    expand(
+        &seed,
+        "media-store-generation",
+        &device_context,
+        &mut generation,
+    );
+    let media_store_generation =
+        (u64::from_be_bytes(generation) & 0x7fff_ffff_ffff_ffff).max(1) as i64;
+
+    let model = nonempty(device.model, "Pixel 7");
+    let build_id = nonempty(device.build_id, "CP4A.261105.040.A1");
+    let android_version = nonempty(device.android_version, "17");
+    let webview_user_agent = format!(
+        "Mozilla/5.0 (Linux; Android {android_version}; {model} Build/{build_id}; wv) \
+AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.7339.207 \
+Mobile Safari/537.36"
+    );
+
     Ok(IdentityPlan {
         version: CONTRACT,
         profile: profile.to_owned(),
@@ -148,7 +220,26 @@ pub fn derive(
         advertising_id: format::uuid_v4(&advertising),
         appset_id: format::uuid_v4(&appset),
         tac: family.tac().to_owned(),
+        firebase_id,
+        mac: format::mac(&mac),
+        mac_key: format::hex_lower(&mac_key),
+        sensor_key: format::hex_lower(&sensor_key),
+        storage_key: format::hex_lower(&storage_key),
+        vulkan_device_uuid: format::hex_lower(&vulkan_device_uuid),
+        vulkan_driver_uuid: format::hex_lower(&vulkan_driver_uuid),
+        vulkan_pipeline_uuid: format::hex_lower(&vulkan_pipeline_uuid),
+        webview_user_agent,
+        media_store_generation,
+        bluetooth_mac: format::mac(&bluetooth_mac),
     })
+}
+
+fn nonempty<'a>(value: &'a str, fallback: &'a str) -> &'a str {
+    if value.trim().is_empty() {
+        fallback
+    } else {
+        value.trim()
+    }
 }
 
 fn decode_seed(value: &str) -> Result<[u8; 32]> {

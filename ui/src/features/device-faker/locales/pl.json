@@ -115,5 +115,6 @@
     "add": "Dodaj wybrane aplikacje"
   },
   "randomDeviceId": "Losowy identyfikator urządzenia",
-  "randomDeviceIdHelp": "Tworzy stabilne i wiarygodne identyfikatory dla tego profilu. Zapisywanie i włączanie pozostają osobne."
+  "randomDeviceIdHelp": "Tworzy stabilne i wiarygodne identyfikatory dla tego profilu. Zapisywanie i włączanie pozostają osobne.",
+  "keymintNote": "Identyfikatory atestacji KeyMint wymagają OhMyKeymint i urządzenia z obsługą zapisu."
 }

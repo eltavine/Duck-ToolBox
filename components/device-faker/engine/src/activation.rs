@@ -90,7 +90,19 @@ pub fn resolve_at(root: &Path, package: &str) -> Result<Option<Activation>> {
                     profile.brand.as_deref(),
                     profile.model.as_deref(),
                 );
-                match duck_identity::derive(seed, &profile.identity_key(), base, user_id, family) {
+                let device = duck_identity::DeviceInfo {
+                    model: profile.model.as_deref().unwrap_or("Pixel 7"),
+                    build_id: profile.build_id.as_deref().unwrap_or("CP4A.261105.040.A1"),
+                    android_version: profile.android_version.as_deref().unwrap_or("17"),
+                };
+                match duck_identity::derive(
+                    seed,
+                    &profile.identity_key(),
+                    base,
+                    user_id,
+                    family,
+                    device,
+                ) {
                     Ok(plan) => match (plan.to_json(), identity_dex(root)) {
                         (Ok(plan_json), Some(dex)) => {
                             identity = Some(IdentityPayload {

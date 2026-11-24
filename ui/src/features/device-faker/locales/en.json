@@ -115,5 +115,6 @@
     "add": "Add selected apps"
   },
   "randomDeviceId": "Random device ID",
-  "randomDeviceIdHelp": "Derives stable, plausible identifiers for this profile. Saving and enabling stay separate."
+  "randomDeviceIdHelp": "Derives stable, plausible identifiers for this profile. Saving and enabling stay separate.",
+  "keymintNote": "KeyMint attestation IDs require OhMyKeymint and a provisionable device."
 }

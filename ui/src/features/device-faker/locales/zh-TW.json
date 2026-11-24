@@ -115,5 +115,6 @@
     "add": "新增所選應用程式"
   },
   "randomDeviceId": "隨機裝置 ID",
-  "randomDeviceIdHelp": "為此設定衍生穩定且合理的裝置識別碼；儲存與啟用仍然分開。"
+  "randomDeviceIdHelp": "為此設定衍生穩定且合理的裝置識別碼；儲存與啟用仍然分開。",
+  "keymintNote": "KeyMint 證明 ID 需要 OhMyKeymint，且裝置支援寫入。"
 }

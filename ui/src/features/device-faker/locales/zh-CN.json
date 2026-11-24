@@ -115,5 +115,6 @@
     "add": "添加所选应用"
   },
   "randomDeviceId": "随机设备 ID",
-  "randomDeviceIdHelp": "为该配置派生稳定且合理的设备标识；保存与启用仍然独立。"
+  "randomDeviceIdHelp": "为该配置派生稳定且合理的设备标识；保存与启用仍然独立。",
+  "keymintNote": "KeyMint 证明 ID 需要 OhMyKeymint 且设备支持写入。"
 }

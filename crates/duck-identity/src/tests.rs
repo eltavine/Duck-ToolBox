@@ -1,8 +1,16 @@
-use crate::derive::{Family, derive, ssaid};
+use crate::derive::{DeviceInfo, Family, derive, ssaid};
 use crate::format::{luhn_check_digit, luhn_valid};
 use crate::{CONTRACT, IdentityPlan};
 
 const SEED: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+
+fn device() -> DeviceInfo<'static> {
+    DeviceInfo {
+        model: "Pixel 7",
+        build_id: "CP4A.261105.040.A1",
+        android_version: "17",
+    }
+}
 
 fn plan() -> IdentityPlan {
     derive(
@@ -11,6 +19,7 @@ fn plan() -> IdentityPlan {
         "com.example.app",
         0,
         Family::Pixel,
+        device(),
     )
     .expect("valid plan")
 }
@@ -28,6 +37,7 @@ fn derivation_is_stable_and_domain_separated() {
         "com.example.app",
         0,
         Family::Pixel,
+        device(),
     )
     .expect("valid plan");
     assert_ne!(first.ssaid_key, other_profile.ssaid_key);
@@ -40,6 +50,7 @@ fn derivation_is_stable_and_domain_separated() {
         "com.example.app",
         10,
         Family::Pixel,
+        device(),
     )
     .expect("valid plan");
     assert_ne!(first.ssaid_key, other_user.ssaid_key);
@@ -56,11 +67,21 @@ fn derivation_is_stable_and_domain_separated() {
         "com.example.other",
         0,
         Family::Pixel,
+        device(),
     )
     .expect("valid plan");
     assert_eq!(first.ssaid_key, other_package.ssaid_key);
     assert_ne!(first.media_drm, other_package.media_drm);
     assert_ne!(first.advertising_id, other_package.advertising_id);
+    assert_eq!(first.mac, other_package.mac);
+    assert_eq!(first.vulkan_device_uuid, other_package.vulkan_device_uuid);
+    assert_ne!(first.sensor_key, other_package.sensor_key);
+    assert_eq!(first.storage_key, other_package.storage_key);
+    assert_ne!(first.firebase_id, other_package.firebase_id);
+    assert_eq!(
+        first.media_store_generation,
+        other_package.media_store_generation
+    );
 
     let other_seed = derive(
         &"22".repeat(32),
@@ -68,6 +89,7 @@ fn derivation_is_stable_and_domain_separated() {
         "com.example.app",
         0,
         Family::Pixel,
+        device(),
     )
     .expect("valid plan");
     assert_ne!(first.ssaid_key, other_seed.ssaid_key);
@@ -134,6 +156,34 @@ fn identifiers_follow_platform_formats() {
     assert_eq!(plan.tac, "35444980");
     assert_eq!(plan.package_name, "com.example.app");
     assert_eq!(plan.user_id, 0);
+
+    // The additional fingerprint surfaces stay format-correct and scoped.
+    assert_eq!(plan.firebase_id.len(), 22);
+    assert!(
+        plan.firebase_id
+            .chars()
+            .all(|value| value.is_ascii_alphanumeric() || value == '-' || value == '_')
+    );
+    assert_eq!(plan.mac.len(), 17);
+    let first_mac_octet = u8::from_str_radix(&plan.mac[..2], 16).expect("MAC octet");
+    assert_eq!(first_mac_octet & 0x03, 0x02);
+    assert_eq!(plan.bluetooth_mac.len(), 17);
+    assert_ne!(plan.mac, plan.bluetooth_mac);
+    for key in [&plan.mac_key, &plan.sensor_key, &plan.storage_key] {
+        assert_eq!(key.len(), 64);
+        assert!(key.chars().all(|value| value.is_ascii_hexdigit()));
+    }
+    for uuid in [
+        &plan.vulkan_device_uuid,
+        &plan.vulkan_driver_uuid,
+        &plan.vulkan_pipeline_uuid,
+    ] {
+        assert_eq!(uuid.len(), 32);
+    }
+    assert!(plan.webview_user_agent.contains("Android 17"));
+    assert!(plan.webview_user_agent.contains("Pixel 7"));
+    assert!(plan.webview_user_agent.contains("Build/CP4A.261105.040.A1"));
+    assert!(plan.media_store_generation > 0);
 }
 
 #[test]
@@ -156,14 +206,40 @@ fn rejects_invalid_seeds() {
         &"11".repeat(31),
         &"11".repeat(33),
     ] {
-        assert!(derive(value, "profile", "com.example.app", 0, Family::Generic).is_err());
+        assert!(
+            derive(
+                value,
+                "profile",
+                "com.example.app",
+                0,
+                Family::Generic,
+                device()
+            )
+            .is_err()
+        );
     }
 }
 
 #[test]
 fn family_only_changes_visible_number_ranges() {
-    let pixel = derive(SEED, "profile", "com.example.app", 0, Family::Pixel).expect("pixel");
-    let generic = derive(SEED, "profile", "com.example.app", 0, Family::Generic).expect("generic");
+    let pixel = derive(
+        SEED,
+        "profile",
+        "com.example.app",
+        0,
+        Family::Pixel,
+        device(),
+    )
+    .expect("pixel");
+    let generic = derive(
+        SEED,
+        "profile",
+        "com.example.app",
+        0,
+        Family::Generic,
+        device(),
+    )
+    .expect("generic");
     assert_eq!(pixel.serial, generic.serial);
     assert_eq!(pixel.ssaid_key, generic.ssaid_key);
     assert_ne!(pixel.imei, generic.imei);

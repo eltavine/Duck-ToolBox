@@ -8,6 +8,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / "components/device-identity/java/dev/duck/toolbox/identity/IdentityHooks.java"
 NATIVE = ROOT / "components/device-identity/native/install.cpp"
+VULKAN = ROOT / "components/device-identity/native/vulkan.cpp"
 PROTO = ROOT / "crates/duck-identity/proto/identity.proto"
 
 # Every public identifier named in the research document must be covered.
@@ -23,6 +24,17 @@ HOOKS = [
     "getSimSerialNumber",
     "getTypeAllocationCode",
     "getPrimaryImei",
+    "getMacAddress",
+    "getHardwareAddress",
+    "getAddress",
+    "getUuid",
+    "getGeneration",
+    "loadUrl",
+    "installVulkan",
+    "AdvertisingIdClient",
+    "AppSetIdInfo",
+    "AdId",
+    "FirebaseInstallations",
 ]
 FORBIDDEN = ["putString(", "SystemProperties.set", "Settings.Secure.put", "setprop"]
 
@@ -38,6 +50,10 @@ def main():
         "Ssaid.material",
         "Ssaid.compute",
         '"unknown".equals(value)',
+        "installVulkan",
+        "Ids.sensorId",
+        "Ids.volumeUuid",
+        "Ids.mac",
     ]:
         assert token in source, f"missing contract token: {token}"
     # The component is read-only: it must never write platform state.
@@ -51,6 +67,7 @@ def main():
     native = NATIVE.read_text()
     for token in ["IdentityHooks", "duck_identity_install", "RegisterNatives"]:
         assert token in native, token
+    assert "vkGetPhysicalDeviceProperties" in VULKAN.read_text()
 
     subprocess.run(
         ["cargo", "test", "--locked", "-p", "duck-identity"],
@@ -69,12 +86,19 @@ def main():
                 "-d",
                 directory,
                 str(component / "java/dev/duck/toolbox/identity/Ssaid.java"),
+                str(component / "java/dev/duck/toolbox/identity/Ids.java"),
                 str(component / "tests/SsaidTest.java"),
+                str(component / "tests/IdsTest.java"),
             ],
             check=True,
         )
         subprocess.run(
             ["java", "-cp", directory, "dev.duck.toolbox.identity.SsaidTest"],
+            check=True,
+            timeout=10,
+        )
+        subprocess.run(
+            ["java", "-cp", directory, "dev.duck.toolbox.identity.IdsTest"],
             check=True,
             timeout=10,
         )

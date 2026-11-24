@@ -9,6 +9,7 @@ publish = false
 [workspace]
 
 [dependencies]
+duck-identity = { path = "../../../crates/duck-identity" }
 libc = "0.2.191"
 anyhow = "1.0.104"
 serde = { version = "1.0.229", features = ["derive"] }
@@ -20,7 +21,6 @@ tempfile = "3.27.0"
 
 [dev-dependencies]
 base64 = "0.22"
-duck-identity = { path = "../../../crates/duck-identity" }
 jni = { version = "0.22.4", default-features = false }
 log = "0.4.35"
 

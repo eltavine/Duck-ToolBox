@@ -38,6 +38,26 @@ brand = "Direct"
     assert!(!summary["global_effects"].as_bool().unwrap());
 }
 #[test]
+fn keymint_profile_exports_the_derived_device_identifiers() {
+    let (_root, paths) = fixture();
+    std::fs::create_dir_all(paths.data.join("config")).unwrap();
+    let seed = "11".repeat(32);
+    std::fs::write(
+        paths.data.join("config/config.toml"),
+        format!(
+            "[[apps]]\npackage='com.example.app'\nbrand='google'\nmodel='Pixel 7'\nrandom_device_id=true\n[identity]\nseed='{seed}'\n"
+        ),
+    )
+    .unwrap();
+    let value = keymint_profile(&paths).unwrap();
+    assert_eq!(value["serial"].as_str().map(str::len), Some(14));
+    assert_eq!(value["imei"].as_str().map(str::len), Some(15));
+    assert_eq!(value["imei2"].as_str().map(str::len), Some(15));
+    assert_eq!(value["meid"].as_str().map(str::len), Some(14));
+    assert!(value["supported"].as_str().unwrap().contains("OhMyKeymint"));
+}
+
+#[test]
 fn validation_rejects_invalid_targets_and_density_and_reports_global_changes() {
     for content in [
         "[[apps]]\nmodel='No package'",

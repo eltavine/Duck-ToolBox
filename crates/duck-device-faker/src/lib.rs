@@ -36,6 +36,8 @@ pub enum Command {
     Restore(Input),
     Enable(Input),
     Disable,
+    /// Export the configured random profile for KeyMint ID provisioning.
+    KeymintProfile,
 }
 fn run(command: Command, ctx: &Context) -> CommandResult {
     let (operation, input) = match command {
@@ -48,6 +50,7 @@ fn run(command: Command, ctx: &Context) -> CommandResult {
         Command::Restore(v) => ("restore", Some(v)),
         Command::Enable(v) => ("enable", Some(v)),
         Command::Disable => ("disable", None),
+        Command::KeymintProfile => ("keymint-profile", None),
     };
     let label = match operation {
         "status" => "device-faker.status",
@@ -59,6 +62,7 @@ fn run(command: Command, ctx: &Context) -> CommandResult {
         "restore-preview" => "device-faker.restore-preview",
         "enable" => "device-faker.enable",
         "disable" => "device-faker.disable",
+        "keymint-profile" => "device-faker.keymint-profile",
         _ => unreachable!(),
     };
     let result = (|| -> Result<Value> {

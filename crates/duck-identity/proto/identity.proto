@@ -19,4 +19,15 @@ message IdentityPlan {
   string advertising_id = 12;
   string appset_id = 13;
   string tac = 14;
+  string firebase_id = 15;
+  string mac = 16;
+  string mac_key = 17;
+  string sensor_key = 18;
+  string storage_key = 19;
+  string vulkan_device_uuid = 20;
+  string vulkan_driver_uuid = 21;
+  string vulkan_pipeline_uuid = 22;
+  string webview_user_agent = 23;
+  int64 media_store_generation = 24;
+  string bluetooth_mac = 25;
 }

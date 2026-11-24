@@ -72,6 +72,15 @@ pub fn iccid(payload: &str) -> String {
     format!("{payload}{check}")
 }
 
+/// Colon-separated lowercase MAC address.
+pub fn mac(bytes: &[u8; 6]) -> String {
+    bytes
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<Vec<_>>()
+        .join(":")
+}
+
 /// RFC 4122 version 4 UUID from raw entropy.
 pub fn uuid_v4(bytes: &[u8; 16]) -> String {
     let mut value = *bytes;

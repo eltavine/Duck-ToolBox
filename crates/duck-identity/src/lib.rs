@@ -20,7 +20,7 @@ mod proto {
 #[cfg(test)]
 mod tests;
 
-pub use derive::{Family, derive, ssaid};
+pub use derive::{DeviceInfo, Family, derive, ssaid};
 pub use format::{alnum, digits, hex_lower, hex_upper, luhn_check_digit, luhn_valid, uuid_v4};
 pub use proto::IdentityPlan;
 

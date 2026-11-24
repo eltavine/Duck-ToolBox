@@ -140,6 +140,7 @@ name = "duck-identity"
 version = "0.2.2-Stable"
 dependencies = [
  "anyhow",
+ "base64",
  "hex",
  "hkdf",
  "hmac",

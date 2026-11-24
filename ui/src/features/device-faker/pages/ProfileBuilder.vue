@@ -149,6 +149,7 @@ function add() {
         <div class="min-w-0">
           <p class="text-sm font-medium">{{ t("randomDeviceId") }}</p>
           <p class="text-muted-foreground mt-1 text-xs leading-5">{{ t("randomDeviceIdHelp") }}</p>
+          <p class="text-muted-foreground mt-1 text-xs leading-5">{{ t("keymintNote") }}</p>
         </div>
         <Switch v-model="randomDeviceId" :aria-label="t('randomDeviceId')" />
       </div>

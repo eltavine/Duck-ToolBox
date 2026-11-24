@@ -115,5 +115,6 @@
     "add": "선택한 앱 추가"
   },
   "randomDeviceId": "무작위 기기 ID",
-  "randomDeviceIdHelp": "이 프로필에 대해 안정적이고 그럴듯한 식별자를 생성합니다. 저장과 활성화는 별개입니다."
+  "randomDeviceIdHelp": "이 프로필에 대해 안정적이고 그럴듯한 식별자를 생성합니다. 저장과 활성화는 별개입니다.",
+  "keymintNote": "KeyMint 증명 ID는 OhMyKeymint와 쓰기 가능한 기기가 필요합니다."
 }

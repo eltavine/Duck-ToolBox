@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "identity.hpp"
 #include "art_hooks.hpp"
+#include "vulkan.hpp"
 
 #include <android/log.h>
 #include <mutex>
@@ -60,8 +61,11 @@ extern "C" int duck_identity_install(JNIEnv *env, const char *plan, size_t plan_
          const_cast<char *>(
              "(Ljava/lang/reflect/Method;Ljava/lang/Object;Ljava/lang/reflect/Method;)"
              "Ljava/lang/reflect/Method;"),
-         reinterpret_cast<void *>(duck::art::hook)}};
-    if (env->RegisterNatives(hooks, methods, 1) != JNI_OK) {
+         reinterpret_cast<void *>(duck::art::hook)},
+        {const_cast<char *>("installVulkan"), const_cast<char *>("([B[B[B)Z"),
+         reinterpret_cast<void *>(
+             Java_dev_duck_toolbox_identity_IdentityHooks_installVulkan)}};
+    if (env->RegisterNatives(hooks, methods, 2) != JNI_OK) {
         env->ExceptionClear();
         return 1;
     }

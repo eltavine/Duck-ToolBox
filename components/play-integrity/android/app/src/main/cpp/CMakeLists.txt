@@ -37,7 +37,7 @@ include_directories(
 
 add_library(${CMAKE_PROJECT_NAME} SHARED main.cpp companion.cpp config.cpp property_hook.cpp private_properties.cpp java_injection.cpp observation.cpp ${PIF_VENDOR_DIR}/local_cxa_atexit_finalize_impl/atexit.cpp ${SHADOWHOOK_SRC} ${SHADOWHOOK_ARCH_SRC})
 
-target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE log)
+target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE log dl)
 
 set(PIF_MODULE_DIR "/data/adb/modules/duck-toolbox/play-integrity" CACHE STRING "Engine payload directory")
 set(PIF_DATA_DIR "/data/adb/play-integrity" CACHE STRING "Engine state directory")
@@ -68,7 +68,9 @@ set(DUCK_IDENTITY_DIR "" CACHE PATH "Process-local device identity source")
 if(NOT EXISTS "${DUCK_IDENTITY_DIR}/native/install.cpp")
     message(FATAL_ERROR "Build with the device identity component")
 endif()
-target_sources(${CMAKE_PROJECT_NAME} PRIVATE ${DUCK_IDENTITY_DIR}/native/install.cpp)
+target_sources(${CMAKE_PROJECT_NAME} PRIVATE
+    ${DUCK_IDENTITY_DIR}/native/install.cpp
+    ${DUCK_IDENTITY_DIR}/native/vulkan.cpp)
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${DUCK_IDENTITY_DIR}/native)
 set(DUCK_LANGUAGE_DIR "" CACHE PATH "Process-local language spoofing source")
 if(NOT EXISTS "${DUCK_LANGUAGE_DIR}/native/entry.cpp")

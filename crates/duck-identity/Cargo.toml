@@ -8,6 +8,7 @@ description = "Deterministic, format-correct device identity derivation for Devi
 
 [dependencies]
 anyhow.workspace = true
+base64 = "0.22"
 hex.workspace = true
 hmac = "0.13.0"
 hkdf.workspace = true

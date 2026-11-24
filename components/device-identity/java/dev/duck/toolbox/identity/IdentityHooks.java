@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.duck.toolbox.identity;
 
+import android.app.Application;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.hardware.Sensor;
 import android.media.MediaDrm;
 import android.os.Build;
+import android.os.storage.StorageVolume;
+import android.provider.MediaStore;
 import android.provider.Settings;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.util.Log;
 
 import org.json.JSONArray;
@@ -22,6 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 
 
 /**
@@ -39,10 +46,14 @@ public final class IdentityHooks {
     private static final int CONTRACT = 1;
     private static final String ANDROID_ID = "android_id";
     private static final String DRM_DEVICE_UNIQUE_ID = "deviceUniqueId";
+
     private static final Class<?>[] NO_ARGS = new Class<?>[0];
     private static final Class<?>[] INT_ARG = new Class<?>[] { int.class };
 
     private static native Method hook(Method target, Object owner, Method callback);
+
+    private static native boolean installVulkan(byte[] deviceUuid, byte[] driverUuid,
+                                                byte[] pipelineUuid);
 
     private final String packageName;
     private final byte[] ssaidKey;
@@ -53,8 +64,23 @@ public final class IdentityHooks {
     private final String[] meid;
     private final String[] imsi;
     private final String[] iccid;
+    private final String advertisingId;
+    private final String appsetId;
+    private final String firebaseId;
+    private final String wifiMac;
+    private final String bluetoothMac;
+    private final String webviewUserAgent;
+    private final byte[] macKey;
+    private final byte[] sensorKey;
+    private final byte[] storageKey;
+    private final byte[] vulkanDeviceUuid;
+    private final byte[] vulkanDriverUuid;
+    private final byte[] vulkanPipelineUuid;
+    private final long mediaStoreGeneration;
     private final List<Hook> installed = new ArrayList<>();
     private volatile String ssaid;
+    private volatile boolean gmsAttempted;
+    private volatile Method firebaseForResult;
 
     private IdentityHooks(JSONObject plan) {
         packageName = plan.optString("package_name");
@@ -66,6 +92,19 @@ public final class IdentityHooks {
         meid = strings(plan, "meid");
         imsi = strings(plan, "imsi");
         iccid = strings(plan, "iccid");
+        advertisingId = plan.optString("advertising_id");
+        appsetId = plan.optString("appset_id");
+        firebaseId = plan.optString("firebase_id");
+        wifiMac = plan.optString("mac");
+        bluetoothMac = plan.optString("bluetooth_mac");
+        webviewUserAgent = plan.optString("webview_user_agent");
+        macKey = hex(plan.optString("mac_key"));
+        sensorKey = hex(plan.optString("sensor_key"));
+        storageKey = hex(plan.optString("storage_key"));
+        vulkanDeviceUuid = hex(plan.optString("vulkan_device_uuid"));
+        vulkanDriverUuid = hex(plan.optString("vulkan_driver_uuid"));
+        vulkanPipelineUuid = hex(plan.optString("vulkan_pipeline_uuid"));
+        mediaStoreGeneration = plan.optLong("media_store_generation");
         if (packageName.isEmpty() || ssaidKey.length != 32 || mediaDrm.length != 32
             || serial.isEmpty() || tac.length() != 8 || imei.length == 0
             || imei[0].isEmpty() || meid.length == 0 || meid[0].isEmpty()
@@ -93,6 +132,14 @@ public final class IdentityHooks {
             policy.installBuild();
             policy.installMediaDrm();
             policy.installTelephony();
+            policy.installNetwork();
+            policy.installAdvertising();
+            policy.installSensors();
+            policy.installStorage();
+            policy.installWebView();
+            policy.installApplication();
+            policy.installVulkan();
+            policy.installGms(application());
             return policy.installed.size();
         } catch (Throwable error) {
             // A rejected identity must not abort application startup.
@@ -134,6 +181,118 @@ public final class IdentityHooks {
             optional(telephony, "getTypeAllocationCode", INT_ARG, Kind.TAC_SLOT);
         } catch (ClassNotFoundException | LinkageError ignored) {
             // Devices without a telephony stack still keep the other hooks.
+        }
+    }
+
+    private void installNetwork() {
+        try {
+            hook(Class.forName("android.net.wifi.WifiInfo"), "getMacAddress", NO_ARGS, Kind.WIFI_MAC);
+        } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+            // Wi-Fi is optional on some form factors.
+        }
+        try {
+            hook(Class.forName("android.bluetooth.BluetoothAdapter"), "getAddress", NO_ARGS,
+                Kind.BLUETOOTH_MAC);
+        } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+            // Bluetooth is optional on some form factors.
+        }
+        try {
+            hook(Class.forName("java.net.NetworkInterface"), "getHardwareAddress", NO_ARGS,
+                Kind.NETWORK_MAC);
+        } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+            // NetworkInterface is part of the boot classpath; keep other hooks.
+        }
+    }
+
+    private void installAdvertising() {
+        if (advertisingId.isEmpty()) return;
+        try {
+            hook(Class.forName("android.adservices.adid.AdId"), "getAdId", NO_ARGS,
+                Kind.ADVERTISING_ID);
+        } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+            // AdServices exists only on newer releases.
+        }
+    }
+
+    private void installSensors() {
+        hook(Sensor.class, "getId", NO_ARGS, Kind.SENSOR_ID);
+    }
+
+    private void installStorage() {
+        hook(StorageVolume.class, "getUuid", NO_ARGS, Kind.STORAGE_UUID);
+        hook(MediaStore.class, "getGeneration",
+            new Class<?>[] { Context.class, String.class }, Kind.MEDIA_GENERATION);
+    }
+
+    private void installWebView() {
+        // WebSettings is abstract; the provider-specific implementation is
+        // hooked once a WebView exposes its concrete settings instance.
+        hook(WebView.class, "loadUrl", new Class<?>[] { String.class }, Kind.WEBVIEW_LOAD);
+        hook(WebView.class, "loadUrl", new Class<?>[] { String.class, Map.class },
+            Kind.WEBVIEW_LOAD);
+        optional(WebView.class, "loadData", new Class<?>[] {
+            String.class, String.class, String.class
+        }, Kind.WEBVIEW_LOAD);
+        optional(WebView.class, "loadDataWithBaseURL", new Class<?>[] {
+            String.class, String.class, String.class, String.class, String.class
+        }, Kind.WEBVIEW_LOAD);
+        optional(WebView.class, "postUrl", new Class<?>[] { String.class, byte[].class },
+            Kind.WEBVIEW_LOAD);
+    }
+
+    private void installVulkan() {
+        if (vulkanDeviceUuid.length != 16 || vulkanDriverUuid.length != 16
+            || vulkanPipelineUuid.length != 16) {
+            return;
+        }
+        try {
+            installVulkan(vulkanDeviceUuid, vulkanDriverUuid, vulkanPipelineUuid);
+        } catch (Throwable ignored) {
+            // Vulkan may not be present or the loader may reject the hook.
+        }
+    }
+
+    private void installApplication() {
+        hook(Application.class, "onCreate", NO_ARGS, Kind.APP_CREATE);
+    }
+
+    private void installGms(Context context) {
+        if (context == null || gmsAttempted) return;
+        synchronized (this) {
+            if (gmsAttempted) return;
+            gmsAttempted = true;
+        }
+        ClassLoader loader = context.getClassLoader();
+        if (loader == null) return;
+        if (!advertisingId.isEmpty()) {
+            hookLoaded(loader, "com.google.android.gms.ads.identifier.AdvertisingIdClient$Info",
+                "getId", NO_ARGS, Kind.ADVERTISING_ID);
+        }
+        if (!appsetId.isEmpty()) {
+            hookLoaded(loader, "com.google.android.gms.appset.AppSetIdInfo", "getId", NO_ARGS,
+                Kind.APPSET_ID);
+        }
+        if (!firebaseId.isEmpty()) {
+            try {
+                Class<?> tasks = Class.forName("com.google.android.gms.tasks.Tasks", false, loader);
+                Class<?> installations = Class.forName(
+                    "com.google.firebase.installations.FirebaseInstallations", false, loader);
+                Method forResult = tasks.getMethod("forResult", Object.class);
+                firebaseForResult = forResult;
+                hook(installations, "getId", NO_ARGS, Kind.FIREBASE_ID);
+            } catch (ClassNotFoundException | NoSuchMethodException | LinkageError
+                     | RuntimeException ignored) {
+                // Firebase SDK not present; advertising/app-set hooks stay active.
+            }
+        }
+    }
+
+    private void hookLoaded(ClassLoader loader, String owner, String name, Class<?>[] parameters,
+                            Kind kind) {
+        try {
+            hook(Class.forName(owner, false, loader), name, parameters, kind);
+        } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+            // The library is not part of this application.
         }
     }
 
@@ -187,6 +346,48 @@ public final class IdentityHooks {
         return iccid[Math.max(0, Math.min(iccid.length - 1, slot))];
     }
 
+    private static byte[] parseMac(String value) {
+        if (value == null || value.length() != 17) return null;
+        byte[] result = new byte[6];
+        for (int index = 0; index < result.length; index++) {
+            int high = Character.digit(value.charAt(index * 3), 16);
+            int low = Character.digit(value.charAt(index * 3 + 1), 16);
+            if (high < 0 || low < 0) return null;
+            result[index] = (byte) ((high << 4) | low);
+        }
+        return result;
+    }
+
+    private byte[] mac(String value) {
+        return parseMac(value);
+    }
+
+    private String macSetting(String name) {
+        try {
+            switch (name) {
+                case "bluetooth_address":
+                    return bluetoothMac.isEmpty() ? null : bluetoothMac;
+                case "bluetooth_address_2":
+                    return macKey.length == 32
+                        ? Ids.macText(Ids.mac(macKey, "bluetooth-address-2")) : null;
+                default:
+                    return null;
+            }
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private Object firebaseTask() {
+        Method method = firebaseForResult;
+        if (method == null || firebaseId.isEmpty()) return null;
+        try {
+            return method.invoke(null, firebaseId);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     private byte[] mediaDrm(byte[] original) {
         if (original == null || original.length == 0 || allZero(original)) return original;
         if (mediaDrm.length == original.length) return mediaDrm;
@@ -196,6 +397,7 @@ public final class IdentityHooks {
     }
 
     private String ssaid() {
+        if (!gmsAttempted) installGms(application());
         String value = ssaid;
         if (value != null) return value;
         synchronized (this) {
@@ -309,7 +511,18 @@ public final class IdentityHooks {
         IMSI,
         ICCID,
         TAC,
-        TAC_SLOT
+        TAC_SLOT,
+        WIFI_MAC,
+        BLUETOOTH_MAC,
+        NETWORK_MAC,
+        SENSOR_ID,
+        STORAGE_UUID,
+        MEDIA_GENERATION,
+        WEBVIEW_LOAD,
+        ADVERTISING_ID,
+        APPSET_ID,
+        FIREBASE_ID,
+        APP_CREATE
     }
 
     public static final class Hook {
@@ -327,13 +540,31 @@ public final class IdentityHooks {
         public Object invoke(Object[] args) throws Throwable {
             switch (kind) {
                 case SSAID:
-                    if (args.length >= 2 && ANDROID_ID.equals(args[1]) && args[0] != null) {
-                        return policy.ssaid();
+                    if (args.length >= 2 && args[0] != null && args[1] instanceof String) {
+                        String name = (String) args[1];
+                        if (ANDROID_ID.equals(name)) return policy.ssaid();
+                        String mac = policy.macSetting(name);
+                        if (mac != null && !mac.isEmpty()) {
+                            Object original = call(args);
+                            if (!(original instanceof String)) return original;
+                            String value = (String) original;
+                            return value.isEmpty() || "unknown".equals(value) || isZero(value)
+                                ? value : mac;
+                        }
                     }
                     return call(args);
                 case SSAID_USER:
-                    if (args.length >= 2 && ANDROID_ID.equals(args[1]) && args[0] != null) {
-                        return policy.ssaid();
+                    if (args.length >= 2 && args[0] != null && args[1] instanceof String) {
+                        String name = (String) args[1];
+                        if (ANDROID_ID.equals(name)) return policy.ssaid();
+                        String mac = policy.macSetting(name);
+                        if (mac != null && !mac.isEmpty()) {
+                            Object original = call(args);
+                            if (!(original instanceof String)) return original;
+                            String value = (String) original;
+                            return value.isEmpty() || "unknown".equals(value) || isZero(value)
+                                ? value : mac;
+                        }
                     }
                     return call(args);
                 case SERIAL: {
@@ -381,6 +612,127 @@ public final class IdentityHooks {
                     return text(call(args), policy.tac);
                 case TAC_SLOT:
                     return text(call(args), policy.tac);
+                case WIFI_MAC: {
+                    Object original = call(args);
+                    if (!(original instanceof String) || policy.wifiMac.isEmpty()) return original;
+                    String value = (String) original;
+                    return value.isEmpty() || "unknown".equals(value) || isZero(value)
+                        ? value : policy.wifiMac;
+                }
+                case BLUETOOTH_MAC: {
+                    Object original = call(args);
+                    if (!(original instanceof String) || policy.bluetoothMac.isEmpty()) return original;
+                    String value = (String) original;
+                    return value.isEmpty() || "unknown".equals(value) || isZero(value)
+                        ? value : policy.bluetoothMac;
+                }
+                case NETWORK_MAC: {
+                    Object original = call(args);
+                    if (!(original instanceof byte[])) return original;
+                    byte[] value = (byte[]) original;
+                    if (value.length == 0) return value;
+                    String name = "";
+                    try {
+                        name = ((java.net.NetworkInterface) args[0]).getName();
+                    } catch (Throwable ignored) {
+                        return value;
+                    }
+                    if (name == null || name.startsWith("lo")) return value;
+                    try {
+                        if ("wlan0".equals(name)) {
+                            byte[] aligned = policy.mac(policy.wifiMac);
+                            if (aligned != null) return aligned;
+                        }
+                        if (name.startsWith("bt-pan") || name.startsWith("bnep")) {
+                            byte[] aligned = policy.mac(policy.bluetoothMac);
+                            if (aligned != null) return aligned;
+                        }
+                        return Ids.mac(policy.macKey, name);
+                    } catch (Throwable ignored) {
+                        return value;
+                    }
+                }
+                case SENSOR_ID: {
+                    Object original = call(args);
+                    if (!(original instanceof Integer)) return original;
+                    int value = (Integer) original;
+                    if (value <= 0) return original;
+                    try {
+                        Sensor sensor = (Sensor) args[0];
+                        String material = safe(sensor.getName()) + "|" + sensor.getType() + "|"
+                            + safe(sensor.getVendor()) + "|" + safe(sensor.getStringType()) + "|"
+                            + value;
+                        return Ids.sensorId(policy.sensorKey, material);
+                    } catch (Throwable ignored) {
+                        return original;
+                    }
+                }
+                case STORAGE_UUID: {
+                    Object original = call(args);
+                    if (!(original instanceof String)) return original;
+                    String value = (String) original;
+                    if (value.isEmpty() || "unknown".equals(value)) return value;
+                    try {
+                        return Ids.volumeUuid(policy.storageKey, value);
+                    } catch (Throwable ignored) {
+                        return value;
+                    }
+                }
+                case MEDIA_GENERATION: {
+                    Object original = call(args);
+                    if (!(original instanceof Long)) return original;
+                    long value = (Long) original;
+                    if (value < 0) return value;
+                    try {
+                        String volume = args.length > 1 && args[1] instanceof String
+                            ? (String) args[1] : "";
+                        if (volume.isEmpty()) {
+                            return policy.mediaStoreGeneration > 0
+                                ? policy.mediaStoreGeneration : value;
+                        }
+                        return Ids.positiveLong(policy.storageKey, volume);
+                    } catch (Throwable ignored) {
+                        return value;
+                    }
+                }
+                case WEBVIEW_LOAD:
+                    if (args.length > 0 && args[0] instanceof WebView
+                        && !policy.webviewUserAgent.isEmpty()) {
+                        try {
+                            ((WebView) args[0]).getSettings()
+                                .setUserAgentString(policy.webviewUserAgent);
+                        } catch (Throwable ignored) {
+                            // A WebView without settings still loads with its own UA.
+                        }
+                    }
+                    return call(args);
+                case ADVERTISING_ID: {
+                    Object original = call(args);
+                    if (!(original instanceof String)) return original;
+                    String value = (String) original;
+                    return value.isEmpty() || "unknown".equals(value) || isZeroId(value)
+                        || policy.advertisingId.isEmpty() ? value : policy.advertisingId;
+                }
+                case APPSET_ID: {
+                    Object original = call(args);
+                    if (!(original instanceof String)) return original;
+                    String value = (String) original;
+                    return value.isEmpty() || "unknown".equals(value) || isZeroId(value)
+                        || policy.appsetId.isEmpty() ? value : policy.appsetId;
+                }
+                case FIREBASE_ID: {
+                    Object task = policy.firebaseTask();
+                    return task != null ? task : call(args);
+                }
+                case APP_CREATE: {
+                    try {
+                        policy.installGms(args.length > 0 && args[0] instanceof Context
+                            ? (Context) args[0] : null);
+                    } catch (Throwable ignored) {
+                        // Identity setup must never abort application startup.
+                    }
+                    return call(args);
+                }
                 default:
                     return call(args);
             }
@@ -397,6 +749,18 @@ public final class IdentityHooks {
             String value = (String) original;
             return value.isEmpty() || "unknown".equals(value) || isZero(value)
                 || replacement == null || replacement.isEmpty() ? value : replacement;
+        }
+
+        private static boolean isZeroId(String value) {
+            for (int index = 0; index < value.length(); index++) {
+                char item = value.charAt(index);
+                if (item != '0' && item != '-') return false;
+            }
+            return true;
+        }
+
+        private static String safe(String value) {
+            return value == null ? "" : value;
         }
 
         private static boolean isZero(String value) {

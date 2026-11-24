@@ -115,5 +115,6 @@
     "add": "Tambahkan aplikasi terpilih"
   },
   "randomDeviceId": "ID perangkat acak",
-  "randomDeviceIdHelp": "Menghasilkan pengenal yang stabil dan masuk akal untuk profil ini. Penyimpanan dan pengaktifan tetap terpisah."
+  "randomDeviceIdHelp": "Menghasilkan pengenal yang stabil dan masuk akal untuk profil ini. Penyimpanan dan pengaktifan tetap terpisah.",
+  "keymintNote": "ID atestasi KeyMint memerlukan OhMyKeymint dan perangkat yang dapat disediakan."
 }

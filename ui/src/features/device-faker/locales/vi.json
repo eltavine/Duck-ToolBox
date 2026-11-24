@@ -115,5 +115,6 @@
     "add": "Thêm ứng dụng đã chọn"
   },
   "randomDeviceId": "ID thiết bị ngẫu nhiên",
-  "randomDeviceIdHelp": "Tạo các mã định danh ổn định và hợp lý cho hồ sơ này. Việc lưu và bật vẫn tách biệt."
+  "randomDeviceIdHelp": "Tạo các mã định danh ổn định và hợp lý cho hồ sơ này. Việc lưu và bật vẫn tách biệt.",
+  "keymintNote": "ID chứng thực KeyMint cần OhMyKeymint và thiết bị hỗ trợ ghi."
 }

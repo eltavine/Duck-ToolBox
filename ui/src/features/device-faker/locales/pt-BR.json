@@ -115,5 +115,6 @@
     "add": "Adicionar aplicativos selecionados"
   },
   "randomDeviceId": "ID de dispositivo aleatório",
-  "randomDeviceIdHelp": "Gera identificadores estáveis e plausíveis para este perfil. Salvar e ativar continuam separados."
+  "randomDeviceIdHelp": "Gera identificadores estáveis e plausíveis para este perfil. Salvar e ativar continuam separados.",
+  "keymintNote": "Os IDs de atestação KeyMint exigem OhMyKeymint e um dispositivo provisionável."
 }
