@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.Signature;
 import android.hardware.Sensor;
 import android.media.MediaDrm;
+import android.net.MacAddress;
 import android.os.Build;
 import android.os.storage.StorageVolume;
 import android.provider.MediaStore;
@@ -214,6 +215,12 @@ public final class IdentityHooks {
                 Kind.NETWORK_MAC);
         } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
             // NetworkInterface is part of the boot classpath; keep other hooks.
+        }
+        try {
+            hook(Class.forName("android.net.wifi.MloLink"), "getStaMacAddress", NO_ARGS,
+                Kind.MLO_STA_MAC);
+        } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+            // Multi-link Wi-Fi is only present on newer releases.
         }
     }
 
@@ -614,6 +621,7 @@ public final class IdentityHooks {
         WIFI_MAC,
         BLUETOOTH_MAC,
         NETWORK_MAC,
+        MLO_STA_MAC,
         SENSOR_ID,
         STORAGE_UUID,
         MEDIA_GENERATION,
@@ -752,6 +760,17 @@ public final class IdentityHooks {
                         return Ids.mac(policy.macKey, name);
                     } catch (Throwable ignored) {
                         return value;
+                    }
+                }
+                case MLO_STA_MAC: {
+                    Object original = call(args);
+                    if (!(original instanceof MacAddress)) return original;
+                    try {
+                        int link = ((android.net.wifi.MloLink) args[0]).getLinkId();
+                        return MacAddress.fromBytes(
+                            Ids.mac(policy.macKey, "mlo-link-" + link));
+                    } catch (Throwable ignored) {
+                        return original;
                     }
                 }
                 case SENSOR_ID: {

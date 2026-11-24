@@ -26,6 +26,7 @@ HOOKS = [
     "getPrimaryImei",
     "getMacAddress",
     "getHardwareAddress",
+    "getStaMacAddress",
     "getAddress",
     "getUuid",
     "getGeneration",

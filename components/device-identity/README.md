@@ -7,7 +7,7 @@ public Android APIs with values derived from the Device Faker profile:
 - `MediaDrm.getPropertyByteArray("deviceUniqueId")`
 - `Build.getSerial()` and a non-placeholder `Build.SERIAL` (the platform placeholder and denials are preserved)
 - `TelephonyManager` IMEI/MEID/device ID/subscriber ID/SIM serial/TAC accessors
-- Wi-Fi, Bluetooth and `NetworkInterface` MAC addresses
+- Wi-Fi, Bluetooth, `NetworkInterface` and Wi-Fi 7 MLO STA MAC addresses
 - `Sensor.getId()` values
 - `StorageVolume.getUuid()`, `MediaStore.getGeneration()` and `MediaStore.getVersion()`
 - WebView page-load user agent and AndroidX WebKit UA metadata
