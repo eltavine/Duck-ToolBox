@@ -21,6 +21,7 @@ unsigned char pipeline_uuid[VK_UUID_SIZE] = {};
 
 PFN_vkGetPhysicalDeviceProperties original_properties = nullptr;
 PFN_vkGetPhysicalDeviceProperties2 original_properties2 = nullptr;
+PFN_vkGetPhysicalDeviceProperties2 original_properties2_khr = nullptr;
 std::atomic<bool> hooks_ready{false};
 using Dlopen = void *(*)(const char *, int);
 using AndroidDlopenExt = void *(*)(const char *, int, const android_dlextinfo *);
@@ -29,6 +30,7 @@ AndroidDlopenExt original_android_dlopen_ext = nullptr;
 
 void hooked_properties(VkPhysicalDevice, VkPhysicalDeviceProperties *);
 void hooked_properties2(VkPhysicalDevice, VkPhysicalDeviceProperties2 *);
+void hooked_properties2_khr(VkPhysicalDevice, VkPhysicalDeviceProperties2 *);
 
 bool is_vulkan(const char *name) {
     return name && std::strstr(name, "libvulkan.so") != nullptr;
@@ -42,15 +44,14 @@ void install_symbols(void *handle) {
                                  reinterpret_cast<void **>(&original_properties));
     }
     auto *properties2 = dlsym(handle, "vkGetPhysicalDeviceProperties2");
+    auto *khr = dlsym(handle, "vkGetPhysicalDeviceProperties2KHR");
     if (properties2) {
         shadowhook_hook_sym_addr(properties2, reinterpret_cast<void *>(hooked_properties2),
                                  reinterpret_cast<void **>(&original_properties2));
-    } else {
-        auto *khr = dlsym(handle, "vkGetPhysicalDeviceProperties2KHR");
-        if (khr) {
-            shadowhook_hook_sym_addr(khr, reinterpret_cast<void *>(hooked_properties2),
-                                     reinterpret_cast<void **>(&original_properties2));
-        }
+    }
+    if (khr && khr != properties2) {
+        shadowhook_hook_sym_addr(khr, reinterpret_cast<void *>(hooked_properties2_khr),
+                                 reinterpret_cast<void **>(&original_properties2_khr));
     }
 }
 
@@ -71,8 +72,7 @@ void hooked_properties(VkPhysicalDevice device, VkPhysicalDeviceProperties *prop
     if (properties) std::memcpy(properties->pipelineCacheUUID, pipeline_uuid, VK_UUID_SIZE);
 }
 
-void hooked_properties2(VkPhysicalDevice device, VkPhysicalDeviceProperties2 *properties) {
-    if (original_properties2) original_properties2(device, properties);
+void apply_properties2(VkPhysicalDeviceProperties2 *properties) {
     if (!properties) return;
     std::memcpy(properties->properties.pipelineCacheUUID, pipeline_uuid, VK_UUID_SIZE);
     for (auto *item = reinterpret_cast<VkBaseOutStructure *>(properties->pNext); item;
@@ -82,6 +82,17 @@ void hooked_properties2(VkPhysicalDevice device, VkPhysicalDeviceProperties2 *pr
         std::memcpy(ids->deviceUUID, device_uuid, VK_UUID_SIZE);
         std::memcpy(ids->driverUUID, driver_uuid, VK_UUID_SIZE);
     }
+}
+
+void hooked_properties2(VkPhysicalDevice device, VkPhysicalDeviceProperties2 *properties) {
+    if (original_properties2) original_properties2(device, properties);
+    apply_properties2(properties);
+}
+
+void hooked_properties2_khr(VkPhysicalDevice device,
+                            VkPhysicalDeviceProperties2 *properties) {
+    if (original_properties2_khr) original_properties2_khr(device, properties);
+    apply_properties2(properties);
 }
 
 bool copy(JNIEnv *env, jbyteArray array, unsigned char *destination) {
