@@ -30,4 +30,8 @@ message IdentityPlan {
   string webview_user_agent = 23;
   int64 media_store_generation = 24;
   string bluetooth_mac = 25;
+  string media_store_key = 26;
+  string webview_model = 27;
+  string webview_platform_version = 28;
+  string webview_full_version = 29;
 }

@@ -161,6 +161,8 @@ pub fn derive(
     expand(&seed, "mac-key", &device_context, &mut mac_key);
     let mut sensor_key = [0u8; 32];
     expand(&seed, "sensor-key", &app_context, &mut sensor_key);
+    let mut media_store_key = [0u8; 32];
+    expand(&seed, "media-store-key", &app_context, &mut media_store_key);
     let mut storage_key = [0u8; 32];
     expand(&seed, "storage-key", &device_context, &mut storage_key);
 
@@ -199,6 +201,15 @@ pub fn derive(
     let model = nonempty(device.model, "Pixel 7");
     let build_id = nonempty(device.build_id, "CP4A.261105.040.A1");
     let android_version = nonempty(device.android_version, "17");
+    let webview_model = model.to_owned();
+    let webview_platform_version = if !android_version.contains('.') {
+        format!("{android_version}.0.0")
+    } else if android_version.matches('.').count() == 1 {
+        format!("{android_version}.0")
+    } else {
+        android_version.to_owned()
+    };
+    let webview_full_version = "140.0.7339.207".to_owned();
     let webview_user_agent = format!(
         "Mozilla/5.0 (Linux; Android {android_version}; {model} Build/{build_id}; wv) \
 AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.7339.207 \
@@ -231,6 +242,10 @@ Mobile Safari/537.36"
         webview_user_agent,
         media_store_generation,
         bluetooth_mac: format::mac(&bluetooth_mac),
+        media_store_key: format::hex_lower(&media_store_key),
+        webview_model,
+        webview_platform_version,
+        webview_full_version,
     })
 }
 

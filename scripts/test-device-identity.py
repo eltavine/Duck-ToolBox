@@ -29,6 +29,8 @@ HOOKS = [
     "getAddress",
     "getUuid",
     "getGeneration",
+    "getVersion",
+    "setUserAgentMetadata",
     "loadUrl",
     "installVulkan",
     "AdvertisingIdClient",
@@ -54,6 +56,7 @@ def main():
         "Ids.sensorId",
         "Ids.volumeUuid",
         "Ids.mac",
+        "Ids.hex16",
     ]:
         assert token in source, f"missing contract token: {token}"
     # The component is read-only: it must never write platform state.

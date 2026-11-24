@@ -62,6 +62,17 @@ final class Ids {
                 value[0] & 0xff, value[1] & 0xff, value[2] & 0xff, value[3] & 0xff);
     }
 
+    /** Sixteen lowercase hex characters, the shape used by MediaStore version strings. */
+    static String hex16(byte[] key, String material) {
+        byte[] value = digest(key, material);
+        StringBuilder text = new StringBuilder(16);
+        for (int index = 0; index < 8; index++) {
+            text.append(Character.forDigit((value[index] >>> 4) & 0x0f, 16));
+            text.append(Character.forDigit(value[index] & 0x0f, 16));
+        }
+        return text.toString();
+    }
+
     static long positiveLong(byte[] key, String material) {
         byte[] value = digest(key, material);
         long result = 0;

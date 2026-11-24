@@ -14,6 +14,7 @@ mod command;
 mod defaults;
 mod error;
 mod kph_process;
+mod ohmykeymint;
 mod plan;
 #[cfg(test)]
 mod plan_tests;
@@ -34,6 +35,7 @@ pub use backend::Backend;
 pub use cli::{Command, FEATURE, run};
 pub use defaults::Defaults;
 pub use error::DeviceIdsError;
+pub use ohmykeymint::OhMyKeymintResult;
 
 const DEFAULT_TA_NAME: &str = "keymaster64";
 const DEFAULT_TA_PATH: &str = "/vendor/firmware_mnt/image";

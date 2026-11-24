@@ -13,9 +13,12 @@
 - Derive MAC, sensor, storage-volume, MediaStore generation, WebView user agent,
   Google Play advertising/app-set, Firebase installation and Vulkan UUID values
   from the same seed. Keep device-wide values stable across Android users.
-- Export the matching serial/IMEI/MEID profile for KeyMint ID provisioning;
-  writes remain limited to devices that support OhMyKeymint or another
-  provisionable KeyMint/Keymaster trustlet.
+- Derive MediaStore directory versions and Pixel 7 UA-CH metadata for hosts
+  that bundle AndroidX WebKit.
+- Export the matching serial/IMEI/MEID profile for KeyMint ID provisioning and
+  write it into an existing OhMyKeymint version 3 `[device]` section; writes
+  remain limited to devices that support OhMyKeymint or another provisionable
+  KeyMint/Keymaster trustlet.
 
 ## 0.2.2-Stable - 2026-11-09
 

@@ -9,8 +9,8 @@ public Android APIs with values derived from the Device Faker profile:
 - `TelephonyManager` IMEI/MEID/device ID/subscriber ID/SIM serial/TAC accessors
 - Wi-Fi, Bluetooth and `NetworkInterface` MAC addresses
 - `Sensor.getId()` values
-- `StorageVolume.getUuid()` and `MediaStore.getGeneration()`
-- WebView page-load user agent
+- `StorageVolume.getUuid()`, `MediaStore.getGeneration()` and `MediaStore.getVersion()`
+- WebView page-load user agent and AndroidX WebKit UA metadata
 - Google Play services advertising/app-set ids and Firebase Installation id
 - Vulkan `pipelineCacheUUID`, `deviceUUID` and `driverUUID`
 
@@ -26,8 +26,10 @@ contracts: 16-hex SSAID, Luhn-valid IMEI, 14-hex MEID, 14-character serial,
 
 KeyMint/TEE attestation identifiers are not written here. On devices that
 support OhMyKeymint (or another provisionable KeyMint/Keymaster trustlet), use
-`duckd device-faker keymint-profile` with the Device IDs tool; provisioning is
-hardware-specific and must be explicitly confirmed. Hooks call the platform method first whenever the API
+`duckd device-faker keymint-profile` with the Device IDs tool. An existing
+OhMyKeymint version 3 config can receive the `[device]` values through
+`duckd device-ids oh-my-keymint --stdin-json`; keymint must then be restarted.
+Provisioning is hardware-specific and must be explicitly confirmed. Hooks call the platform method first whenever the API
 has an access check, so a denied caller still receives the original exception.
 
 The profile seed lives in the Device Faker configuration (`[identity] seed`).

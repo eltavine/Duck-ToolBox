@@ -73,6 +73,10 @@ public final class IdentityHooks {
     private final byte[] macKey;
     private final byte[] sensorKey;
     private final byte[] storageKey;
+    private final byte[] mediaStoreKey;
+    private final String webviewModel;
+    private final String webviewPlatformVersion;
+    private final String webviewFullVersion;
     private final byte[] vulkanDeviceUuid;
     private final byte[] vulkanDriverUuid;
     private final byte[] vulkanPipelineUuid;
@@ -80,6 +84,10 @@ public final class IdentityHooks {
     private final List<Hook> installed = new ArrayList<>();
     private volatile String ssaid;
     private volatile boolean gmsAttempted;
+    private volatile boolean webviewMetadataAttempted;
+    private volatile Object webviewMetadata;
+    private volatile Method webviewSetMetadata;
+    private volatile Method webviewGetMetadata;
     private volatile Method firebaseForResult;
 
     private IdentityHooks(JSONObject plan) {
@@ -101,6 +109,10 @@ public final class IdentityHooks {
         macKey = hex(plan.optString("mac_key"));
         sensorKey = hex(plan.optString("sensor_key"));
         storageKey = hex(plan.optString("storage_key"));
+        mediaStoreKey = hex(plan.optString("media_store_key"));
+        webviewModel = plan.optString("webview_model");
+        webviewPlatformVersion = plan.optString("webview_platform_version");
+        webviewFullVersion = plan.optString("webview_full_version");
         vulkanDeviceUuid = hex(plan.optString("vulkan_device_uuid"));
         vulkanDriverUuid = hex(plan.optString("vulkan_driver_uuid"));
         vulkanPipelineUuid = hex(plan.optString("vulkan_pipeline_uuid"));
@@ -139,6 +151,7 @@ public final class IdentityHooks {
             policy.installWebView();
             policy.installApplication();
             policy.installVulkan();
+            policy.installWebViewMetadata(application());
             policy.installGms(application());
             return policy.installed.size();
         } catch (Throwable error) {
@@ -222,6 +235,10 @@ public final class IdentityHooks {
         hook(StorageVolume.class, "getUuid", NO_ARGS, Kind.STORAGE_UUID);
         hook(MediaStore.class, "getGeneration",
             new Class<?>[] { Context.class, String.class }, Kind.MEDIA_GENERATION);
+        hook(MediaStore.class, "getVersion", new Class<?>[] { Context.class },
+            Kind.MEDIA_VERSION);
+        hook(MediaStore.class, "getVersion",
+            new Class<?>[] { Context.class, String.class }, Kind.MEDIA_VERSION);
     }
 
     private void installWebView() {
@@ -252,6 +269,87 @@ public final class IdentityHooks {
         }
     }
 
+    private void installWebViewMetadata(Context context) {
+        if (context == null || webviewMetadataAttempted) return;
+        synchronized (this) {
+            if (webviewMetadataAttempted) return;
+            webviewMetadataAttempted = true;
+        }
+        ClassLoader loader = context.getClassLoader();
+        if (loader == null) return;
+        try {
+            Class<?> compat = Class.forName("androidx.webkit.WebSettingsCompat", false, loader);
+            Class<?> metadataClass =
+                Class.forName("androidx.webkit.UserAgentMetadata", false, loader);
+            Object metadata = buildWebViewMetadata(loader);
+            if (metadata == null) return;
+            Method set = compat.getMethod(
+                "setUserAgentMetadata", WebSettings.class, metadataClass);
+            Method get = compat.getMethod("getUserAgentMetadata", WebSettings.class);
+            webviewMetadata = metadata;
+            webviewSetMetadata = set;
+            webviewGetMetadata = get;
+            hook(set, Kind.WEBVIEW_METADATA_SET);
+            hook(get, Kind.WEBVIEW_METADATA_GET);
+        } catch (ClassNotFoundException | NoSuchMethodException | LinkageError
+                 | RuntimeException ignored) {
+            // AndroidX WebKit is optional and may be obfuscated by the host.
+        }
+    }
+
+    private Object buildWebViewMetadata(ClassLoader loader) {
+        try {
+            String full = webviewFullVersion.isEmpty()
+                ? "140.0.7339.207" : webviewFullVersion;
+            String major = full.split("\\.")[0];
+            Class<?> brandBuilder = Class.forName(
+                "androidx.webkit.UserAgentMetadata$BrandVersion$Builder", false, loader);
+            Object chromium = brand(brandBuilder, "Chromium", major, full);
+            Object grease = brand(brandBuilder, "Not_A Brand", "99", "99.0.0.0");
+            Class<?> builderClass =
+                Class.forName("androidx.webkit.UserAgentMetadata$Builder", false, loader);
+            Object builder = builderClass.getConstructor().newInstance();
+            builderClass.getMethod("setBrandVersionList", List.class)
+                .invoke(builder, Arrays.asList(chromium, grease));
+            builderClass.getMethod("setFullVersion", String.class).invoke(builder, full);
+            builderClass.getMethod("setPlatform", String.class).invoke(builder, "Android");
+            builderClass.getMethod("setPlatformVersion", String.class).invoke(builder,
+                webviewPlatformVersion.isEmpty() ? "17.0.0" : webviewPlatformVersion);
+            builderClass.getMethod("setArchitecture", String.class).invoke(builder, "");
+            builderClass.getMethod("setModel", String.class).invoke(builder,
+                webviewModel.isEmpty() ? "Pixel 7" : webviewModel);
+            builderClass.getMethod("setMobile", boolean.class).invoke(builder, true);
+            builderClass.getMethod("setBitness", int.class).invoke(builder, 0);
+            return builderClass.getMethod("build").invoke(builder);
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+            return null;
+        }
+    }
+
+    private static Object brand(Class<?> builderClass, String name, String major, String full)
+            throws ReflectiveOperationException {
+        Object builder = builderClass.getConstructor().newInstance();
+        builderClass.getMethod("setBrand", String.class).invoke(builder, name);
+        builderClass.getMethod("setMajorVersion", String.class).invoke(builder, major);
+        builderClass.getMethod("setFullVersion", String.class).invoke(builder, full);
+        return builderClass.getMethod("build").invoke(builder);
+    }
+
+    private void applyWebViewMetadata(WebSettings settings) {
+        if (settings == null) return;
+        if (webviewMetadata == null || webviewSetMetadata == null) {
+            installWebViewMetadata(application());
+        }
+        Method set = webviewSetMetadata;
+        Object metadata = webviewMetadata;
+        if (set == null || metadata == null) return;
+        try {
+            set.invoke(null, settings, metadata);
+        } catch (Throwable ignored) {
+            // The provider may not expose the USER_AGENT_METADATA feature.
+        }
+    }
+
     private void installApplication() {
         hook(Application.class, "onCreate", NO_ARGS, Kind.APP_CREATE);
     }
@@ -262,6 +360,7 @@ public final class IdentityHooks {
             if (gmsAttempted) return;
             gmsAttempted = true;
         }
+        installWebViewMetadata(context);
         ClassLoader loader = context.getClassLoader();
         if (loader == null) return;
         if (!advertisingId.isEmpty()) {
@@ -518,7 +617,10 @@ public final class IdentityHooks {
         SENSOR_ID,
         STORAGE_UUID,
         MEDIA_GENERATION,
+        MEDIA_VERSION,
         WEBVIEW_LOAD,
+        WEBVIEW_METADATA_SET,
+        WEBVIEW_METADATA_GET,
         ADVERTISING_ID,
         APPSET_ID,
         FIREBASE_ID,
@@ -695,12 +797,34 @@ public final class IdentityHooks {
                         return value;
                     }
                 }
+                case MEDIA_VERSION: {
+                    Object original = call(args);
+                    if (!(original instanceof String)) return original;
+                    String value = (String) original;
+                    if (value.isEmpty()) return value;
+                    String volume = args.length > 1 && args[1] instanceof String
+                        ? (String) args[1] : "external_primary";
+                    try {
+                        return Ids.hex16(policy.mediaStoreKey, volume);
+                    } catch (Throwable ignored) {
+                        return value;
+                    }
+                }
+                case WEBVIEW_METADATA_SET: {
+                    Object metadata = policy.webviewMetadata;
+                    return metadata == null ? call(args) : callWith(args, 1, metadata);
+                }
+                case WEBVIEW_METADATA_GET: {
+                    Object metadata = policy.webviewMetadata;
+                    return metadata == null ? call(args) : metadata;
+                }
                 case WEBVIEW_LOAD:
                     if (args.length > 0 && args[0] instanceof WebView
                         && !policy.webviewUserAgent.isEmpty()) {
                         try {
-                            ((WebView) args[0]).getSettings()
-                                .setUserAgentString(policy.webviewUserAgent);
+                            WebSettings settings = ((WebView) args[0]).getSettings();
+                            settings.setUserAgentString(policy.webviewUserAgent);
+                            policy.applyWebViewMetadata(settings);
                         } catch (Throwable ignored) {
                             // A WebView without settings still loads with its own UA.
                         }
@@ -749,6 +873,12 @@ public final class IdentityHooks {
             String value = (String) original;
             return value.isEmpty() || "unknown".equals(value) || isZero(value)
                 || replacement == null || replacement.isEmpty() ? value : replacement;
+        }
+
+        private Object callWith(Object[] args, int index, Object value) throws Throwable {
+            Object[] copy = args.clone();
+            if (index >= 0 && index < copy.length) copy[index] = value;
+            return call(copy);
         }
 
         private static boolean isZeroId(String value) {

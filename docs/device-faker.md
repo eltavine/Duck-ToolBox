@@ -66,7 +66,9 @@ the flag keep their existing behavior.
 | `Sensor.getId()` | Stable non-sentinel 32-bit id per app and sensor identity |
 | `StorageVolume.getUuid()` | Stable `XXXX-XXXX` volume UUID derived per volume |
 | `MediaStore.getGeneration(context, volume)` | Stable positive generation per volume |
-| `WebSettings`/`WebView.loadUrl`, `loadDataWithBaseURL`, `postUrl` | Pixel 7 UA is applied before loading, so the request and subsequent `getUserAgentString` agree |
+| `MediaStore.getVersion(context[, volume])` | 16 lowercase hex characters per app, user and volume |
+| `WebSettings`/`WebView.loadUrl`, `loadData`, `loadDataWithBaseURL`, `postUrl` | Pixel 7 UA is applied before loading, so the request and subsequent `getUserAgentString` agree |
+| AndroidX WebKit `setUserAgentMetadata`/`getUserAgentMetadata` | Pixel 7 UA-CH metadata when the host bundles AndroidX WebKit |
 | `AdvertisingIdClient$Info.getId()`, `AdId.getId()` | Stable UUID; zeroed/limit-tracking results are preserved |
 | `AppSetIdInfo.getId()` | Stable UUID; zeroed results are preserved |
 | `FirebaseInstallations.getId()` | Resolved `Task` with a 22-character Firebase-style id |
@@ -104,9 +106,14 @@ duckd device-faker keymint-profile
 ```
 
 and provision the resulting serial/IMEI/MEID values with the Device IDs tool.
-This is only supported on devices where OhMyKeymint (or another compatible,
-provisionable KeyMint/Keymaster implementation) is installed and the
-hardware accepts the provisioning command. The write remains an explicit,
+Alternatively, write them into an existing OhMyKeymint configuration (version 3)
+with `duckd device-ids oh-my-keymint --stdin-json`; the command edits only
+`[device]`, forces `overrideTelephonyProperties = true`, preserves `[crypto]`,
+and reports that a keymint restart is required. The exporter sets
+`"dry_run": true`; change it to `false` to apply the write. This is only supported on
+devices where OhMyKeymint (or another compatible, provisionable
+KeyMint/Keymaster implementation) is installed and the hardware accepts the
+provisioning command. The write remains an explicit,
 confirmed operation; KeyMint rejects ID attestation when the frameworks values
 do not match its own provisioned identifiers. The random plan in the app
 process and the TEE values are only consistent when provisioning uses the same
@@ -114,15 +121,21 @@ profile and seed.
 
 ### Limits
 
-The WebView surface applies the Pixel 7 UA to page loads. Low-level
-`Sec-CH-UA` model metadata, WebView storage and data directories are not
-rewritten. GMS hooks are installed through the app class loader after
+The WebView surface applies the Pixel 7 UA to page loads. If the host bundles
+AndroidX WebKit, `setUserAgentMetadata` is replaced with Pixel 7 metadata so
+the negotiated `Sec-CH-UA*` hints and `navigator.userAgentData` agree with the
+UA. A WebView provider used without AndroidX WebKit has no public metadata
+entry point; its low-level hints, storage and data directories are not
+rewritten by this component. GMS hooks are installed through the app class loader after
 `Application.onCreate`; applications that never call the superclass method or
 load the SDK before that point can miss them. Firebase returns a resolved task
 without contacting the real installation service. Sensor ids are informational;
 the native sensor service still uses the real sensor UUID internally. VLAN/
 network topology, BSSID, SSID, IPv6 link-local/EUI addresses, storage capacity
-(`StatFs`/`File` totals) and radio firmware values are not changed. Vulkan
+(`StatFs`/`File`/`StorageStatsManager` totals) and radio firmware values are
+not changed. `StorageManager.getUuidForPath()` intentionally keeps the
+platform's fixed `UUID_DEFAULT` for the default volume because it is a shared
+constant, not a per-device identifier. Vulkan
 filtering covers the platform `libvulkan.so` loader; ANGLE, a custom loader, a
 software renderer or an app that queries the driver directly can bypass it.
 

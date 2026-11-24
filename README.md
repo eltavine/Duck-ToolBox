@@ -39,9 +39,10 @@ that edition's local profiles and output files, including exported keyboxes.
   Configuration and power controls are independent; empty defaults target no apps.
   New profiles start from a built-in Pixel 7 identity, and each profile can opt
   into a stable random device identity (`[identity] seed`) that replaces SSAID,
-  DRM, serial, telephony, MAC, sensor, storage, WebView UA, Google Play/AdServices
-  ID, Firebase installation ID and Vulkan identifiers inside the selected app only. KeyMint attestation IDs are
-  written only on devices that support OhMyKeymint provisioning.
+  DRM, serial, telephony, MAC, sensor, storage and MediaStore directory metadata,
+  WebView UA and AndroidX UA-CH metadata, Google Play/AdServices ID, Firebase
+  installation ID and Vulkan identifiers inside the selected app only. KeyMint
+  attestation IDs are written only on devices that support OhMyKeymint.
   Its GPLv3 engine shares the toolbox’s single Zygisk library with PI,
   with explicit callback ordering and parent disable/removal gates. Reboot after installation.
   Requires Zygisk and ARM64 apps. Global property/DPI options require acknowledgement;

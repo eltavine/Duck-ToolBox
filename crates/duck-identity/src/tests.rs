@@ -78,6 +78,7 @@ fn derivation_is_stable_and_domain_separated() {
     assert_ne!(first.sensor_key, other_package.sensor_key);
     assert_eq!(first.storage_key, other_package.storage_key);
     assert_ne!(first.firebase_id, other_package.firebase_id);
+    assert_ne!(first.media_store_key, other_package.media_store_key);
     assert_eq!(
         first.media_store_generation,
         other_package.media_store_generation
@@ -183,6 +184,10 @@ fn identifiers_follow_platform_formats() {
     assert!(plan.webview_user_agent.contains("Android 17"));
     assert!(plan.webview_user_agent.contains("Pixel 7"));
     assert!(plan.webview_user_agent.contains("Build/CP4A.261105.040.A1"));
+    assert_eq!(plan.webview_model, "Pixel 7");
+    assert_eq!(plan.webview_platform_version, "17.0.0");
+    assert_eq!(plan.webview_full_version, "140.0.7339.207");
+    assert_eq!(plan.media_store_key.len(), 64);
     assert!(plan.media_store_generation > 0);
 }
 

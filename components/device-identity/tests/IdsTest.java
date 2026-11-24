@@ -15,6 +15,9 @@ public final class IdsTest {
         String uuid = Ids.volumeUuid(key, "1234-5678");
         if (!uuid.matches("[0-9A-F]{4}-[0-9A-F]{4}")) throw new AssertionError(uuid);
         if (Ids.positiveLong(key, "external_primary") <= 0) throw new AssertionError("long");
+        if (!Ids.hex16(key, "external_primary").matches("[0-9a-f]{16}")) {
+            throw new AssertionError("media store version");
+        }
         System.out.println("Secondary identifier HMAC contract passed");
     }
 

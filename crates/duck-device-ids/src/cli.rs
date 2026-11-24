@@ -10,12 +10,12 @@ use duck_core::{
     feature::ready,
 };
 
-use crate::{DeviceIdsProfile, defaults, error::code_of, provision};
+use crate::{DeviceIdsProfile, defaults, error::code_of, ohmykeymint, provision};
 
 pub static FEATURE: ClapFeature<Command> = ClapFeature::new(
     FeatureInfo {
         id: "device-ids",
-        summary: "Attestation device ID provisioning (Qualcomm / MediaTek TrustKernel)",
+        summary: "Attestation device ID provisioning (Qualcomm, TrustKernel, OhMyKeymint)",
         contract: 3,
     },
     dispatch,
@@ -31,6 +31,8 @@ pub enum Command {
     Defaults,
     /// Provision device IDs into the Keymaster trusted app (profile JSON on stdin).
     Provision(ProvisionArgs),
+    /// Write the matching identity into an existing OhMyKeymint config (JSON on stdin).
+    OhMyKeymint(ProvisionArgs),
     /// Private boundary for vendor code; requests and replies stay in the exchange directory.
     #[command(hide = true)]
     KphCall {
@@ -56,7 +58,29 @@ pub fn run(command: Command, ctx: &RunContext) -> CommandResult {
         Command::Provision(args) => {
             provision_from_stdin(ctx, &args).into_command("device-ids.provision", code_of)
         }
+        Command::OhMyKeymint(args) => {
+            ohmykeymint_from_stdin(ctx, &args).into_command("device-ids.ohmykeymint", code_of)
+        }
     }
+}
+
+fn ohmykeymint_from_stdin(
+    ctx: &RunContext,
+    args: &ProvisionArgs,
+) -> Result<ohmykeymint::OhMyKeymintResult, duck_core::Failure> {
+    let profile = profile_from_stdin(args)?;
+    Ok(ohmykeymint::write(&ctx.sysroot, &profile)?)
+}
+
+fn profile_from_stdin(args: &ProvisionArgs) -> Result<DeviceIdsProfile, duck_core::Failure> {
+    if !args.stdin_json {
+        return Err(anyhow::anyhow!("profile input requires `--stdin-json`").into());
+    }
+    let mut input = String::new();
+    io::stdin()
+        .read_to_string(&mut input)
+        .context("read device ID profile JSON from stdin")?;
+    Ok(serde_json::from_str::<DeviceIdsProfile>(&input).context("parse device ID profile JSON")?)
 }
 
 fn provision_from_stdin(

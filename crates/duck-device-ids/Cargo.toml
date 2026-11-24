@@ -1,6 +1,6 @@
 [package]
 name = "duck-device-ids"
-description = "Attestation device ID provisioning through Qualcomm QSEECom and MediaTek TrustKernel"
+description = "Attestation device ID provisioning through Qualcomm QSEECom, MediaTek TrustKernel and OhMyKeymint configuration"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -17,6 +17,7 @@ hex.workspace = true
 libloading.workspace = true
 libc.workspace = true
 tempfile.workspace = true
+toml_edit.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
