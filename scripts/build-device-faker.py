@@ -78,6 +78,7 @@ def notices(payload, source, commit):
     (destination / "SOURCE.txt").write_text(
         f"Corresponding GPLv3 source and adaptations (Git commit {commit}):\n"
         f"https://github.com/eltavine/Duck-ToolBox/tree/{commit}/components/device-faker\n"
+        f"Derivation crate: https://github.com/eltavine/Duck-ToolBox/tree/{commit}/crates/duck-identity\n"
         f"Build script: https://github.com/eltavine/Duck-ToolBox/blob/{commit}/scripts/build-device-faker.py\n"
         "All engine source is included in this repository. Run the build script.\n"
     )

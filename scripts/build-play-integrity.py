@@ -150,6 +150,7 @@ def main():
                 destination=notices / name / path.relative_to(VENDOR / name)
                 destination.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copy2(path,destination)
+    commit = source_revision()
     language_notices = ROOT / "module/licenses/language-spoof"
     language_notices.mkdir(parents=True, exist_ok=True)
     for name in ["LICENSE", "NOTICE", "README.md"]:
@@ -159,10 +160,13 @@ def main():
         notices_dir.mkdir(parents=True, exist_ok=True)
         for name in ["LICENSE", "NOTICE", "README.md"]:
             shutil.copy2(ROOT / "components" / component / name, notices_dir / name)
+        (notices_dir / "SOURCE.txt").write_text(
+            f"Corresponding GPLv3 source (Git commit {commit}):\n"
+            f"https://github.com/eltavine/Duck-ToolBox/tree/{commit}/components/{component}\n"
+        )
     # Maven dependencies' license texts are kept with the source component.
     shutil.copytree(ENGINE / "licenses", notices, dirs_exist_ok=True)
     # Source links identify the same immutable commit as the engine payload.
-    commit = source_revision()
     if commit:
         source_url = f"https://github.com/eltavine/Duck-ToolBox/tree/{commit}/components/play-integrity"
         (notices / "SOURCE.txt").write_text(

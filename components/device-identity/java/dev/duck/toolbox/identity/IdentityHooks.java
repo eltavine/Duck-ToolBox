@@ -15,18 +15,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
 
-import java.io.ByteArrayOutputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 
 /**
  * Process-local identifier policy. It never writes settings, properties or
@@ -39,16 +35,16 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public final class IdentityHooks {
     private static final String TAG = "DuckIdentity";
+    /** Must match `duck_identity::CONTRACT`; unknown versions are ignored. */
+    private static final int CONTRACT = 1;
     private static final String ANDROID_ID = "android_id";
     private static final String DRM_DEVICE_UNIQUE_ID = "deviceUniqueId";
     private static final Class<?>[] NO_ARGS = new Class<?>[0];
     private static final Class<?>[] INT_ARG = new Class<?>[] { int.class };
 
     private static native Method hook(Method target, Object owner, Method callback);
-    private static native boolean deoptimize(Method method);
 
     private final String packageName;
-    private final int userId;
     private final byte[] ssaidKey;
     private final byte[] mediaDrm;
     private final String serial;
@@ -62,7 +58,6 @@ public final class IdentityHooks {
 
     private IdentityHooks(JSONObject plan) {
         packageName = plan.optString("package_name");
-        userId = plan.optInt("user_id");
         ssaidKey = hex(plan.optString("ssaid_key"));
         mediaDrm = hex(plan.optString("media_drm"));
         serial = plan.optString("serial");
@@ -71,8 +66,11 @@ public final class IdentityHooks {
         meid = strings(plan, "meid");
         imsi = strings(plan, "imsi");
         iccid = strings(plan, "iccid");
-        if (packageName.isEmpty() || ssaidKey.length != 32 || mediaDrm.length == 0
-            || serial.isEmpty() || tac.isEmpty() || imei.length == 0) {
+        if (packageName.isEmpty() || ssaidKey.length != 32 || mediaDrm.length != 32
+            || serial.isEmpty() || tac.length() != 8 || imei.length == 0
+            || imei[0].isEmpty() || meid.length == 0 || meid[0].isEmpty()
+            || imsi.length == 0 || imsi[0].isEmpty() || iccid.length == 0
+            || iccid[0].isEmpty()) {
             throw new IllegalArgumentException("incomplete identity plan");
         }
     }
@@ -85,7 +83,12 @@ public final class IdentityHooks {
                     "Landroid/app/ActivityThread$ApplicationThread;",
                     "Landroid/provider/Settings$Secure;");
             }
-            IdentityHooks policy = new IdentityHooks(new JSONObject(json));
+            JSONObject parsed = new JSONObject(json);
+            if (parsed.optInt("version", 0) != CONTRACT) {
+                Log.w(TAG, "unsupported identity plan version");
+                return 0;
+            }
+            IdentityHooks policy = new IdentityHooks(parsed);
             policy.installSettings();
             policy.installBuild();
             policy.installMediaDrm();
@@ -185,7 +188,7 @@ public final class IdentityHooks {
     }
 
     private byte[] mediaDrm(byte[] original) {
-        if (original == null || original.length == 0) return original;
+        if (original == null || original.length == 0 || allZero(original)) return original;
         if (mediaDrm.length == original.length) return mediaDrm;
         byte[] value = new byte[original.length];
         System.arraycopy(mediaDrm, 0, value, 0, Math.min(mediaDrm.length, value.length));
@@ -199,9 +202,7 @@ public final class IdentityHooks {
             if (ssaid == null) {
                 byte[] material = signerMaterial();
                 try {
-                    Mac mac = Mac.getInstance("HmacSHA256");
-                    mac.init(new SecretKeySpec(ssaidKey, "HmacSHA256"));
-                    ssaid = hexLower(Arrays.copyOf(mac.doFinal(material), 8));
+                    ssaid = Ssaid.compute(ssaidKey, material);
                 } catch (Exception error) {
                     // HMAC-SHA256 is required by the platform; keep a stable
                     // non-placeholder fallback if a vendor removes it.
@@ -222,31 +223,25 @@ public final class IdentityHooks {
         if (context == null) return packageName.getBytes(StandardCharsets.UTF_8);
         try {
             PackageManager manager = context.getPackageManager();
-            PackageInfo info;
-            Signature[] signers;
-            if (Build.VERSION.SDK_INT >= 28) {
-                info = manager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES);
-                signers = info.signingInfo != null
-                    ? info.signingInfo.getApkContentsSigners()
-                    : info.signatures;
-            } else {
-                info = manager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES);
-                signers = info.signatures;
+            // AOSP's SettingsProvider reads the calling package with GET_SIGNATURES
+            // and hashes PackageInfo.signatures; mirror that exact surface.
+            PackageInfo info = manager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES);
+            Signature[] signers = info.signatures;
+            if ((signers == null || signers.length == 0) && Build.VERSION.SDK_INT >= 28) {
+                PackageInfo signing =
+                        manager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES);
+                if (signing.signingInfo != null) {
+                    signers = signing.signingInfo.getApkContentsSigners();
+                }
             }
             if (signers == null || signers.length == 0) {
                 return packageName.getBytes(StandardCharsets.UTF_8);
             }
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            for (Signature signer : signers) {
-                byte[] value = digest.digest(signer.toByteArray());
-                output.write((value.length >>> 24) & 0xff);
-                output.write((value.length >>> 16) & 0xff);
-                output.write((value.length >>> 8) & 0xff);
-                output.write(value.length & 0xff);
-                output.write(value);
+            byte[][] certificates = new byte[signers.length][];
+            for (int index = 0; index < signers.length; index++) {
+                certificates[index] = signers[index].toByteArray();
             }
-            return output.toByteArray();
+            return Ssaid.material(certificates);
         } catch (Throwable error) {
             return packageName.getBytes(StandardCharsets.UTF_8);
         }
@@ -281,6 +276,13 @@ public final class IdentityHooks {
             bytes[index] = (byte) ((high << 4) | low);
         }
         return bytes;
+    }
+
+    private static boolean allZero(byte[] value) {
+        for (byte item : value) {
+            if (item != 0) return false;
+        }
+        return true;
     }
 
     private static String hexLower(byte[] value) {
@@ -336,7 +338,13 @@ public final class IdentityHooks {
                     return call(args);
                 case SERIAL: {
                     Object original = call(args);
-                    return original == null ? null : policy.serial;
+                    if (!(original instanceof String)) return original;
+                    String value = (String) original;
+                    // API 29+ deliberately returns "unknown" even to callers
+                    // that are allowed to ask. Preserve it instead of making an
+                    // otherwise-placeholder field look like a real serial.
+                    if (value.isEmpty() || "unknown".equals(value) || isZero(value)) return value;
+                    return policy.serial;
                 }
                 case MEDIA_DRM: {
                     Object original = call(args);
@@ -387,7 +395,8 @@ public final class IdentityHooks {
         private static String text(Object original, String replacement) {
             if (!(original instanceof String)) return original == null ? null : (String) original;
             String value = (String) original;
-            return value.isEmpty() || isZero(value) ? value : replacement;
+            return value.isEmpty() || "unknown".equals(value) || isZero(value)
+                || replacement == null || replacement.isEmpty() ? value : replacement;
         }
 
         private static boolean isZero(String value) {

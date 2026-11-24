@@ -47,10 +47,15 @@ fn missing_build_fields_are_skipped_without_losing_later_fields_or_exceptions() 
 public class Build {
     public static String MODEL = "stock";
     public static String FINGERPRINT = "stock";
+    public static String SERIAL = "unknown";
+    public static String TYPE = "stock";
+    public static String TAGS = "stock";
+    public static String SOC_MANUFACTURER = "stock";
     public static class VERSION {
         public static int SDK_INT = 30;
         public static String SDK = "30";
         public static String INCREMENTAL = "stock";
+        public static String RELEASE_OR_CODENAME = "stock";
     }
 }"#,
     )
@@ -103,7 +108,7 @@ public class Build {
         0
     );
     let mut env = unsafe { EnvUnowned::from_raw(raw_env.cast()) };
-    let config = crate::config::Config::from_toml("[[apps]]\npackage='com.example.app'\nmodel='Phone'\nsoc_model='New SoC'\nfingerprint='New fingerprint'\nincremental='123'\nsdk_int=35\ncustom_props={'ro.product.model'='Custom phone', 'ro.build.fingerprint'='Custom fingerprint', 'ro.build.version.sdk'='36'}\n").unwrap();
+    let config = crate::config::Config::from_toml("[[apps]]\npackage='com.example.app'\nmodel='Phone'\nsoc_model='New SoC'\nsoc_manufacturer='Google'\nandroid_version='17'\nfingerprint='New fingerprint'\nincremental='123'\nsdk_int=35\ncustom_props={'ro.product.model'='Custom phone', 'ro.build.fingerprint'='Custom fingerprint', 'ro.build.version.sdk'='36', 'ro.build.type'='user', 'ro.build.tags'='release-keys'}\n").unwrap();
     let merged = config.get_merged_config("com.example.app").unwrap();
     let props = crate::config::Config::build_merged_property_map_with_explicit(&merged).0;
     hook_build_fields(&mut env, &props).unwrap();
@@ -146,6 +151,33 @@ public class Build {
                 )?
                 .i()?,
                 36
+            );
+            let mut string_field = |name: &JNIStr| -> jni::errors::Result<String> {
+                let value = env
+                    .get_static_field(
+                        jni_str!("android/os/Build"),
+                        name,
+                        jni_sig!("Ljava/lang/String;"),
+                    )?
+                    .l()?;
+                Ok(env.cast_local::<jni::objects::JString>(value)?.to_string())
+            };
+            // API 30 keeps the platform placeholder; other Build fields follow the plan.
+            assert_eq!(string_field(jni_str!("SERIAL"))?, "unknown");
+            assert_eq!(string_field(jni_str!("TYPE"))?, "user");
+            assert_eq!(string_field(jni_str!("TAGS"))?, "release-keys");
+            assert_eq!(string_field(jni_str!("SOC_MANUFACTURER"))?, "Google");
+            let release_or_codename = env
+                .get_static_field(
+                    jni_str!("android/os/Build$VERSION"),
+                    jni_str!("RELEASE_OR_CODENAME"),
+                    jni_sig!("Ljava/lang/String;"),
+                )?
+                .l()?;
+            assert_eq!(
+                env.cast_local::<jni::objects::JString>(release_or_codename)?
+                    .to_string(),
+                "17"
             );
             let _ = env.throw_new(
                 jni_str!("java/lang/IllegalStateException"),
@@ -202,6 +234,33 @@ public class Build {
                 )?
                 .i()?,
                 36
+            );
+            let mut string_field = |name: &JNIStr| -> jni::errors::Result<String> {
+                let value = env
+                    .get_static_field(
+                        jni_str!("android/os/Build"),
+                        name,
+                        jni_sig!("Ljava/lang/String;"),
+                    )?
+                    .l()?;
+                Ok(env.cast_local::<jni::objects::JString>(value)?.to_string())
+            };
+            // API 30 keeps the platform placeholder; other Build fields follow the plan.
+            assert_eq!(string_field(jni_str!("SERIAL"))?, "unknown");
+            assert_eq!(string_field(jni_str!("TYPE"))?, "user");
+            assert_eq!(string_field(jni_str!("TAGS"))?, "release-keys");
+            assert_eq!(string_field(jni_str!("SOC_MANUFACTURER"))?, "Google");
+            let release_or_codename = env
+                .get_static_field(
+                    jni_str!("android/os/Build$VERSION"),
+                    jni_str!("RELEASE_OR_CODENAME"),
+                    jni_sig!("Ljava/lang/String;"),
+                )?
+                .l()?;
+            assert_eq!(
+                env.cast_local::<jni::objects::JString>(release_or_codename)?
+                    .to_string(),
+                "17"
             );
             Ok(true)
         })

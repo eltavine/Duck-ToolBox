@@ -25,6 +25,8 @@ watch(picking, async (open) => {
   pickerButton.value?.$el.focus()
 })
 const fields = ref(fieldsFromPreset(pixel7))
+const extra = ref<Record<string, string | number>>({ ...pixel7.extra })
+const customProperties = ref<Record<string, string>>({ ...pixel7.customProperties })
 const randomDeviceId = ref(false)
 const primaryFields = [
   "manufacturer",
@@ -41,6 +43,8 @@ const fieldRegion = ref<HTMLElement>()
 const error = ref("")
 async function loadPreset(preset: DevicePreset) {
   fields.value = fieldsFromPreset(preset)
+  extra.value = { ...preset.extra }
+  customProperties.value = { ...preset.customProperties }
   extraOpen.value = extraFields.some((key) => fields.value[key])
   loaded.value = preset.label
   error.value = ""
@@ -54,6 +58,8 @@ function add() {
       "append",
       profileSnippet(name.value, packages.value, fields.value, {
         randomDeviceId: randomDeviceId.value,
+        extra: extra.value,
+        customProperties: customProperties.value,
       }),
     )
     error.value = ""

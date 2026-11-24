@@ -82,6 +82,12 @@ pub fn is_patch_only_key(key: &str) -> bool {
         return true;
     }
 
+    // Added in newer AOSP releases; on older ROMs the property is absent and
+    // an inserted copy would be an enumerable ghost.
+    if key == "ro.build.version.release_or_codename" || key == "ro.soc.manufacturer" {
+        return true;
+    }
+
     // 营销名族：`ro.product.marketname` 与 `ro.product.<分区>.marketname`
     if key.starts_with("ro.product.") && key.ends_with(".marketname") {
         return true;

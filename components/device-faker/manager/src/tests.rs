@@ -334,6 +334,19 @@ fn deletion_wins_over_an_overlapping_set_in_both_property_plans() {
     assert!(!properties.contains_key("ro.product.model"));
 }
 #[test]
+fn soc_manufacturer_and_release_aliases_expand_to_public_properties() {
+    let config = crate::config::Config::from_toml(
+        "[[apps]]\npackage='com.app'\nsoc_manufacturer='Google'\nandroid_version='17'\n",
+    )
+    .unwrap();
+    let merged = config.get_merged_config("com.app").unwrap();
+    let (properties, _) = crate::config::Config::build_merged_property_map_with_explicit(&merged);
+    assert_eq!(properties["ro.soc.manufacturer"], "Google");
+    assert_eq!(properties["ro.build.version.release_or_codename"], "17");
+    assert_eq!(properties["ro.build.version.release"], "17");
+}
+
+#[test]
 fn a_new_boot_clears_only_the_previous_boot_global_failure_marker() {
     let (_root, paths) = boot_fixture();
     write(

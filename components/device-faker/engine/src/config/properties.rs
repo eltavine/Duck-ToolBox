@@ -97,6 +97,11 @@ impl Config {
             map.insert("ro.soc.model".to_string(), soc_model);
         }
 
+        // Build.SOC_MANUFACTURER 的属性来源是 ro.soc.manufacturer（同样无分区副本）。
+        if let Some(soc_manufacturer) = field_value(&merged.soc_manufacturer) {
+            map.insert("ro.soc.manufacturer".to_string(), soc_manufacturer);
+        }
+
         if let Some(fingerprint) = field_value(&merged.fingerprint) {
             insert_build_family(&mut map, "fingerprint", &fingerprint);
         }
@@ -132,6 +137,11 @@ impl Config {
         // Android 版本伪装属性
         if let Some(android_version) = field_value(&merged.android_version) {
             insert_build_family(&mut map, "version.release", &android_version);
+            // Build.VERSION.RELEASE_OR_CODENAME reads this single property on API 30+.
+            map.insert(
+                "ro.build.version.release_or_codename".to_string(),
+                android_version.clone(),
+            );
         }
 
         if let Some(sdk_int) = merged.sdk_int.and_then(NumberSetting::value) {
@@ -253,11 +263,19 @@ impl Config {
             delete_props.push("ro.soc.model".to_string());
         }
         if merged
+            .soc_manufacturer
+            .as_ref()
+            .is_some_and(|s| s == "__DELETE__")
+        {
+            delete_props.push("ro.soc.manufacturer".to_string());
+        }
+        if merged
             .android_version
             .as_ref()
             .is_some_and(|s| s == "__DELETE__")
         {
             delete_build_family(&mut delete_props, "version.release");
+            delete_props.push("ro.build.version.release_or_codename".to_string());
         }
         if merged.sdk_int.is_some_and(NumberSetting::is_delete) {
             delete_build_family(&mut delete_props, "version.sdk");

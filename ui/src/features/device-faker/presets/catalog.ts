@@ -16,6 +16,10 @@ export interface DevicePreset {
   readonly id: string
   readonly label: string
   readonly fields: Readonly<Partial<Record<PresetField, string>>>
+  /** Additional TOML properties supplied by a built-in profile. */
+  readonly extra?: Readonly<Record<string, string | number>>
+  /** DeviceFaker `custom_props` entries supplied by a built-in profile. */
+  readonly customProperties?: Readonly<Record<string, string>>
 }
 export const presetSource = Object.freeze(catalog.source)
 export const devicePresets: readonly DevicePreset[] = catalog.devices

@@ -43,7 +43,10 @@ fn derivation_is_stable_and_domain_separated() {
     )
     .expect("valid plan");
     assert_ne!(first.ssaid_key, other_user.ssaid_key);
-    assert_ne!(first.imei, other_user.imei);
+    // Hardware identifiers are device-wide and must not change with the user.
+    assert_eq!(first.imei, other_user.imei);
+    assert_eq!(first.meid, other_user.meid);
+    assert_eq!(first.serial, other_user.serial);
     // DRM identities are observed per Android user, so they must not repeat.
     assert_ne!(first.media_drm, other_user.media_drm);
 

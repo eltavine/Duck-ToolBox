@@ -124,6 +124,11 @@ impl MyModule {
         env: &mut EnvUnowned,
         args: &mut <V4 as ZygiskRaw>::AppSpecializeArgs,
     ) -> anyhow::Result<()> {
+        // A process resolves one target. Clear any residue before any decision
+        // so an early return cannot leave a previously resolved identity active.
+        if let Ok(mut slot) = IDENTITY.lock() {
+            *slot = None;
+        }
         let package_name = Self::extract_package_name(env, args)?;
         let user_id = Self::extract_android_user_id(args);
         let package_with_user = format!("{package_name}@{user_id}");
@@ -158,18 +163,13 @@ impl MyModule {
             warn!("{warning}");
         }
 
-        let mut identity_ready = false;
+        let mut identity_payload = None;
         let mut identity_serial = None;
         if let Some(payload) = &identity {
             match base64::engine::general_purpose::STANDARD.decode(&payload.dex) {
                 Ok(dex) if !dex.is_empty() => {
                     identity_serial = Some(payload.serial.clone());
-                    identity_ready = IDENTITY
-                        .lock()
-                        .map(|mut slot| {
-                            *slot = Some((payload.plan.clone(), dex));
-                        })
-                        .is_ok();
+                    identity_payload = Some((payload.plan.clone(), dex));
                 }
                 _ => warn!("Random device IDs were skipped: the module DEX payload is invalid"),
             }
@@ -241,7 +241,10 @@ impl MyModule {
                 error!("Hybrid COW spoof failed: {error:#}");
             }
 
-            let delete_props = Config::build_delete_props_list(&merged);
+            let mut delete_props = Config::build_delete_props_list(&merged);
+            if identity_serial.is_some() {
+                delete_props.retain(|key| key != "ro.serialno");
+            }
             if !prop_map.is_empty() || !delete_props.is_empty() || merged.dpi.is_some() {
                 if let Err(e) = spoof_system_props_via_companion(
                     api,
@@ -282,7 +285,10 @@ impl MyModule {
                 );
             }
 
-            let delete_props = Config::build_delete_props_list(&merged);
+            let mut delete_props = Config::build_delete_props_list(&merged);
+            if identity_serial.is_some() {
+                delete_props.retain(|key| key != "ro.serialno");
+            }
             for key in &delete_props {
                 warn!(
                     "Strict COW cannot delete '{key}' for {package_name}; \
@@ -322,6 +328,19 @@ impl MyModule {
         {
             warn!("Unreadable-context property synth failed: {e:#}");
         }
+
+        // Publish identity only after every gated property step succeeded, so a
+        // failed generation or property pass cannot install hooks behind a
+        // stopped or superseded configuration.
+        let identity_ready = match identity_payload {
+            Some(payload) => IDENTITY
+                .lock()
+                .map(|mut slot| {
+                    *slot = Some(payload);
+                })
+                .is_ok(),
+            None => false,
+        };
 
         // ③ DlClose：身份 hook 需要 LSPlant/ShadowHook 保持映射到进程结束。
         if !identity_ready {

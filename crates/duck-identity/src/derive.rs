@@ -55,11 +55,15 @@ pub fn derive(
 ) -> Result<IdentityPlan> {
     let seed = decode_seed(seed_hex)?;
     let user = user_id.to_string();
-    let device_context = context(&[profile, &user]);
+    // Hardware identifiers are device-wide; Android users share them.
+    let device_context = context(&[profile]);
+    // SSAID is scoped to the Android user and the signing certificate.
+    let user_context = context(&[profile, &user]);
+    // App-scoped identifiers additionally include the package and user.
     let app_context = context(&[profile, &user, package]);
 
     let mut ssaid_key = [0u8; 32];
-    expand(&seed, "ssaid-key", &device_context, &mut ssaid_key);
+    expand(&seed, "ssaid-key", &user_context, &mut ssaid_key);
 
     let mut serial = [0u8; 14];
     expand(&seed, "serial", &device_context, &mut serial);
@@ -177,9 +181,9 @@ fn context(parts: &[&str]) -> String {
 
 /// Derives the 16-character lowercase SSAID that a signer sees on this profile.
 ///
-/// `material` is the concatenation of the same length-prefixed certificate
-/// digests used by AOSP's `SettingsProvider`, so the Java hook can produce it
-/// at runtime from the installed signing certificates.
+/// `material` is the concatenation of the same length-prefixed DER certificate
+/// bytes used by AOSP's `SettingsProvider`, so the Java hook can produce it at
+/// runtime from the installed signing certificates.
 pub fn ssaid(ssaid_key_hex: &str, material: &[u8]) -> Result<String> {
     let key = hex::decode(ssaid_key_hex).context("SSAID key must be hexadecimal")?;
     if key.len() != 32 {

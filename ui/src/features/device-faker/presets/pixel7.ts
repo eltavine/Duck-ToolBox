@@ -19,4 +19,18 @@ export const pixel7: DevicePreset = {
     build_id: "CP4A.261105.040.A1",
     fingerprint: "google/panther/panther:17/CP4A.261105.040.A1/16581829:user/release-keys",
   },
+  // Public Build fields that the community preset catalog does not carry.
+  extra: {
+    hardware: "panther",
+    board: "panther",
+    soc_manufacturer: "Google",
+    soc_model: "GS201",
+    display_id: "CP4A.261105.040.A1",
+    security_patch: "2026-11-05",
+    android_version: "17",
+    sdk_int: 37,
+  },
+  customProperties: {
+    "ro.board.platform": "gs201",
+  },
 }

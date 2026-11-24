@@ -3,7 +3,7 @@
 import os
 from pathlib import Path
 import subprocess
-import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = ROOT / "components/device-identity/java/dev/duck/toolbox/identity/IdentityHooks.java"
@@ -22,14 +22,23 @@ HOOKS = [
     "getSubscriberId",
     "getSimSerialNumber",
     "getTypeAllocationCode",
+    "getPrimaryImei",
 ]
-FORBIDDEN = ["putString(", "SystemProperties.set", "Settings.Secure.put", "ro.serialno\"", "setprop"]
+FORBIDDEN = ["putString(", "SystemProperties.set", "Settings.Secure.put", "setprop"]
 
 def main():
     source = JAVA.read_text()
     missing = [hook for hook in HOOKS if hook not in source]
     assert not missing, f"missing identity hooks: {missing}"
-    for token in ["android_id", "deviceUniqueId", "deviceUniqueId", "Landroid/app/ActivityThread;"]:
+    for token in [
+        "android_id",
+        "deviceUniqueId",
+        "Landroid/app/ActivityThread;",
+        "GET_SIGNATURES",
+        "Ssaid.material",
+        "Ssaid.compute",
+        '"unknown".equals(value)',
+    ]:
         assert token in source, f"missing contract token: {token}"
     # The component is read-only: it must never write platform state.
     for token in FORBIDDEN:
@@ -49,7 +58,27 @@ def main():
         check=True,
         env=os.environ.copy(),
     )
-    print("Device identity derivation, formats and hook coverage passed")
+
+    # The SSAID class has no Android imports, so the exact AOSP HMAC contract is
+    # checked on the host JVM against the Rust golden vectors.
+    component = ROOT / "components/device-identity"
+    with tempfile.TemporaryDirectory(prefix="duck-ssaid-") as directory:
+        subprocess.run(
+            [
+                "javac",
+                "-d",
+                directory,
+                str(component / "java/dev/duck/toolbox/identity/Ssaid.java"),
+                str(component / "tests/SsaidTest.java"),
+            ],
+            check=True,
+        )
+        subprocess.run(
+            ["java", "-cp", directory, "dev.duck.toolbox.identity.SsaidTest"],
+            check=True,
+            timeout=10,
+        )
+    print("Device identity derivation, formats, SSAID HMAC and hook coverage passed")
 
 if __name__ == "__main__":
     main()

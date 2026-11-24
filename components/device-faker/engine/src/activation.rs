@@ -20,11 +20,22 @@ pub struct Activation {
     pub identity: Option<IdentityPayload>,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 pub struct IdentityPayload {
     pub plan: String,
     pub dex: String,
     pub serial: String,
+}
+
+impl std::fmt::Debug for IdentityPayload {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("IdentityPayload")
+            .field("plan_bytes", &self.plan.len())
+            .field("dex_bytes", &self.dex.len())
+            .field("serial", &"<redacted>")
+            .finish()
+    }
 }
 
 pub fn resolve_at(root: &Path, package: &str) -> Result<Option<Activation>> {
@@ -120,6 +131,10 @@ fn identity_dex(root: &Path) -> Option<String> {
         return None;
     }
     let bytes = std::fs::read(path).ok()?;
+    // Reject a partially replaced or unrelated payload before it reaches the app.
+    if !bytes.starts_with(b"dex\n") {
+        return None;
+    }
     Some(base64::engine::general_purpose::STANDARD.encode(bytes))
 }
 
@@ -195,6 +210,41 @@ model = "Unrelated"
         for unrelated in ["Base", "Unrelated", "com.other.app"] {
             assert!(!response.contains(unrelated));
         }
+    }
+
+    #[test]
+    fn identity_payload_is_built_from_the_seed_and_module_dex() {
+        let root = fixture();
+        let module = root
+            .path()
+            .join("data/adb/modules/duck-toolbox/play-integrity");
+        std::fs::create_dir_all(&module).unwrap();
+        let dex = b"dex\n035\0identity-fixture";
+        std::fs::write(module.join("classes.dex"), dex).unwrap();
+        let seed = "11".repeat(32);
+        std::fs::write(
+            root.path()
+                .join("data/adb/duck-device-faker/config/config.toml"),
+            format!(
+                "[[apps]]\npackage='com.example.app'\nmodel='Pixel 7'\nbrand='google'\nrandom_device_id=true\n[identity]\nseed='{seed}'\n"
+            ),
+        )
+        .unwrap();
+        let snapshot = resolve_at(root.path(), "com.example.app@0")
+            .unwrap()
+            .unwrap();
+        let identity = snapshot.identity.expect("identity payload");
+        let plan: serde_json::Value = serde_json::from_str(&identity.plan).unwrap();
+        assert_eq!(plan["version"], duck_identity::CONTRACT);
+        assert_eq!(plan["package_name"], "com.example.app");
+        assert_eq!(plan["user_id"], 0);
+        assert_eq!(plan["imei"].as_array().map(Vec::len), Some(2));
+        assert_eq!(plan["serial"].as_str().map(str::len), Some(14));
+        assert_eq!(identity.serial, plan["serial"]);
+        let decoded = base64::engine::general_purpose::STANDARD
+            .decode(&identity.dex)
+            .unwrap();
+        assert_eq!(decoded, dex);
     }
 
     #[test]

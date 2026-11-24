@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { ensureIdentitySeed, profileSnippet, randomIdentitySeed } from "./profile"
+import { fieldsFromPreset } from "./presets/catalog"
 import { pixel7 } from "./presets/pixel7"
 
 describe("profile candidates", () => {
@@ -36,11 +37,30 @@ describe("profile candidates", () => {
     const seeded = ensureIdentitySeed(content, seed)
     expect(seeded.startsWith(`[identity]\nseed = "${seed}"`)).toBe(true)
     expect(ensureIdentitySeed(seeded, "cd".repeat(32))).toBe(seeded)
+    expect(ensureIdentitySeed("[identity]\n", "ef".repeat(32))).toBe(
+      `[identity]\nseed = "${"ef".repeat(32)}"\n`,
+    )
+    expect(ensureIdentitySeed("[identity]", "ef".repeat(32))).toBe(
+      `[identity]\nseed = "${"ef".repeat(32)}"\n`,
+    )
     expect(randomIdentitySeed()).toMatch(/^[0-9a-f]{64}$/)
   })
   it("starts new profiles from the built-in Pixel 7 identity", () => {
     expect(pixel7.fields.device).toBe("panther")
     expect(pixel7.fields.model).toBe("Pixel 7")
     expect(pixel7.fields.fingerprint).toContain("/panther/panther:17/")
+  })
+  it("carries the Pixel 7 hardware, SoC and build fields", () => {
+    const content = profileSnippet("", "com.example.app", fieldsFromPreset(pixel7), {
+      extra: pixel7.extra,
+      customProperties: pixel7.customProperties,
+    })
+    expect(content).toContain('hardware = "panther"')
+    expect(content).toContain('board = "panther"')
+    expect(content).toContain('soc_manufacturer = "Google"')
+    expect(content).toContain('soc_model = "GS201"')
+    expect(content).toContain('security_patch = "2026-11-05"')
+    expect(content).toContain("sdk_int = 37")
+    expect(content).toContain('custom_props = { "ro.board.platform" = "gs201" }')
   })
 })

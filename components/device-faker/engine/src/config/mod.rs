@@ -38,6 +38,9 @@ pub struct DeviceTemplate {
     /// SoC 型号伪装（映射 Build.SOC_MODEL + ro.soc.model，单属性无分区副本）
     #[serde(default)]
     pub soc_model: Option<String>,
+    /// SoC 厂商伪装（映射 Build.SOC_MANUFACTURER + ro.soc.manufacturer）
+    #[serde(default)]
+    pub soc_manufacturer: Option<String>,
     #[serde(default)]
     pub fingerprint: Option<String>,
     #[serde(default)]
@@ -105,6 +108,9 @@ pub struct AppConfig {
     /// SoC 型号伪装（映射 Build.SOC_MODEL + ro.soc.model，单属性无分区副本）
     #[serde(default)]
     pub soc_model: Option<String>,
+    /// SoC 厂商伪装（映射 Build.SOC_MANUFACTURER + ro.soc.manufacturer）
+    #[serde(default)]
+    pub soc_manufacturer: Option<String>,
     #[serde(default)]
     pub fingerprint: Option<String>,
     #[serde(default)]
@@ -147,11 +153,20 @@ pub struct AppConfig {
     pub random_device_id: Option<bool>,
 }
 
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 pub struct IdentitySettings {
     /// 32 字节随机种子（64 位十六进制），由界面生成并随配置保存。
     #[serde(default)]
     pub seed: Option<String>,
+}
+
+impl std::fmt::Debug for IdentitySettings {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("IdentitySettings")
+            .field("seed", &self.seed.as_ref().map(|_| "<redacted>"))
+            .finish()
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -302,6 +317,7 @@ impl Config {
                 hardware: app.hardware.clone(),
                 board: app.board.clone(),
                 soc_model: app.soc_model.clone(),
+                soc_manufacturer: app.soc_manufacturer.clone(),
                 fingerprint: app.fingerprint.clone(),
                 build_id: app.build_id.clone(),
                 display_id: app.display_id.clone(),
@@ -340,6 +356,7 @@ impl Config {
                 hardware: template.hardware.clone(),
                 board: template.board.clone(),
                 soc_model: template.soc_model.clone(),
+                soc_manufacturer: template.soc_manufacturer.clone(),
                 fingerprint: template.fingerprint.clone(),
                 build_id: template.build_id.clone(),
                 display_id: template.display_id.clone(),
@@ -382,6 +399,7 @@ pub struct MergedAppConfig {
     pub hardware: Option<String>,
     pub board: Option<String>,
     pub soc_model: Option<String>,
+    pub soc_manufacturer: Option<String>,
     pub fingerprint: Option<String>,
     pub build_id: Option<String>,
     /// 系统版本号 → Build.DISPLAY + ro.build.display.id
@@ -422,6 +440,10 @@ impl MergedAppConfig {
             &self.device,
             &self.product,
             &self.name,
+            &self.hardware,
+            &self.board,
+            &self.soc_model,
+            &self.soc_manufacturer,
         ]
         .into_iter()
         .flatten()

@@ -5,13 +5,17 @@ public Android APIs with values derived from the Device Faker profile:
 
 - `Settings.Secure.ANDROID_ID` (SSAID, scoped to the current signing certificate)
 - `MediaDrm.getPropertyByteArray("deviceUniqueId")`
-- `Build.getSerial()` and `Build.SERIAL`
+- `Build.getSerial()` and a non-placeholder `Build.SERIAL` (the platform placeholder and denials are preserved)
 - `TelephonyManager` IMEI/MEID/device ID/subscriber ID/SIM serial/TAC accessors
 
-Values are stable for one profile and Android user, and independent between
-profiles, users and packages. Formats follow the platform contracts (16-hex
-SSAID, Luhn-valid IMEI, 14-hex MEID, 14-character serial, 20-digit ICCID and
-RFC 4122 version 4 UUIDs). Hooks call the platform method first whenever the API
+Placeholders and denials are preserved: a caller that would receive `unknown`,
+`null` or `SecurityException` keeps it. The derived serial is also written to the
+process-local `ro.serialno` value. Serial, IMEI/MEID, IMSI and ICCID are
+device- or subscription-level and stay stable across Android users of one
+profile; SSAID and the DRM ID vary by Android user, and the DRM ID also by
+package. Different profiles never share values. Formats follow the platform
+contracts: 16-hex SSAID, Luhn-valid IMEI, 14-hex MEID, 14-character serial,
+20-digit ICCID and RFC 4122 version 4 UUIDs. Hooks call the platform method first whenever the API
 has an access check, so a denied caller still receives the original exception.
 
 The profile seed lives in the Device Faker configuration (`[identity] seed`).

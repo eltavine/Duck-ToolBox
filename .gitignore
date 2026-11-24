@@ -59,6 +59,8 @@ components/play-integrity/android/build/
 # Device Faker engine payloads
 /module/device-faker/
 /module/licenses/device-faker/
+/module/licenses/art-hooks/
+/module/licenses/device-identity/
 /module/licenses/language-spoof/
 /components/device-faker/manager/target/
 

@@ -33,16 +33,31 @@ pub fn hook_build_fields(
                 (jni_str!("PRODUCT"), "ro.product.name"),
                 (jni_str!("HARDWARE"), "ro.hardware"),
                 (jni_str!("BOARD"), "ro.product.board"),
-                // SOC_MODEL exists starting at API 31; typed missing-field errors skip it.
+                // SOC_MODEL and SOC_MANUFACTURER exist starting at API 31; typed
+                // missing-field errors skip them on older releases.
                 (jni_str!("SOC_MODEL"), "ro.soc.model"),
+                (jni_str!("SOC_MANUFACTURER"), "ro.soc.manufacturer"),
                 (jni_str!("FINGERPRINT"), "ro.build.fingerprint"),
                 (jni_str!("ID"), "ro.build.id"),
                 (jni_str!("DISPLAY"), "ro.build.display.id"),
-                (jni_str!("SERIAL"), "ro.serialno"),
+                (jni_str!("TYPE"), "ro.build.type"),
+                (jni_str!("TAGS"), "ro.build.tags"),
             ] {
                 if let Some(value) = props.get(value) {
                     set_build_field(jenv, &build_class, field, value)?;
                 }
+            }
+            // The platform decides whether Build.SERIAL is a real value or the
+            // "unknown" placeholder. Only replace a value the running framework
+            // already exposes; writing a serial into a placeholder is a clear
+            // fingerprint mismatch on API 29+.
+            if let Some(current) = current_serial(jenv, &build_class)?
+                && !current.is_empty()
+                && current != "unknown"
+                && !current.bytes().all(|byte| byte == b'0')
+                && let Some(value) = props.get("ro.serialno")
+            {
+                set_build_field(jenv, &build_class, jni_str!("SERIAL"), value)?;
             }
             hook_version_fields(jenv, props, sdk)?;
 
@@ -51,6 +66,25 @@ pub fn hook_build_fields(
         .resolve::<crate::jni_policy::ClearAndDefault>();
     anyhow::ensure!(completed, "Build fields could not be applied");
     Ok(())
+}
+
+fn current_serial(env: &mut Env, build_class: &JClass) -> anyhow::Result<Option<String>> {
+    let value = match env.get_static_field(
+        build_class,
+        jni_str!("SERIAL"),
+        jni_sig!("Ljava/lang/String;"),
+    ) {
+        Ok(value) => value,
+        Err(jni::errors::Error::FieldNotFound { .. }) => return Ok(None),
+        Err(error) => return Err(error).context("Failed to read Build.SERIAL"),
+    };
+    let object = value.l().context("Build.SERIAL is not an object")?;
+    if object.is_null() {
+        return Ok(None);
+    }
+    Ok(Some(
+        env.cast_local::<jni::objects::JString>(object)?.to_string(),
+    ))
 }
 
 fn hook_version_fields(
@@ -64,6 +98,15 @@ fn hook_version_fields(
 
     if let Some(android_version) = props.get("ro.build.version.release") {
         set_build_field(env, &version_class, jni_str!("RELEASE"), android_version)?;
+    }
+    // API 30+ exposes the same value through a separate field.
+    if let Some(android_version) = props.get("ro.build.version.release_or_codename") {
+        set_build_field(
+            env,
+            &version_class,
+            jni_str!("RELEASE_OR_CODENAME"),
+            android_version,
+        )?;
     }
 
     // Deleted keys are absent from the final plan; their Java fields remain unchanged.
@@ -107,7 +150,7 @@ fn set_build_field(
 
     let new_value = env
         .new_string(value)
-        .with_context(|| format!("Failed to create string for {value}"))?;
+        .with_context(|| "Failed to create Build field string".to_string())?;
 
     env.set_static_field(
         build_class,
