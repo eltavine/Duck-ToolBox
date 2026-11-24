@@ -12,6 +12,7 @@ use toml_edit::{DocumentMut, Item, Table, value};
 use crate::DeviceIdsProfile;
 
 const CONFIG_PATH: &str = "data/misc/keystore/omk/config.toml";
+const INJECTOR_PATH: &str = "data/misc/keystore/omk/injector.toml";
 
 #[derive(Debug, Clone, Serialize)]
 pub struct OhMyKeymintResult {
@@ -19,6 +20,7 @@ pub struct OhMyKeymintResult {
     pub dry_run: bool,
     pub restart_required: bool,
     pub changed: Vec<String>,
+    pub scoop_updated: bool,
     pub supported: bool,
 }
 
@@ -27,7 +29,11 @@ pub struct OhMyKeymintResult {
 /// A missing configuration is reported as unsupported rather than created:
 /// OhMyKeymint seeds required cryptographic material itself, and inventing it
 /// would produce an unusable configuration.
-pub fn write(sysroot: &Sysroot, profile: &DeviceIdsProfile) -> Result<OhMyKeymintResult> {
+pub fn write(
+    sysroot: &Sysroot,
+    profile: &DeviceIdsProfile,
+    package: Option<&str>,
+) -> Result<OhMyKeymintResult> {
     let path = sysroot.path(CONFIG_PATH);
     let raw = duck_core::fs::read_optional(&path)?.with_context(|| {
         "OhMyKeymint config.toml not found; only supported when OhMyKeymint is installed and initialised"
@@ -43,6 +49,8 @@ pub fn write(sysroot: &Sysroot, profile: &DeviceIdsProfile) -> Result<OhMyKeymin
         .as_table_mut()
         .context("OhMyKeymint [device] is not a table")?;
     let changed = apply(device, profile);
+    let scoop_updated =
+        package.is_some_and(|name| add_scoop(sysroot, name, profile.dry_run).unwrap_or(false));
 
     if profile.dry_run {
         return Ok(OhMyKeymintResult {
@@ -50,18 +58,47 @@ pub fn write(sysroot: &Sysroot, profile: &DeviceIdsProfile) -> Result<OhMyKeymin
             dry_run: true,
             restart_required: false,
             changed,
+            scoop_updated,
             supported: true,
         });
     }
 
     duck_core::fs::write_bytes_preserving(&path, document.to_string().as_bytes())?;
+    if let Some(name) = package {
+        add_scoop(sysroot, name, false)?;
+    }
     Ok(OhMyKeymintResult {
         path: path.display().to_string(),
         dry_run: false,
         restart_required: true,
         changed,
+        scoop_updated,
         supported: true,
     })
+}
+
+fn add_scoop(sysroot: &Sysroot, package: &str, dry_run: bool) -> Result<bool> {
+    if package.is_empty() {
+        bail!("package name must not be empty");
+    }
+    let path = sysroot.path(INJECTOR_PATH);
+    let raw = duck_core::fs::read_optional(&path)?.with_context(|| {
+        "OhMyKeymint injector.toml not found; only supported when OhMyKeymint is installed and initialised"
+    })?;
+    let mut document: DocumentMut = raw.parse().context("parse OhMyKeymint injector.toml")?;
+    let scoop = document
+        .entry("scoop")
+        .or_insert_with(|| toml_edit::Item::Value(toml_edit::Value::Array(toml_edit::Array::new())))
+        .as_array_mut()
+        .context("OhMyKeymint injector.toml scoop is not an array")?;
+    if scoop.iter().any(|entry| entry.as_str() == Some(package)) {
+        return Ok(false);
+    }
+    if !dry_run {
+        scoop.push(package);
+        duck_core::fs::write_bytes_preserving(&path, document.to_string().as_bytes())?;
+    }
+    Ok(true)
 }
 
 fn apply(device: &mut Table, profile: &DeviceIdsProfile) -> Vec<String> {
@@ -147,6 +184,43 @@ imei = ""
         assert_eq!(document["device"]["serial"].as_str(), Some("ABC123"));
         assert_eq!(document["crypto"]["root_kek_seed"].as_str(), Some("secret"));
         assert_eq!(document["device"]["imei2"].as_str(), Some(""));
+    }
+
+    #[test]
+    fn scoop_is_added_only_on_apply() {
+        let root = tempfile::tempdir().unwrap();
+        let sysroot = duck_core::Sysroot::new(root.path());
+        let dir = sysroot.path("data/misc/keystore/omk");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("config.toml"),
+            "version = 3\n[crypto]\nroot_kek_seed = \"secret\"\n[device]\nbrand = \"old\"\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("injector.toml"),
+            "scoop = [\"com.existing\"]\n[main]\nenabled = true\n",
+        )
+        .unwrap();
+        let mut profile = DeviceIdsProfile {
+            brand: "google".into(),
+            serial: "ABC123".into(),
+            dry_run: true,
+            ..DeviceIdsProfile::default()
+        };
+        let preview = super::write(&sysroot, &profile, Some("com.example.app")).unwrap();
+        assert!(preview.dry_run);
+        assert!(preview.scoop_updated);
+        let injector = std::fs::read_to_string(dir.join("injector.toml")).unwrap();
+        assert!(!injector.contains("com.example.app"));
+
+        profile.dry_run = false;
+        let applied = super::write(&sysroot, &profile, Some("com.example.app")).unwrap();
+        assert!(!applied.dry_run);
+        assert!(applied.restart_required);
+        assert!(applied.scoop_updated);
+        let injector = std::fs::read_to_string(dir.join("injector.toml")).unwrap();
+        assert!(injector.contains("com.example.app"));
     }
 
     #[test]

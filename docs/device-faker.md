@@ -107,9 +107,10 @@ duckd device-faker keymint-profile
 
 and provision the resulting serial/IMEI/MEID values with the Device IDs tool.
 Alternatively, write them into an existing OhMyKeymint configuration (version 3)
-with `duckd device-ids oh-my-keymint --stdin-json`; the command edits only
-`[device]`, forces `overrideTelephonyProperties = true`, preserves `[crypto]`,
-and reports that a keymint restart is required. The exporter sets
+with `duckd device-ids oh-my-keymint --stdin-json --package <target>`; the
+command edits only `[device]`, optionally adds the target to `injector.toml`'s
+`scoop`, forces `overrideTelephonyProperties = true`, preserves `[crypto]`, and
+reports that a keymint restart is required. The exporter sets
 `"dry_run": true`; change it to `false` to apply the write. This is only supported on
 devices where OhMyKeymint (or another compatible, provisionable
 KeyMint/Keymaster implementation) is installed and the hardware accepts the

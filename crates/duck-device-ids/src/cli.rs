@@ -32,7 +32,7 @@ pub enum Command {
     /// Provision device IDs into the Keymaster trusted app (profile JSON on stdin).
     Provision(ProvisionArgs),
     /// Write the matching identity into an existing OhMyKeymint config (JSON on stdin).
-    OhMyKeymint(ProvisionArgs),
+    OhMyKeymint(OhMyKeymintArgs),
     /// Private boundary for vendor code; requests and replies stay in the exchange directory.
     #[command(hide = true)]
     KphCall {
@@ -45,6 +45,15 @@ pub enum Command {
 pub struct ProvisionArgs {
     #[arg(long = "stdin-json")]
     pub stdin_json: bool,
+}
+
+#[derive(Debug, Args, Clone)]
+pub struct OhMyKeymintArgs {
+    #[arg(long = "stdin-json")]
+    pub stdin_json: bool,
+    /// Also add this package to injector.toml's scoop array.
+    #[arg(long)]
+    pub package: Option<String>,
 }
 
 pub fn run(command: Command, ctx: &RunContext) -> CommandResult {
@@ -66,14 +75,20 @@ pub fn run(command: Command, ctx: &RunContext) -> CommandResult {
 
 fn ohmykeymint_from_stdin(
     ctx: &RunContext,
-    args: &ProvisionArgs,
+    args: &OhMyKeymintArgs,
 ) -> Result<ohmykeymint::OhMyKeymintResult, duck_core::Failure> {
     let profile = profile_from_stdin(args)?;
-    Ok(ohmykeymint::write(&ctx.sysroot, &profile)?)
+    Ok(ohmykeymint::write(
+        &ctx.sysroot,
+        &profile,
+        args.package.as_deref(),
+    )?)
 }
 
-fn profile_from_stdin(args: &ProvisionArgs) -> Result<DeviceIdsProfile, duck_core::Failure> {
-    if !args.stdin_json {
+fn profile_from_stdin(
+    args: &impl StdinProfileArgs,
+) -> Result<DeviceIdsProfile, duck_core::Failure> {
+    if !args.stdin_json() {
         return Err(anyhow::anyhow!("profile input requires `--stdin-json`").into());
     }
     let mut input = String::new();
@@ -81,6 +96,22 @@ fn profile_from_stdin(args: &ProvisionArgs) -> Result<DeviceIdsProfile, duck_cor
         .read_to_string(&mut input)
         .context("read device ID profile JSON from stdin")?;
     Ok(serde_json::from_str::<DeviceIdsProfile>(&input).context("parse device ID profile JSON")?)
+}
+
+trait StdinProfileArgs {
+    fn stdin_json(&self) -> bool;
+}
+
+impl StdinProfileArgs for ProvisionArgs {
+    fn stdin_json(&self) -> bool {
+        self.stdin_json
+    }
+}
+
+impl StdinProfileArgs for OhMyKeymintArgs {
+    fn stdin_json(&self) -> bool {
+        self.stdin_json
+    }
 }
 
 fn provision_from_stdin(

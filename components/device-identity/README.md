@@ -28,7 +28,8 @@ KeyMint/TEE attestation identifiers are not written here. On devices that
 support OhMyKeymint (or another provisionable KeyMint/Keymaster trustlet), use
 `duckd device-faker keymint-profile` with the Device IDs tool. An existing
 OhMyKeymint version 3 config can receive the `[device]` values through
-`duckd device-ids oh-my-keymint --stdin-json`; keymint must then be restarted.
+`duckd device-ids oh-my-keymint --stdin-json --package <target>`; keymint must
+then be restarted.
 Provisioning is hardware-specific and must be explicitly confirmed. Hooks call the platform method first whenever the API
 has an access check, so a denied caller still receives the original exception.
 
