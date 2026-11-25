@@ -60,7 +60,7 @@ the flag keep their existing behavior.
 | `Build.getSerial()` | 14-character uppercase serial for callers the platform already allows; `unknown`, empty, zeroed and denied results are preserved |
 | `Build.SERIAL` | A platform placeholder (`unknown`/empty/zeroed) is preserved; a non-placeholder field exposed by API 26–28 or an OEM variant receives the derived serial |
 | `ro.serialno` | Process-local derived serial |
-| `TelephonyManager` IMEI / MEID / device ID / subscriber ID / SIM serial / TAC | Luhn-valid IMEI with the profile family TAC, 14-hex MEID, 15-digit IMSI, Luhn-valid 20-digit ICCID and matching TAC |
+| `TelephonyManager` IMEI / MEID / device ID / subscriber ID / SIM serial / TAC; `SubscriptionInfo`/`UiccCardInfo`/`UiccPortInfo` ICCID; `UiccCardInfo`/`EuiccManager` EID | Luhn-valid IMEI with the profile family TAC, 14-hex MEID, 15-digit IMSI, Luhn-valid 20-digit ICCID per slot, 32-digit EID and matching TAC |
 | `WifiInfo.getMacAddress`, `BluetoothAdapter.getAddress`, `NetworkInterface.getHardwareAddress`, `MloLink.getStaMacAddress` | Locally administered unicast MACs; Wi-Fi and Bluetooth use separate values, MLO links derive per link, other interfaces derive per interface name |
 | `Settings.Secure` `bluetooth_address`, `bluetooth_address_2` | The same Bluetooth values as the corresponding Java surfaces |
 | `Sensor.getId()` | Stable non-sentinel 32-bit id per app and sensor identity |

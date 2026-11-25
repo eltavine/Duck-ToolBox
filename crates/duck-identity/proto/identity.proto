@@ -34,4 +34,5 @@ message IdentityPlan {
   string webview_model = 27;
   string webview_platform_version = 28;
   string webview_full_version = 29;
+  string eid = 30;
 }

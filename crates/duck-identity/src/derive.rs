@@ -210,6 +210,9 @@ pub fn derive(
         android_version.to_owned()
     };
     let webview_full_version = "140.0.7339.207".to_owned();
+    let mut eid_bytes = [0u8; 32];
+    expand(&seed, "eid", &device_context, &mut eid_bytes);
+    let eid = format::digits(&eid_bytes, 32);
     let webview_user_agent = format!(
         "Mozilla/5.0 (Linux; Android {android_version}; {model} Build/{build_id}; wv) \
 AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.7339.207 \
@@ -246,6 +249,7 @@ Mobile Safari/537.36"
         webview_model,
         webview_platform_version,
         webview_full_version,
+        eid,
     })
 }
 

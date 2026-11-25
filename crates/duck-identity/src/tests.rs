@@ -77,6 +77,7 @@ fn derivation_is_stable_and_domain_separated() {
     assert_eq!(first.vulkan_device_uuid, other_package.vulkan_device_uuid);
     assert_ne!(first.sensor_key, other_package.sensor_key);
     assert_eq!(first.storage_key, other_package.storage_key);
+    assert_eq!(first.eid, other_package.eid);
     assert_ne!(first.firebase_id, other_package.firebase_id);
     assert_ne!(first.media_store_key, other_package.media_store_key);
     assert_eq!(
@@ -188,6 +189,8 @@ fn identifiers_follow_platform_formats() {
     assert_eq!(plan.webview_platform_version, "17.0.0");
     assert_eq!(plan.webview_full_version, "140.0.7339.207");
     assert_eq!(plan.media_store_key.len(), 64);
+    assert_eq!(plan.eid.len(), 32);
+    assert!(plan.eid.chars().all(|value| value.is_ascii_digit()));
     assert!(plan.media_store_generation > 0);
 }
 

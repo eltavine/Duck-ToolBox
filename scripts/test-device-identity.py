@@ -24,6 +24,8 @@ HOOKS = [
     "getSimSerialNumber",
     "getTypeAllocationCode",
     "getPrimaryImei",
+    "getIccId",
+    "getEid",
     "getMacAddress",
     "getHardwareAddress",
     "getStaMacAddress",

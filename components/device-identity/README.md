@@ -6,7 +6,7 @@ public Android APIs with values derived from the Device Faker profile:
 - `Settings.Secure.ANDROID_ID` (SSAID, scoped to the current signing certificate)
 - `MediaDrm.getPropertyByteArray("deviceUniqueId")`
 - `Build.getSerial()` and a non-placeholder `Build.SERIAL` (the platform placeholder and denials are preserved)
-- `TelephonyManager` IMEI/MEID/device ID/subscriber ID/SIM serial/TAC accessors
+- `TelephonyManager` IMEI/MEID/device ID/subscriber ID/SIM serial/TAC accessors; subscription/UICC ICCID and EID accessors
 - Wi-Fi, Bluetooth, `NetworkInterface` and Wi-Fi 7 MLO STA MAC addresses
 - `Sensor.getId()` values
 - `StorageVolume.getUuid()`, `MediaStore.getGeneration()` and `MediaStore.getVersion()`

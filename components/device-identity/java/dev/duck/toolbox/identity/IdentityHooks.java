@@ -14,6 +14,9 @@ import android.os.Build;
 import android.os.storage.StorageVolume;
 import android.provider.MediaStore;
 import android.provider.Settings;
+import android.telephony.SubscriptionInfo;
+import android.telephony.UiccCardInfo;
+import android.telephony.UiccPortInfo;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.util.Log;
@@ -65,6 +68,7 @@ public final class IdentityHooks {
     private final String[] meid;
     private final String[] imsi;
     private final String[] iccid;
+    private final String eid;
     private final String advertisingId;
     private final String appsetId;
     private final String firebaseId;
@@ -101,6 +105,7 @@ public final class IdentityHooks {
         meid = strings(plan, "meid");
         imsi = strings(plan, "imsi");
         iccid = strings(plan, "iccid");
+        eid = plan.optString("eid");
         advertisingId = plan.optString("advertising_id");
         appsetId = plan.optString("appset_id");
         firebaseId = plan.optString("firebase_id");
@@ -195,6 +200,19 @@ public final class IdentityHooks {
             optional(telephony, "getTypeAllocationCode", INT_ARG, Kind.TAC_SLOT);
         } catch (ClassNotFoundException | LinkageError ignored) {
             // Devices without a telephony stack still keep the other hooks.
+        }
+        hookClass("android.telephony.SubscriptionInfo", "getIccId", NO_ARGS, Kind.ICCID_SLOT);
+        hookClass("android.telephony.UiccCardInfo", "getIccId", NO_ARGS, Kind.ICCID_SLOT);
+        hookClass("android.telephony.UiccCardInfo", "getEid", NO_ARGS, Kind.EID);
+        hookClass("android.telephony.UiccPortInfo", "getIccId", NO_ARGS, Kind.ICCID_SLOT);
+        hookClass("android.telephony.euicc.EuiccManager", "getEid", NO_ARGS, Kind.EID);
+    }
+
+    private void hookClass(String owner, String name, Class<?>[] parameters, Kind kind) {
+        try {
+            hook(Class.forName(owner), name, parameters, kind);
+        } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+            // The class or method is absent on this release.
         }
     }
 
@@ -621,6 +639,8 @@ public final class IdentityHooks {
         DEVICE_ID_SLOT,
         IMSI,
         ICCID,
+        ICCID_SLOT,
+        EID,
         TAC,
         TAC_SLOT,
         WIFI_MAC,
@@ -720,6 +740,32 @@ public final class IdentityHooks {
                     int slot = slot(args);
                     return text(value, value != null && value.length() == 14 && isHex(value)
                         ? policy.meid(slot) : policy.imei(slot));
+                }
+                case ICCID_SLOT: {
+                    Object original = call(args);
+                    if (!(original instanceof String)) return original;
+                    String value = (String) original;
+                    if (value.isEmpty() || "unknown".equals(value) || isZero(value)) return value;
+                    int slot = 0;
+                    try {
+                        if (args[0] instanceof SubscriptionInfo) {
+                            slot = ((SubscriptionInfo) args[0]).getSimSlotIndex();
+                        } else if (args[0] instanceof UiccCardInfo) {
+                            slot = ((UiccCardInfo) args[0]).getPhysicalSlotIndex();
+                        } else if (args[0] instanceof UiccPortInfo) {
+                            slot = ((UiccPortInfo) args[0]).getLogicalSlotIndex();
+                        }
+                    } catch (Throwable ignored) {
+                        slot = 0;
+                    }
+                    return policy.iccid(slot);
+                }
+                case EID: {
+                    Object original = call(args);
+                    if (!(original instanceof String)) return original;
+                    String value = (String) original;
+                    return value.isEmpty() || "unknown".equals(value) || isZero(value)
+                        || policy.eid.isEmpty() ? value : policy.eid;
                 }
                 case IMSI:
                     return text(call(args), policy.imsi(0));
