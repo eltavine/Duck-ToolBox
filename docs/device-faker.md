@@ -122,14 +122,16 @@ profile and seed.
 
 ### Limits
 
-The WebView surface applies the Pixel 7 UA to page loads. If the host bundles
+The WebView surface applies the Pixel 7 UA when the host obtains `WebSettings`
+and again immediately before each page load. If the host bundles
 AndroidX WebKit, `setUserAgentMetadata` is replaced with Pixel 7 metadata so
 the negotiated `Sec-CH-UA*` hints and `navigator.userAgentData` agree with the
 UA. A WebView provider used without AndroidX WebKit has no public metadata
 entry point; its low-level hints, storage and data directories are not
-rewritten by this component. GMS hooks are installed through the app class loader after
-`Application.onCreate`; applications that never call the superclass method or
-load the SDK before that point can miss them. Firebase returns a resolved task
+rewritten by this component. GMS hooks are installed through the app class loader at
+`Application.attachBaseContext` (before provider initialization) and again at
+`Application.onCreate`; an application that bypasses both superclass methods
+can still miss them. Firebase returns a resolved task
 without contacting the real installation service. Sensor ids are informational;
 the native sensor service still uses the real sensor UUID internally. VLAN/
 network topology, BSSID, SSID, IPv6 link-local/EUI addresses, storage capacity

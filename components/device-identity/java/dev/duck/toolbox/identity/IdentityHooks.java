@@ -250,7 +250,8 @@ public final class IdentityHooks {
 
     private void installWebView() {
         // WebSettings is abstract; the provider-specific implementation is
-        // hooked once a WebView exposes its concrete settings instance.
+        // configured whenever the app obtains the settings object.
+        hook(WebView.class, "getSettings", NO_ARGS, Kind.WEBVIEW_SETTINGS);
         hook(WebView.class, "loadUrl", new Class<?>[] { String.class }, Kind.WEBVIEW_LOAD);
         hook(WebView.class, "loadUrl", new Class<?>[] { String.class, Map.class },
             Kind.WEBVIEW_LOAD);
@@ -358,6 +359,10 @@ public final class IdentityHooks {
     }
 
     private void installApplication() {
+        // Providers such as FirebaseInitProvider run before Application.onCreate;
+        // attaching early keeps SDK-owned identifiers from being read first.
+        hook(Application.class, "attachBaseContext", new Class<?>[] { Context.class },
+            Kind.APP_ATTACH);
         hook(Application.class, "onCreate", NO_ARGS, Kind.APP_CREATE);
     }
 
@@ -627,11 +632,13 @@ public final class IdentityHooks {
         MEDIA_GENERATION,
         MEDIA_VERSION,
         WEBVIEW_LOAD,
+        WEBVIEW_SETTINGS,
         WEBVIEW_METADATA_SET,
         WEBVIEW_METADATA_GET,
         ADVERTISING_ID,
         APPSET_ID,
         FIREBASE_ID,
+        APP_ATTACH,
         APP_CREATE
     }
 
@@ -837,6 +844,19 @@ public final class IdentityHooks {
                     Object metadata = policy.webviewMetadata;
                     return metadata == null ? call(args) : metadata;
                 }
+                case WEBVIEW_SETTINGS: {
+                    Object result = call(args);
+                    if (result instanceof WebSettings && !policy.webviewUserAgent.isEmpty()) {
+                        try {
+                            WebSettings settings = (WebSettings) result;
+                            settings.setUserAgentString(policy.webviewUserAgent);
+                            policy.applyWebViewMetadata(settings);
+                        } catch (Throwable ignored) {
+                            // Some providers reject changes before initialization.
+                        }
+                    }
+                    return result;
+                }
                 case WEBVIEW_LOAD:
                     if (args.length > 0 && args[0] instanceof WebView
                         && !policy.webviewUserAgent.isEmpty()) {
@@ -866,6 +886,17 @@ public final class IdentityHooks {
                 case FIREBASE_ID: {
                     Object task = policy.firebaseTask();
                     return task != null ? task : call(args);
+                }
+                case APP_ATTACH: {
+                    if (args.length > 0 && args[0] instanceof Context) {
+                        try {
+                            policy.installGms((Context) args[0]);
+                            policy.installWebViewMetadata((Context) args[0]);
+                        } catch (Throwable ignored) {
+                            // Identity setup must never abort application startup.
+                        }
+                    }
+                    return call(args);
                 }
                 case APP_CREATE: {
                     try {

@@ -31,6 +31,7 @@ HOOKS = [
     "getUuid",
     "getGeneration",
     "getVersion",
+    "getSettings",
     "setUserAgentMetadata",
     "loadUrl",
     "installVulkan",
