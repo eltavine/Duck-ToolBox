@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package freekeybox.entitlements.v1;
+
+// Why the entitlements module refused a request, as the `reason` of the
+// `google.rpc.ErrorInfo` it answers with (AIP-193).
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+  // The text is not shaped like any card key this service issues.
+  ERROR_REASON_CARD_INVALID = 1;
+  // The console has closed card redemption.
+  ERROR_REASON_REDEMPTION_DISABLED = 2;
+  // Only an optional registration gate can be skipped.
+  ERROR_REASON_REGISTRATION_SKIP_UNAVAILABLE = 3;
+  // Only an unused card can be revoked.
+  ERROR_REASON_CARD_NOT_REVOCABLE = 4;
+  // The card key was used, revoked, expired, or its plan is off sale.
+  ERROR_REASON_CARD_UNAVAILABLE = 5;
+  ERROR_REASON_PAID_PLAN_NOT_FOUND = 6;
+  // Cards are issued only for a plan on sale.
+  ERROR_REASON_PAID_PLAN_NOT_ON_SALE = 7;
+  // An archived plan is put on sale again before it can be paused.
+  ERROR_REASON_PAID_PLAN_STATUS_INVALID = 8;
+  // The account must redeem a card before it can use the service.
+  ERROR_REASON_REGISTRATION_ACTIVATION_REQUIRED = 9;
+  // No such subscription, or it can no longer change: expired, or revoked.
+  ERROR_REASON_SUBSCRIPTION_NOT_FOUND = 10;
+  // The plan and what it sells do not match, or the numbers are out of range.
+  ERROR_REASON_PAID_PLAN_BILLING_INVALID = 11;
+  // A correction would take the balance below zero.
+  ERROR_REASON_QUOTA_INSUFFICIENT = 12;
+}

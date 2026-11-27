@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package freekeybox.inventory.v1;
+
+// Why the inventory module refused a request, as the `reason` of the
+// `google.rpc.ErrorInfo` it answers with (AIP-193). Where another party's own
+// words explain the refusal, they travel as the ErrorInfo's `detail` metadata.
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+  // The account must redeem a card before it can use the service.
+  ERROR_REASON_REGISTRATION_ACTIVATION_REQUIRED = 1;
+  // Binding a Profile needs an active subscription or uses.
+  ERROR_REASON_SUBSCRIPTION_REQUIRED = 2;
+  // No Keybox can be handed out: the subscription is not active, no Profile
+  // can supply one, or the Keybox asked for is not on record.
+  ERROR_REASON_KEYBOX_UNAVAILABLE = 3;
+  // No such assignment, or it has already ended.
+  ERROR_REASON_ASSIGNMENT_NOT_FOUND = 4;
+  // The assignment has ended, or the Profile named is its own or is not in
+  // service.
+  ERROR_REASON_ASSIGNMENT_REASSIGN_INVALID = 5;
+  ERROR_REASON_PROFILE_NOT_FOUND = 6;
+  // Either Profile is not in service, or the source already has a migration
+  // that has not finished.
+  ERROR_REASON_MIGRATION_REJECTED = 7;
+  // No such migration, or it is past approval.
+  ERROR_REASON_MIGRATION_NOT_APPROVABLE = 8;
+  // No such migration, or it has finished or is being processed.
+  ERROR_REASON_MIGRATION_NOT_CANCELLABLE = 9;
+  // No such migration, or it is not approved, has finished, or is being
+  // processed; the detail says which.
+  ERROR_REASON_MIGRATION_NOT_PROCESSABLE = 10;
+  // Dice2KB's Profile list could not be read; its own words are the detail.
+  ERROR_REASON_PROFILE_SYNC_FAILED = 11;
+  // The Profile could not be restocked: it is not in service, a request for
+  // it is already running, or Dice2KB refused; the detail says which.
+  ERROR_REASON_PROVISION_FAILED = 12;
+  // The batch could not be taken in; the detail says why.
+  ERROR_REASON_IMPORT_FAILED = 13;
+  // The account has no subscription and no uses left to spend on a Keybox.
+  ERROR_REASON_QUOTA_EXHAUSTED = 14;
+}

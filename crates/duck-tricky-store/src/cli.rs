@@ -6,8 +6,8 @@ use duck_core::{BoxFuture, ClapFeature, CommandResult, Context, FeatureInfo, Int
 use serde::de::DeserializeOwned;
 
 use crate::{
-    auto, entry, error::code_of, exclude, keybox, model::SaveRequest, props, providers, service,
-    state::KeyboxProvider, xposed,
+    auto, entry, error::code_of, exclude, freekeybox, keybox, model::SaveRequest, props, providers,
+    service, state::KeyboxProvider, xposed,
 };
 
 pub static FEATURE: ClapFeature<Command> = ClapFeature::new(
@@ -90,6 +90,11 @@ pub enum KeyboxCommand {
     Providers {
         #[command(subcommand)]
         command: ProviderCommand,
+    },
+    /// FreeKeybox account sign-in, entitlements and authenticated Keybox download.
+    Freekeybox {
+        #[command(subcommand)]
+        command: freekeybox::FreeKeyboxCommand,
     },
 }
 
@@ -222,6 +227,7 @@ async fn keybox_command(command: KeyboxCommand, ctx: &Context) -> CommandResult 
             .await
             .into_command("tricky-store.keybox.fetch", code_of),
         KeyboxCommand::Providers { command } => provider_command(command, ctx),
+        KeyboxCommand::Freekeybox { command } => freekeybox::run(command, ctx).await,
     }
 }
 
@@ -280,7 +286,7 @@ async fn fetch(ctx: &Context, args: &FetchArgs) -> Result<keybox::KeyboxInstallD
     keybox::install(ctx, &content, "url")
 }
 
-fn read_stdin_json<T: DeserializeOwned>(stdin_json: bool) -> Result<T> {
+pub(crate) fn read_stdin_json<T: DeserializeOwned>(stdin_json: bool) -> Result<T> {
     anyhow::ensure!(stdin_json, "this command requires `--stdin-json`");
     let mut input = String::new();
     io::stdin()

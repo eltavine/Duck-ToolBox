@@ -32,6 +32,12 @@ impl TrickyError {
 }
 
 pub(crate) fn code_of(error: &anyhow::Error) -> &'static str {
+    if let Some(fk) = error
+        .chain()
+        .find_map(|cause| cause.downcast_ref::<duck_freekeybox::FreeKeyboxError>())
+    {
+        return fk.code();
+    }
     error
         .chain()
         .find_map(|cause| cause.downcast_ref::<TrickyError>())

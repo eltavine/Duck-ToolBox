@@ -130,10 +130,16 @@ fn emit(ctx: &Context, result: CommandResult) {
         Err(failure) => (envelope::failure(&failure), true),
     };
 
-    // History reads must not mutate the data being paginated.
+    // History reads and background polling must not spam or mutate operation history.
     if !matches!(
         value["command"].as_str(),
-        Some("system.log" | "kernel-modules.worker" | "zram.worker" | "linux-env.status")
+        Some(
+            "system.log"
+                | "kernel-modules.worker"
+                | "zram.worker"
+                | "linux-env.status"
+                | "tricky-store.keybox.freekeybox.device-poll"
+        )
     ) {
         duck_core::log::append(&ctx.paths, &value);
     }

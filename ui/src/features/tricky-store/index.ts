@@ -31,6 +31,11 @@ export default defineFeature({
       meta: { ...title("keybox.repoTitle"), smallAppBar: true },
     },
     {
+      path: "keybox/freekeybox",
+      component: () => import("./pages/FreeKeyboxPage.vue"),
+      meta: title("freekeybox.title"),
+    },
+    {
       path: "policy",
       component: () => import("./pages/PolicyPage.vue"),
       meta: title("ta.default_policy_title"),

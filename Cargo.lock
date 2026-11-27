@@ -647,6 +647,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "duck-freekeybox"
+version = "0.2.2-Stable"
+dependencies = [
+ "anyhow",
+ "base64ct",
+ "duck-core",
+ "duck-platform",
+ "getrandom 0.4.3",
+ "hex",
+ "prost",
+ "prost-build",
+ "prost-types",
+ "protox",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "time",
+ "tokio",
+ "toml",
+ "zeroize",
+]
+
+[[package]]
 name = "duck-identity"
 version = "0.2.2-Stable"
 dependencies = [
@@ -854,6 +879,7 @@ dependencies = [
  "base64ct",
  "clap",
  "duck-core",
+ "duck-freekeybox",
  "duck-platform",
  "hex",
  "p256",
@@ -866,6 +892,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "time",
+ "tokio",
  "toml",
  "toml_edit",
  "x509-cert",

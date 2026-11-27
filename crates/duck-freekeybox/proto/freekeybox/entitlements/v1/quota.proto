@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package freekeybox.entitlements.v1;
+
+import "buf/validate/validate.proto";
+import "freekeybox/kernel/v1/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// Where a bundle of uses came from. The console grants the first three by
+// hand; a card key, an Afdian order and an adjustment add the rest.
+enum QuotaSource {
+  QUOTA_SOURCE_UNSPECIFIED = 0;
+  // An administrator added the uses on purpose.
+  QUOTA_SOURCE_MANUAL = 1;
+  // An administrator made up for something that went wrong.
+  QUOTA_SOURCE_COMPENSATION = 2;
+  // An administrator ran a promotion.
+  QUOTA_SOURCE_PROMOTION = 3;
+  // A card key of a count plan was redeemed.
+  QUOTA_SOURCE_CARD = 4;
+  // An Afdian order was claimed and the plan it bought counts uses.
+  QUOTA_SOURCE_AFDIAN = 5;
+  // The balance was corrected, up or down; the note says why.
+  QUOTA_SOURCE_ADJUSTMENT = 6;
+}
+
+// One bundle of uses: every grant is its own batch, so a correction can name
+// what it changed and how much of that bundle is left.
+message QuotaGrant {
+  string id = 1;
+  // How many uses the bundle started with.
+  uint32 uses = 2;
+  // How many are still unspent.
+  uint32 remaining = 3;
+  QuotaSource source = 4;
+  // The operator's or the system's note; the account holder sees it.
+  string note = 5;
+  // The card that opened the bundle, when one did.
+  string card_key_id = 6;
+  // The Afdian order that opened the bundle, when one did.
+  string order_id = 7;
+  // The administrator who granted it; empty for a card or an order.
+  string granted_by = 8;
+  google.protobuf.Timestamp create_time = 9;
+  // Absent for a bundle that never expires.
+  google.protobuf.Timestamp expire_time = 10;
+}
+
+// One use of the Keybox service, as the account sees it.
+message QuotaUse {
+  string id = 1;
+  // The key that spent it; empty when the account used its browser or its
+  // installed app's own token.
+  string api_key_name = 2;
+  google.protobuf.Timestamp used_time = 3;
+}
+
+// The account's balance in one answer.
+message QuotaSummary {
+  // The uses still available, across bundles that have not expired.
+  uint32 remaining = 1;
+  // The uses every bundle ever granted added up to.
+  uint32 granted = 2;
+  // The uses no longer available: spent, expired, or corrected away.
+  uint32 used = 3;
+  // When the next bundle expires; absent when none does.
+  google.protobuf.Timestamp next_expire_time = 4;
+}
+
+// The calling account's own uses. The installed app and the web portal see
+// the same balance; spending one is what delivering a fresh Keybox costs.
+service QuotaService {
+  option (freekeybox.kernel.v1.surface) = SURFACE_APP;
+
+  // The balance right now.
+  rpc GetQuota(GetQuotaRequest) returns (GetQuotaResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Every bundle, newest first (AIP-158).
+  rpc ListOwnQuotaGrants(ListOwnQuotaGrantsRequest) returns (ListOwnQuotaGrantsResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Every use, newest first (AIP-158).
+  rpc ListOwnQuotaUses(ListOwnQuotaUsesRequest) returns (ListOwnQuotaUsesResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message GetQuotaRequest {}
+
+message GetQuotaResponse {
+  QuotaSummary balance = 1;
+}
+
+message ListOwnQuotaGrantsRequest {
+  // At most 100; zero means 50.
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // A next_page_token from an earlier response.
+  string page_token = 2 [(buf.validate.field).string.max_len = 512];
+}
+
+message ListOwnQuotaGrantsResponse {
+  repeated QuotaGrant grants = 1;
+  string next_page_token = 2;
+}
+
+message ListOwnQuotaUsesRequest {
+  // At most 100; zero means 50.
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 100
+  }];
+  // A next_page_token from an earlier response.
+  string page_token = 2 [(buf.validate.field).string.max_len = 512];
+}
+
+message ListOwnQuotaUsesResponse {
+  repeated QuotaUse uses = 1;
+  string next_page_token = 2;
+}

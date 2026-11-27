@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package freekeybox.kernel.v1;
+
+import "google/protobuf/descriptor.proto";
+
+// The face of the Worker a service is served on. The kernel mounts every
+// service on the surface it declares and nowhere else.
+enum Surface {
+  SURFACE_UNSPECIFIED = 0;
+  // The application hostname, under /rpc: the public site and the installed app.
+  SURFACE_APP = 1;
+  // Behind the secret entry path, under /admin/<entry>/rpc: the console.
+  SURFACE_CONSOLE = 2;
+}
+
+// Who may call a method. The kernel decides before the request body is read.
+enum Access {
+  ACCESS_UNSPECIFIED = 0;
+  // Anyone, signed in or not.
+  ACCESS_PUBLIC = 1;
+  // A signed-in account: the portal's browser session or the app's bearer token.
+  ACCESS_ACCOUNT = 2;
+  // An enabled administrator of the console.
+  ACCESS_ADMINISTRATOR = 3;
+}
+
+extend google.protobuf.ServiceOptions {
+  // Required on every service.
+  Surface surface = 51000;
+}
+
+extend google.protobuf.MethodOptions {
+  // Required on every method.
+  Access access = 51001;
+}

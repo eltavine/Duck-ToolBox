@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FileKey, Globe, HardDrive, ShieldQuestion } from "@lucide/vue"
+import { FileKey, Globe, HardDrive, KeyRound, ShieldQuestion } from "@lucide/vue"
 import type { Component } from "vue"
 import { computed, ref } from "vue"
 import { useRouter } from "vue-router"
@@ -53,6 +53,14 @@ interface Source {
 }
 
 const sources = computed<Source[]>(() => [
+  {
+    id: "freekeybox",
+    icon: KeyRound,
+    title: t("freekeybox.title"),
+    description: t("freekeybox.sourceHint"),
+    busy: () => false,
+    run: () => void router.push("/tricky-store/keybox/freekeybox"),
+  },
   {
     id: "aosp",
     icon: FileKey,

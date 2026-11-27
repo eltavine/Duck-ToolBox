@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package freekeybox.kernel.v1;
+
+// Where a request's address sits, as far as the edge could tell. An absent
+// field is an absent fact: locally, and for records written before it was kept.
+message RequestGeo {
+  // ISO 3166-1 alpha-2, e.g. JP.
+  optional string country = 1;
+  optional uint32 asn = 2;
+  // The network operator's own name for its autonomous system.
+  optional string as_organization = 3;
+}

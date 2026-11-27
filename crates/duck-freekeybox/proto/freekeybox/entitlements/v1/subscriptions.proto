@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package freekeybox.entitlements.v1;
+
+import "buf/validate/validate.proto";
+import "freekeybox/entitlements/v1/entitlements.proto";
+import "freekeybox/kernel/v1/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// The calling account's own subscriptions, and the card keys it redeems. The
+// installed app and the web portal see the same shapes.
+service SubscriptionService {
+  option (freekeybox.kernel.v1.surface) = SURFACE_APP;
+
+  // Every subscription the account holds, latest start first. Refused while
+  // a required registration gate holds the account.
+  rpc ListOwnSubscriptions(ListOwnSubscriptionsRequest) returns (ListOwnSubscriptionsResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Opens what a card key sells: a period or a bundle of uses. An account
+  // held at the registration gate is let through by it.
+  rpc RedeemCardKey(RedeemCardKeyRequest) returns (RedeemCardKeyResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+  }
+}
+
+// A subscription as its holder sees it: no account or plan identifiers.
+message OwnSubscription {
+  string id = 1;
+  string plan_name = 2;
+  SubscriptionStatus status = 3;
+  google.protobuf.Timestamp start_time = 4;
+  google.protobuf.Timestamp expire_time = 5;
+}
+
+message ListOwnSubscriptionsRequest {}
+
+message ListOwnSubscriptionsResponse {
+  repeated OwnSubscription subscriptions = 1;
+}
+
+message RedeemCardKeyRequest {
+  // As the customer typed it; surrounding spaces are ignored.
+  string code = 1 [(buf.validate.field).string.max_len = 512];
+}
+
+message RedeemCardKeyResponse {
+  // Unset when the card sells uses rather than a period.
+  OwnSubscription subscription = 1;
+  // The uses the card added; zero for a card that sells a period.
+  uint32 uses_granted = 2;
+  // The plan the card name, whether it sells a period or uses.
+  string plan_name = 3;
+}

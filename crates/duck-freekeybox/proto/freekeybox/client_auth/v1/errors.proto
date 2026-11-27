@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package freekeybox.client_auth.v1;
+
+// Why the first-party client surfaces refuse a request: the google.rpc.ErrorInfo
+// reason of a refused RPC, and the code of a refused call to the app's HTTP API.
+// The authorization server answers in OAuth's own RFC 6749 shape instead.
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+  // A call that needs the app's access token came without a valid one.
+  ERROR_REASON_CLIENT_TOKEN_REQUIRED = 1;
+  // The device does not belong to the account, or does not exist.
+  ERROR_REASON_DEVICE_NOT_FOUND = 2;
+  // A redirect URI is none of the kinds a native app may register (RFC 8252
+  // §7): a reverse-domain private-use scheme, a claimed https URL, or http on
+  // the loopback interface.
+  ERROR_REASON_REDIRECT_URI_INVALID = 3;
+  // No such API key, or it belongs to another account.
+  ERROR_REASON_API_KEY_NOT_FOUND = 4;
+  // The account already holds the most keys it may.
+  ERROR_REASON_API_KEY_LIMIT_REACHED = 5;
+}

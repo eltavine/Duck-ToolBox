@@ -14,6 +14,7 @@ mod detect;
 pub mod entry;
 pub mod error;
 pub mod exclude;
+pub mod freekeybox;
 pub mod keybox;
 pub mod model;
 pub mod patch;

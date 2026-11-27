@@ -25,6 +25,7 @@ duck-zram = { path = "crates/duck-zram" }
 duck-linux-env = { path = "crates/duck-linux-env" }
 duck-play-integrity = { path = "crates/duck-play-integrity" }
 duck-device-faker = { path = "crates/duck-device-faker" }
+duck-freekeybox = { path = "crates/duck-freekeybox" }
 duck-tricky-store = { path = "crates/duck-tricky-store" }
 
 aes = "0.9.3"

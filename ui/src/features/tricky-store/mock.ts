@@ -2,6 +2,7 @@ import type { MockModule } from "@/core/mock"
 import { MOCK_PACKAGES, MockFailure } from "@/core/mock"
 
 import type { Provider, SaveRequest } from "./api"
+import { freeKeyboxMockHandlers } from "./freekeybox-mock"
 
 /**
  * `?backend=tee-simulator|oh-my-keymint|tricky-store-legacy|none` picks the mocked module;
@@ -324,6 +325,7 @@ const mock: MockModule = {
       (entryEnabled = false),
       mock.handlers["tricky-store.entry.status"]!([], {}, null)
     ),
+    ...freeKeyboxMockHandlers(installed),
   },
 }
 

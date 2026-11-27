@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+package freekeybox.afdian.v1;
+
+// Why the Afdian module refused a request, as the `reason` of the
+// `google.rpc.ErrorInfo` it answers with (AIP-193).
+enum ErrorReason {
+  ERROR_REASON_UNSPECIFIED = 0;
+  // No paid order the creator's Afdian account lists carries that number,
+  // or no order has that id.
+  ERROR_REASON_ORDER_NOT_FOUND = 1;
+  // The order was claimed or delivered already, or Afdian does not list it
+  // as paid.
+  ERROR_REASON_ORDER_NOT_CLAIMABLE = 2;
+  // No enabled mapping sells what the order bought, or its plan is off sale.
+  ERROR_REASON_ORDER_NOT_MAPPED = 3;
+  // Too many claim attempts from this account or this address within the
+  // hour.
+  ERROR_REASON_CLAIM_RATE_LIMITED = 4;
+  // The console has closed order claiming, or Afdian cannot be asked about
+  // the order right now.
+  ERROR_REASON_CLAIM_DISABLED = 5;
+  // A mapping names an Afdian plan, an Afdian SKU, or both.
+  ERROR_REASON_MAPPING_INCOMPLETE = 6;
+  // No such mapping, or it is disabled.
+  ERROR_REASON_MAPPING_NOT_FOUND = 7;
+  // The plan is gone, or the same Afdian plan and SKU are mapped already.
+  ERROR_REASON_MAPPING_REJECTED = 8;
+  // PAID_DATA_ENCRYPTION_KEY is not set, so the API token can be neither
+  // saved nor opened.
+  ERROR_REASON_VAULT_UNCONFIGURED = 9;
+  // Fulfilment is switched off in the settings, so Afdian is not called.
+  ERROR_REASON_FULFILLMENT_DISABLED = 10;
+  // No Afdian API token is saved.
+  ERROR_REASON_API_TOKEN_UNCONFIGURED = 11;
+  // Afdian refused the request or did not answer it; the error's message is
+  // Afdian's own reason.
+  ERROR_REASON_AFDIAN_REQUEST_FAILED = 12;
+}

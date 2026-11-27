@@ -533,3 +533,50 @@ fn linux_status_polling_does_not_fill_operation_history() {
     }
     assert!(!environment.data.join("var/logs/duckd.log").exists());
 }
+
+#[test]
+fn freekeybox_cli_envelopes_and_device_poll_log_suppression() {
+    let environment = env("freekeybox-cli");
+    let status = run(
+        &environment,
+        &[
+            "tricky-store",
+            "keybox",
+            "freekeybox",
+            "status",
+            "--offline",
+        ],
+    );
+    assert_eq!(status["ok"], true);
+    assert_eq!(status["command"], "tricky-store.keybox.freekeybox.status");
+    assert_eq!(status["data"]["auth_mode"], "none");
+    assert_eq!(status["data"]["base_url"], "https://keybox.eltavine.com");
+
+    let bad_url = run_json(
+        &environment,
+        &[
+            "tricky-store",
+            "keybox",
+            "freekeybox",
+            "config",
+            "--stdin-json",
+        ],
+        &serde_json::json!({ "base_url": "ftp://invalid.example" }),
+    );
+    assert!(!bad_url.status.success());
+    let bad_payload: Value = serde_json::from_slice(&bad_url.stdout).unwrap();
+    assert_eq!(bad_payload["error"]["code"], "freekeybox_invalid_endpoint");
+
+    let poll = command(&environment)
+        .args(["tricky-store", "keybox", "freekeybox", "device-poll"])
+        .output()
+        .unwrap();
+    assert!(!poll.status.success());
+    let poll_payload: Value = serde_json::from_slice(&poll.stdout).unwrap();
+    assert_eq!(
+        poll_payload["error"]["code"],
+        "freekeybox_no_pending_device"
+    );
+    let log = fs::read_to_string(environment.data.join("var/logs/duckd.log")).unwrap();
+    assert!(!log.contains("freekeybox.device-poll"));
+}

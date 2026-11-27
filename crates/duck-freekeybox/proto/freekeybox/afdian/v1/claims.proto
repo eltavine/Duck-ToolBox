@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package freekeybox.afdian.v1;
+
+import "buf/validate/validate.proto";
+import "freekeybox/kernel/v1/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// What a buyer does with an Afdian order number: open the plan the order
+// bought. The installed app and the account centre call it alike.
+service OrderClaimService {
+  option (freekeybox.kernel.v1.surface) = SURFACE_APP;
+
+  // Opens the plan an Afdian order bought on the calling account, once:
+  // whoever presents the number first has it, so every attempt counts
+  // against hourly limits per account and per address. Only an order the
+  // creator's Afdian account lists as paid can be claimed, and a claim lets
+  // the account through the registration gate.
+  rpc ClaimOrder(ClaimOrderRequest) returns (ClaimOrderResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+  }
+}
+
+message ClaimOrderRequest {
+  // The order number as the buyer typed it; spaces around it are ignored.
+  string order_number = 1 [(buf.validate.field).string.max_len = 64];
+}
+
+message ClaimOrderResponse {
+  // The order number claimed.
+  string order_number = 1;
+  // The subscription the order opened; empty when the plan sells uses.
+  string subscription_id = 2;
+  // The plan the order bought.
+  string plan_name = 3;
+  // When the period starts: now, or when the account's current periods end.
+  // Unset when the plan sells uses.
+  google.protobuf.Timestamp start_time = 4;
+  // When the period ends. Unset when the plan sells uses.
+  google.protobuf.Timestamp expire_time = 5;
+  // The uses the claim added; zero when the plan sells a period.
+  uint32 uses_granted = 6;
+}

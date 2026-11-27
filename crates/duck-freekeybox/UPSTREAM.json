@@ -1,0 +1,24 @@
+{
+  "source": "Keybox-Distribution-Backend",
+  "commit": "f6371ee6e2bf21dfe1b2f39f48de688e033b7e9d",
+  "protos": [
+    "freekeybox/kernel/v1/geo.proto",
+    "freekeybox/kernel/v1/options.proto",
+    "freekeybox/client_auth/v1/devices.proto",
+    "freekeybox/client_auth/v1/errors.proto",
+    "freekeybox/client_auth/v1/session.proto",
+    "freekeybox/entitlements/v1/entitlements.proto",
+    "freekeybox/entitlements/v1/errors.proto",
+    "freekeybox/entitlements/v1/quota.proto",
+    "freekeybox/entitlements/v1/registration.proto",
+    "freekeybox/entitlements/v1/subscriptions.proto",
+    "freekeybox/inventory/v1/errors.proto",
+    "freekeybox/inventory/v1/keybox.proto",
+    "freekeybox/afdian/v1/claims.proto",
+    "freekeybox/afdian/v1/errors.proto"
+  ],
+  "bsr": {
+    "googleapis": "buf.build/googleapis/googleapis:c17df5b2beca46928cc87d5656bd5343",
+    "protovalidate": "buf.build/bufbuild/protovalidate:511051f7f4374c3ca873b53ae68a9288"
+  }
+}

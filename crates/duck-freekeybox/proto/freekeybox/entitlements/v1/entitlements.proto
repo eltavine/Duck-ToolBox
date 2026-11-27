@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package freekeybox.entitlements.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Whether a plan is sold.
+enum PlanStatus {
+  PLAN_STATUS_UNSPECIFIED = 0;
+  // On sale: its cards can be issued and redeemed.
+  PLAN_STATUS_ACTIVE = 1;
+  // Off sale for now; cards already issued wait for it.
+  PLAN_STATUS_PAUSED = 2;
+  // Off sale and out of the console's lists until it is put on sale again.
+  PLAN_STATUS_ARCHIVED = 3;
+}
+
+// What a plan sells: a length of service, or a number of Keybox uses.
+enum PlanBilling {
+  PLAN_BILLING_UNSPECIFIED = 0;
+  // A period that starts when the card is redeemed and runs for
+  // `duration_hours`; its holder may download a Keybox throughout.
+  PLAN_BILLING_DURATION = 1;
+  // `quota` uses; each newly delivered Keybox spends one, and a Keybox the
+  // account already holds costs nothing to fetch again.
+  PLAN_BILLING_COUNT = 2;
+}
+
+// A length of service or a bundle of uses, sold as card keys.
+message Plan {
+  string id = 1;
+  string name = 2;
+  // Display-only; the money changes hands on the storefront provider.
+  optional uint32 price_cents = 3;
+  // The period a duration plan sells; zero for a count plan.
+  uint32 duration_hours = 4;
+  PlanStatus status = 5;
+  // The operator's own note; customers never see it.
+  string note = 6;
+  google.protobuf.Timestamp create_time = 7;
+  google.protobuf.Timestamp update_time = 8;
+  // Set while the plan is archived, with who archived it and why.
+  google.protobuf.Timestamp archive_time = 9;
+  string archiving_account_id = 10;
+  string archive_reason = 11;
+  PlanBilling billing = 12;
+  // The uses one card of a count plan sells; zero for a duration plan.
+  uint32 quota = 13;
+}
+
+enum CardKeyStatus {
+  CARD_KEY_STATUS_UNSPECIFIED = 0;
+  CARD_KEY_STATUS_UNUSED = 1;
+  CARD_KEY_STATUS_REDEEMED = 2;
+  CARD_KEY_STATUS_REVOKED = 3;
+  // Never redeemed before its expiry date.
+  CARD_KEY_STATUS_EXPIRED = 4;
+}
+
+// One redeemable code, and the plan it sells.
+message CardKey {
+  string id = 1;
+  // The batch it was issued in; every card of a batch shares the note.
+  string batch_id = 2;
+  string plan_id = 3;
+  // The plan as it was when the card was issued.
+  string plan_name = 4;
+  uint32 plan_duration_hours = 5;
+  PlanStatus plan_status = 6;
+  string batch_note = 7;
+  // What a customer types to redeem it.
+  string code = 8;
+  CardKeyStatus status = 9;
+  string redeeming_account_id = 10;
+  google.protobuf.Timestamp redeem_time = 11;
+  // Absent for a card that never expires.
+  google.protobuf.Timestamp expire_time = 12;
+  google.protobuf.Timestamp create_time = 13;
+  // The plan's billing as it was when the card was issued.
+  PlanBilling plan_billing = 14;
+  uint32 plan_quota = 15;
+}
+
+enum SubscriptionStatus {
+  SUBSCRIPTION_STATUS_UNSPECIFIED = 0;
+  // Bought ahead: starts when the current period ends.
+  SUBSCRIPTION_STATUS_SCHEDULED = 1;
+  SUBSCRIPTION_STATUS_ACTIVE = 2;
+  SUBSCRIPTION_STATUS_PAUSED = 3;
+  SUBSCRIPTION_STATUS_EXPIRED = 4;
+  SUBSCRIPTION_STATUS_REVOKED = 5;
+}
+
+// A period of service an account holds.
+message Subscription {
+  string id = 1;
+  string account_id = 2;
+  string plan_id = 3;
+  string plan_name = 4;
+  SubscriptionStatus status = 5;
+  google.protobuf.Timestamp start_time = 6;
+  google.protobuf.Timestamp expire_time = 7;
+}
+
+// Whether a new self-service account must redeem a card before it can use the service.
+enum RegistrationPolicy {
+  REGISTRATION_POLICY_UNSPECIFIED = 0;
+  // Nobody is held.
+  REGISTRATION_POLICY_OFF = 1;
+  // New accounts are offered the step and may skip it.
+  REGISTRATION_POLICY_OPTIONAL = 2;
+  // New accounts wait until they redeem a card.
+  REGISTRATION_POLICY_REQUIRED = 3;
+}

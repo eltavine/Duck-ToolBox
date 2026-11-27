@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package freekeybox.client_auth.v1;
+
+import "freekeybox/kernel/v1/geo.proto";
+import "google/protobuf/timestamp.proto";
+
+// Something an account signed in from: an installed app, or a browser.
+message Device {
+  string id = 1;
+  // The first-party client the device signed in with.
+  string client_id = 2;
+  // How the device signed in: "app" or "browser".
+  string device_type = 3;
+  string client_name = 4;
+  // Empty when the app did not say.
+  string client_version = 5;
+  string user_agent = 6;
+  string first_ip = 7;
+  string last_ip = 8;
+  freekeybox.kernel.v1.RequestGeo last_geo = 9;
+  google.protobuf.Timestamp create_time = 10;
+  google.protobuf.Timestamp last_seen_time = 11;
+  // Absent until the device first completes a sign-in.
+  google.protobuf.Timestamp last_authenticate_time = 12;
+  // Absent while the device is signed in.
+  google.protobuf.Timestamp revoke_time = 13;
+  uint32 active_session_count = 14;
+}
+
+// One sign-in of the installed app: the grant its access and refresh tokens
+// belong to, which keeps its id across refreshes. An expiry is absent when no
+// live token of that kind remains.
+message ClientSession {
+  string id = 1;
+  string client_id = 2;
+  string client_name = 3;
+  string device_id = 4;
+  string user_agent = 5;
+  google.protobuf.Timestamp create_time = 6;
+  google.protobuf.Timestamp last_seen_time = 7;
+  google.protobuf.Timestamp access_expire_time = 8;
+  google.protobuf.Timestamp refresh_expire_time = 9;
+  // Never set: only live sign-ins are listed.
+  google.protobuf.Timestamp revoke_time = 10 [deprecated = true];
+}

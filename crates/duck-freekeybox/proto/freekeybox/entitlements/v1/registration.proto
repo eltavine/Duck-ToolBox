@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package freekeybox.entitlements.v1;
+
+import "freekeybox/entitlements/v1/entitlements.proto";
+import "freekeybox/kernel/v1/options.proto";
+
+// The registration card gate, as the account it may hold sees it. Redeeming
+// a card key (`SubscriptionService.RedeemCardKey`) is the way through.
+service RegistrationService {
+  option (freekeybox.kernel.v1.surface) = SURFACE_APP;
+
+  // Whether the gate holds this account, and whether it may skip it.
+  rpc GetRegistrationStatus(GetRegistrationStatusRequest) returns (GetRegistrationStatusResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Passes an optional gate without redeeming; a required gate cannot be skipped.
+  rpc SkipRegistration(SkipRegistrationRequest) returns (SkipRegistrationResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = IDEMPOTENT;
+  }
+}
+
+message GetRegistrationStatusRequest {}
+
+message GetRegistrationStatusResponse {
+  RegistrationPolicy policy = 1;
+  // Whether the gate holds the account right now; never while it is off.
+  bool pending = 2;
+}
+
+message SkipRegistrationRequest {}
+
+message SkipRegistrationResponse {}

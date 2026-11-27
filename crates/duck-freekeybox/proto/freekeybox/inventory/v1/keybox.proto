@@ -1,0 +1,107 @@
+syntax = "proto3";
+
+package freekeybox.inventory.v1;
+
+import "buf/validate/validate.proto";
+import "freekeybox/kernel/v1/geo.proto";
+import "freekeybox/kernel/v1/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// The calling account's Keybox service: whether it can download a Keybox, its
+// binding to a Profile, and where its Keybox was downloaded. The installed app
+// and the account centre see the same shapes. The Keybox itself is a plain
+// HTTP download, and every call is written to the inventory's request log.
+service KeyboxService {
+  option (freekeybox.kernel.v1.surface) = SURFACE_APP;
+
+  // Whether the account can download a Keybox now, and what backs it.
+  // Refused while a required registration gate holds the account.
+  rpc GetKeyboxAccess(GetKeyboxAccessRequest) returns (GetKeyboxAccessResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Binds an entitled account to a Profile unless it already has one, so its
+  // first download need not wait for it. With no Profile able to take it,
+  // the access it answers stays inactive. Refused without an active
+  // subscription and without uses.
+  rpc AssignProfile(AssignProfileRequest) returns (AssignProfileResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = IDEMPOTENT;
+  }
+
+  // The account's Keybox downloads, newest first (AIP-158).
+  rpc ListOwnKeyboxDownloads(ListOwnKeyboxDownloadsRequest) returns (ListOwnKeyboxDownloadsResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+// Whether the Profile an account is bound to can serve it. Which Profile it
+// is stays the console's to know.
+enum ServiceState {
+  SERVICE_STATE_UNSPECIFIED = 0;
+  // Not bound to a Profile yet.
+  SERVICE_STATE_INACTIVE = 1;
+  // Bound to a Profile in service.
+  SERVICE_STATE_READY = 2;
+  // Bound to a Profile that is out of service for now.
+  SERVICE_STATE_UNAVAILABLE = 3;
+}
+
+// What stands between the account and a Keybox.
+message KeyboxAccess {
+  ServiceState state = 1;
+  // The account holds an active subscription or uses, so it may download a
+  // Keybox.
+  bool entitled = 2;
+  // The active subscription's period; unset without one.
+  google.protobuf.Timestamp subscription_start_time = 3;
+  google.protobuf.Timestamp subscription_expire_time = 4;
+  // When the Keybox the account holds expires; unset before its first.
+  google.protobuf.Timestamp keybox_expire_time = 5;
+  // How many fresh Keyboxes the account may still fetch. Zero when it holds
+  // a subscription instead, or has spent every use.
+  uint32 quota_remaining = 6;
+  // Whether the access above rests on uses rather than on a subscription.
+  bool uses_quota = 7;
+}
+
+// A download of the account's Keybox, as the account sees it.
+message OwnKeyboxDownload {
+  string client_ip = 1;
+  freekeybox.kernel.v1.RequestGeo geo = 2;
+  string user_agent = 3;
+  // Which of the account's Keyboxes it was: 1 for the first.
+  uint32 rotation_number = 4;
+  google.protobuf.Timestamp keybox_expire_time = 5;
+  google.protobuf.Timestamp download_time = 6;
+}
+
+message GetKeyboxAccessRequest {}
+
+message GetKeyboxAccessResponse {
+  KeyboxAccess access = 1;
+}
+
+message AssignProfileRequest {}
+
+message AssignProfileResponse {
+  KeyboxAccess access = 1;
+}
+
+message ListOwnKeyboxDownloadsRequest {
+  // At most 200; zero means 50.
+  int32 page_size = 1 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 200
+  }];
+  // A next_page_token from an earlier response.
+  string page_token = 2 [(buf.validate.field).string.max_len = 512];
+}
+
+message ListOwnKeyboxDownloadsResponse {
+  repeated OwnKeyboxDownload downloads = 1;
+  // Empty on the last page.
+  string next_page_token = 2;
+}

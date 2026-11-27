@@ -1,0 +1,92 @@
+syntax = "proto3";
+
+package freekeybox.client_auth.v1;
+
+import "buf/validate/validate.proto";
+import "freekeybox/client_auth/v1/devices.proto";
+import "freekeybox/kernel/v1/options.proto";
+import "google/protobuf/timestamp.proto";
+
+// The calling account's own sign-ins. The installed app, presenting its bearer
+// token, and the web portal, carried by its session cookie, see the same
+// devices and sign them out the same way.
+service SessionService {
+  option (freekeybox.kernel.v1.surface) = SURFACE_APP;
+
+  // The account the credential acts for, and the session it belongs to.
+  rpc GetCurrentSession(GetCurrentSessionRequest) returns (GetCurrentSessionResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Every app and browser signed in to the account. A browser is recorded as a
+  // device when it signs in, so it can be signed out like the rest.
+  rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Ends every session a device holds, at once.
+  rpc RevokeDevice(RevokeDeviceRequest) returns (RevokeDeviceResponse) {
+    option (freekeybox.kernel.v1.access) = ACCESS_ACCOUNT;
+  }
+}
+
+// Where a credential comes from.
+enum Channel {
+  CHANNEL_UNSPECIFIED = 0;
+  // The installed app, presenting its bearer token.
+  CHANNEL_CLIENT = 1;
+  // The web portal, carried by the browser's session cookie.
+  CHANNEL_BROWSER = 2;
+  // A personal API key, which only the Keybox download accepts.
+  CHANNEL_API_KEY = 3;
+}
+
+message GetCurrentSessionRequest {}
+
+message GetCurrentSessionResponse {
+  Account account = 1;
+  CurrentSession session = 2;
+}
+
+// The account behind a credential.
+message Account {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  repeated string roles = 4;
+  // Whether the account administers the service.
+  bool administrator = 5;
+}
+
+// The session a credential belongs to. Only the app's sessions are tied to a
+// client and a device; for a browser, every field past `channel` is empty.
+message CurrentSession {
+  string id = 1;
+  Channel channel = 2;
+  string device_id = 3;
+  string client_id = 4;
+  // How the device signed in: "app" or "browser".
+  string device_type = 5;
+  string client_name = 6;
+  // Empty when the app did not say.
+  string client_version = 7;
+  // When the access token stops being accepted.
+  google.protobuf.Timestamp access_expire_time = 8;
+}
+
+message ListDevicesRequest {}
+
+message ListDevicesResponse {
+  // Most recently seen first.
+  repeated Device devices = 1;
+  // The device the call came from, or empty when it is not among them.
+  string current_device_id = 2;
+}
+
+message RevokeDeviceRequest {
+  string device_id = 1 [(buf.validate.field).string.uuid = true];
+}
+
+message RevokeDeviceResponse {}

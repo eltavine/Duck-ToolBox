@@ -5,8 +5,10 @@ import { computed } from "vue"
 import { bridge } from "@/core/bridge"
 
 import { trickyStoreApi } from "./api"
+import { freeKeyboxApi } from "./freekeybox-api"
 
 export const STATUS_KEY = ["tricky-store", "status"] as const
+export const FREEKEYBOX_STATUS_KEY = ["tricky-store", "freekeybox", "status"] as const
 
 export function useStatusQuery() {
   return useQuery({ queryKey: STATUS_KEY, queryFn: trickyStoreApi.status, shallow: true })
@@ -34,4 +36,11 @@ export function useProvidersQuery() {
 
 export function useEntryQuery() {
   return useQuery({ queryKey: ["tricky-store", "entry"], queryFn: trickyStoreApi.entry })
+}
+
+export function useFreeKeyboxStatusQuery() {
+  return useQuery({
+    queryKey: FREEKEYBOX_STATUS_KEY,
+    queryFn: () => freeKeyboxApi.status(false),
+  })
 }
