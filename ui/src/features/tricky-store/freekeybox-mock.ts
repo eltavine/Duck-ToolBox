@@ -73,7 +73,7 @@ export function freeKeyboxMockHandlers(
       const raw = String((input as { base_url?: string }).base_url ?? "").trim()
       const nextUrl = raw ? raw.replace(/\/+$/, "") : DEFAULT_BASE_URL
       if (!/^https?:\/\/[^/\s]+$/.test(nextUrl)) {
-        throw new MockFailure("freekeybox_invalid_endpoint", "invalid FreeKeybox server URL")
+        throw new MockFailure("freekeybox_invalid_endpoint", "invalid EltavineKeybox server URL")
       }
       if (nextUrl !== state.base_url) {
         state = {
@@ -271,7 +271,7 @@ export function freeKeyboxMockHandlers(
     },
     "tricky-store.keybox.freekeybox.fetch": () => {
       if (state.auth_mode === "none") {
-        throw new MockFailure("freekeybox_not_signed_in", "FreeKeybox is not signed in")
+        throw new MockFailure("freekeybox_not_signed_in", "EltavineKeybox is not signed in")
       }
       const remaining = state.quota ? Math.max(0, state.quota.remaining - 1) : 2
       if (state.quota) {
