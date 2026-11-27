@@ -187,7 +187,11 @@ pub async fn refresh_after_unauthorized(
         return Ok(current.to_owned());
     }
 
-    let Some(refresh_token) = secrets.refresh_token.clone() else {
+    let Some(refresh_token) = secrets
+        .refresh_token
+        .clone()
+        .filter(|token| !token.trim().is_empty())
+    else {
         clear_oauth_state(&mut config, &mut secrets);
         store::save_secrets(paths, &secrets)?;
         store::save_config(paths, &config)?;

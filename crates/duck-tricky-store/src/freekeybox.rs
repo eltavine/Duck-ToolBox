@@ -104,6 +104,7 @@ pub async fn run(command: FreeKeyboxCommand, ctx: &Context) -> CommandResult {
             .await
             .into_command("tricky-store.keybox.freekeybox.device-poll", code_of),
         FreeKeyboxCommand::DeviceCancel => duck_freekeybox::device_cancel(&ctx.paths)
+            .await
             .map(|()| serde_json::json!({ "cancelled": true }))
             .into_command("tricky-store.keybox.freekeybox.device-cancel", code_of),
         FreeKeyboxCommand::Logout => duck_freekeybox::logout(&ctx.paths)

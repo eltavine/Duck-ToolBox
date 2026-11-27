@@ -94,6 +94,21 @@ def sync(backend: Path, skip_bsr: bool) -> None:
     print(f"Synced {len(PROTO_FILES)} FreeKeybox protos from {manifest['commit'][:12]}")
 
 
+def check(backend: Path) -> None:
+    src_proto = backend / "proto"
+    if not src_proto.is_dir():
+        raise SystemExit(f"backend proto directory not found: {src_proto}")
+    drifted = []
+    for rel in PROTO_FILES:
+        src = src_proto / rel
+        dst = PROTO_OUT / rel
+        if not src.is_file() or not dst.is_file() or src.read_bytes() != dst.read_bytes():
+            drifted.append(rel)
+    if drifted:
+        raise SystemExit("FreeKeybox proto drift detected:\n  " + "\n  ".join(drifted))
+    print(f"OK: {len(PROTO_FILES)} vendored FreeKeybox protos match {src_proto}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -107,8 +122,16 @@ def main() -> None:
         action="store_true",
         help="Only copy freekeybox/* protos; keep existing google/ and buf/ vendored protos",
     )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify vendored freekeybox/* protos match --source without modifying files",
+    )
     args = parser.parse_args()
-    sync(args.source.resolve(), args.skip_bsr)
+    if args.check:
+        check(args.source.resolve())
+    else:
+        sync(args.source.resolve(), args.skip_bsr)
 
 
 if __name__ == "__main__":

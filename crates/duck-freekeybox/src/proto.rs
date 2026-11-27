@@ -1,6 +1,6 @@
 //! Generated protobuf messages and enums from `Keybox-Distribution-Backend/proto`.
 
-#![allow(clippy::all, dead_code)]
+#![allow(clippy::all, dead_code, rustdoc::all)]
 
 pub mod google {
     pub mod rpc {

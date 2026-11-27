@@ -76,10 +76,12 @@ const summaryRows = computed(() => {
   const rows: { label: string; value: string }[] = [
     { label: t("freekeybox.serviceState"), value: serviceStateLabel.value },
   ]
-  if (activeSub.value && activeSub.value.expire_unix) {
+  if (activeSub.value) {
     rows.push({
       label: t("freekeybox.subscription"),
-      value: `${activeSub.value.plan_name} (${formatDateTime(activeSub.value.expire_unix)})`,
+      value: activeSub.value.expire_unix
+        ? `${activeSub.value.plan_name} (${formatDateTime(activeSub.value.expire_unix)})`
+        : activeSub.value.plan_name,
     })
   } else if (access.subscription_expire_unix) {
     rows.push({
@@ -278,7 +280,10 @@ const assignProfile = useMutation({
       </Alert>
 
       <div class="flex flex-wrap gap-2">
-        <Button :disabled="!canFetch || fetchKeybox.isPending.value" @click="fetchKeybox.mutate()">
+        <Button
+          :disabled="!canFetch || fetchKeybox.isPending.value || assignProfile.isPending.value"
+          @click="fetchKeybox.mutate()"
+        >
           <Spinner v-if="fetchKeybox.isPending.value" />
           <CloudDownload v-else />
           {{ t("freekeybox.fetchAndInstall") }}
@@ -291,7 +296,7 @@ const assignProfile = useMutation({
             status.access.state === 'inactive'
           "
           variant="outline"
-          :disabled="assignProfile.isPending.value"
+          :disabled="assignProfile.isPending.value || fetchKeybox.isPending.value"
           @click="assignProfile.mutate()"
         >
           <Spinner v-if="assignProfile.isPending.value" />

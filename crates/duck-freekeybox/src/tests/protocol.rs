@@ -12,7 +12,7 @@ use crate::{
             client_auth::v1::{Account, GetCurrentSessionResponse},
             entitlements::v1::{GetRegistrationStatusResponse, RegistrationPolicy},
         },
-        google::rpc::{ErrorInfo, RetryInfo},
+        google::rpc::{BadRequest, ErrorInfo, RetryInfo, bad_request::FieldViolation},
     },
     redeem_card, set_base_url, status,
     store::{normalize_base_url, validate_api_key},
@@ -55,6 +55,7 @@ fn verifies_repr_digest_and_decodes_connect_error_info() {
     let xml = b"<AndroidAttestation/>";
     let good = sha256_repr_digest(xml);
     verify_repr_digest(&good, xml).unwrap();
+    verify_repr_digest(&good.replace('=', ""), xml).unwrap();
     verify_repr_digest(&format!("sha-512=:AAAA:, {good};foo=bar"), xml).unwrap();
     assert!(verify_repr_digest(&sha256_repr_digest(b"other"), xml).is_err());
     assert!(verify_repr_digest(&format!("{good}garbage"), xml).is_err());
@@ -110,6 +111,32 @@ fn verifies_repr_digest_and_decodes_connect_error_info() {
     assert_eq!(
         error::from_problem_details(402, &prefixed, None).code(),
         "freekeybox_quota_exhausted"
+    );
+
+    // Connect InvalidArgument with google.rpc.BadRequest maps to freekeybox_invalid_input.
+    let bad_req = BadRequest {
+        field_violations: vec![FieldViolation {
+            field: "code".into(),
+            description: "value length must be at most 512 characters".into(),
+            reason: String::new(),
+            localized_message: None,
+        }],
+    };
+    let bad_req_body = serde_json::to_vec(&serde_json::json!({
+        "code": "invalid_argument",
+        "message": "validation failed",
+        "details": [{
+            "type": "google.rpc.BadRequest",
+            "value": Base64Unpadded::encode_string(&bad_req.encode_to_vec()),
+        }]
+    }))
+    .unwrap();
+    let invalid = error::from_connect_error(400, &bad_req_body, None);
+    assert_eq!(invalid.code(), "freekeybox_invalid_input");
+    assert!(
+        invalid
+            .to_string()
+            .contains("code: value length must be at most 512 characters")
     );
 }
 
@@ -399,6 +426,17 @@ async fn expired_local_pending_device_returns_expired_and_cleans_disk() {
     assert!(status(&paths, true).await.unwrap().pending_device.is_none());
     let poll = device_poll(&paths).await.unwrap();
     assert!(matches!(poll.state, DevicePollState::Expired));
+    assert!(
+        crate::store::load_secrets(&paths)
+            .unwrap()
+            .pending_device
+            .is_none()
+    );
+
+    // Async `device_cancel` clears an active pending device flow cleanly.
+    secrets.pending_device.as_mut().unwrap().expires_at_unix = u64::MAX / 2;
+    crate::store::save_secrets(&paths, &secrets).unwrap();
+    crate::device_cancel(&paths).await.unwrap();
     assert!(
         crate::store::load_secrets(&paths)
             .unwrap()

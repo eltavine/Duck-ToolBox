@@ -91,7 +91,21 @@ pub async fn read_body_limited(
 /// Generates a random 128-bit hex identifier for `X-Request-ID`.
 pub fn new_request_id() -> String {
     let mut bytes = [0u8; 16];
-    let _ = getrandom::fill(&mut bytes);
+    if getrandom::fill(&mut bytes).is_err() {
+        use std::{
+            process,
+            sync::atomic::{AtomicU64, Ordering},
+            time::{SystemTime, UNIX_EPOCH},
+        };
+        static FALLBACK_SEQ: AtomicU64 = AtomicU64::new(1);
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(0, |d| d.as_nanos() as u64);
+        let seq = FALLBACK_SEQ.fetch_add(1, Ordering::Relaxed);
+        bytes[..8].copy_from_slice(&nanos.to_be_bytes());
+        bytes[8..12].copy_from_slice(&process::id().to_be_bytes());
+        bytes[12..16].copy_from_slice(&(seq as u32).to_be_bytes());
+    }
     hex::encode(bytes)
 }
 

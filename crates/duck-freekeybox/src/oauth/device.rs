@@ -296,8 +296,8 @@ pub async fn device_poll(paths: &AppPaths) -> Result<DevicePollView> {
     }
 }
 
-pub fn clear_pending_device(paths: &AppPaths) -> Result<()> {
-    let _lock = store::lock_credentials(paths)?;
+pub async fn clear_pending_device(paths: &AppPaths) -> Result<()> {
+    let _guard = lock_credentials_async(paths).await?;
     let mut secrets = store::load_secrets(paths)?;
     secrets.pending_device = None;
     store::save_secrets(paths, &secrets)

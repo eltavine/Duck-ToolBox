@@ -1,7 +1,7 @@
 //! Authenticated Keybox download (`POST /api/v1/paid/keybox`) with RFC 9530 `Repr-Digest` check.
 
 use anyhow::Result;
-use base64ct::{Base64, Encoding};
+use base64ct::{Base64, Base64Unpadded, Encoding};
 use duck_core::AppPaths;
 use reqwest::header::AUTHORIZATION;
 use sha2::{Digest, Sha256};
@@ -193,6 +193,7 @@ fn parse_sha256_digest(field: &str) -> Result<Option<[u8; 32]>> {
         );
     }
     let decoded = Base64::decode_vec(b64)
+        .or_else(|_| Base64Unpadded::decode_vec(b64))
         .map_err(|_| FreeKeyboxError::DigestMismatch("invalid base64 in Repr-Digest".into()))?;
     let digest: [u8; 32] = decoded
         .try_into()

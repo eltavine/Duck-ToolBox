@@ -5,7 +5,7 @@ use prost::Message as _;
 use serde::Deserialize;
 use thiserror::Error;
 
-use crate::proto::google::rpc::{ErrorInfo, RetryInfo};
+use crate::proto::google::rpc::{BadRequest, ErrorInfo, RetryInfo};
 
 #[derive(Debug, Error)]
 pub enum FreeKeyboxError {
@@ -174,6 +174,7 @@ pub fn from_connect_error(
     };
 
     let mut error_info: Option<ErrorInfo> = None;
+    let mut bad_request: Option<BadRequest> = None;
     let mut retry_after_seconds = header_retry_after;
 
     for detail in &envelope.details {
@@ -188,6 +189,10 @@ pub fn from_connect_error(
             if let Ok(parsed) = ErrorInfo::decode(raw.as_slice()) {
                 error_info = Some(parsed);
             }
+        } else if normalized == "google.rpc.BadRequest" {
+            if let Ok(parsed) = BadRequest::decode(raw.as_slice()) {
+                bad_request = Some(parsed);
+            }
         } else if normalized == "google.rpc.RetryInfo"
             && let Ok(parsed) = RetryInfo::decode(raw.as_slice())
             && let Some(delay) = parsed.retry_delay
@@ -200,12 +205,31 @@ pub fn from_connect_error(
         }
     }
 
+    let bad_request_summary = bad_request.as_ref().and_then(|br| {
+        let items: Vec<String> = br
+            .field_violations
+            .iter()
+            .filter_map(|v| {
+                let field = v.field.trim();
+                let desc = v.description.trim();
+                match (field.is_empty(), desc.is_empty()) {
+                    (false, false) => Some(format!("{field}: {desc}")),
+                    (false, true) => Some(field.to_owned()),
+                    (true, false) => Some(desc.to_owned()),
+                    (true, true) => None,
+                }
+            })
+            .collect();
+        (!items.is_empty()).then(|| items.join("; "))
+    });
+
     let message = build_message(
         &envelope.message,
         error_info
             .as_ref()
             .and_then(|info| info.metadata.get("detail"))
-            .map(String::as_str),
+            .map(String::as_str)
+            .or(bad_request_summary.as_deref()),
     );
 
     if let Some(info) = error_info {
@@ -218,6 +242,10 @@ pub fn from_connect_error(
             message,
             retry_after_seconds,
         };
+    }
+
+    if bad_request.is_some() || envelope.code == "invalid_argument" {
+        return FreeKeyboxError::InvalidInput(message);
     }
 
     match envelope.code.as_str() {

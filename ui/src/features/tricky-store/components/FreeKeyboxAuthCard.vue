@@ -161,6 +161,10 @@ const logout = useMutation({
 async function pollOnce() {
   const current = pending.value
   if (!current || pollingNow.value) return
+  if (pollTimer !== null) {
+    clearTimeout(pollTimer)
+    pollTimer = null
+  }
   if (Math.floor(Date.now() / 1000) >= current.expires_at_unix) {
     stopPolling()
     pending.value = null

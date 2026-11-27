@@ -259,7 +259,12 @@ fn write_secret_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
             .with_context(|| format!("sync {}", temp.display()))?;
         drop(file);
         fs::rename(&temp, path)
-            .with_context(|| format!("rename {} -> {}", temp.display(), path.display()))
+            .with_context(|| format!("rename {} -> {}", temp.display(), path.display()))?;
+        #[cfg(unix)]
+        if let Ok(dir) = File::open(parent) {
+            let _ = dir.sync_all();
+        }
+        Ok(())
     })();
 
     if result.is_err() && temp.exists() {

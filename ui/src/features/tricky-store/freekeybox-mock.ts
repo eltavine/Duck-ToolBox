@@ -273,10 +273,19 @@ export function freeKeyboxMockHandlers(
       if (state.auth_mode === "none") {
         throw new MockFailure("freekeybox_not_signed_in", "FreeKeybox is not signed in")
       }
+      const remaining = state.quota ? Math.max(0, state.quota.remaining - 1) : 2
+      if (state.quota) {
+        const spent = state.quota.remaining > 0 ? 1 : 0
+        state = {
+          ...state,
+          quota: { ...state.quota, remaining, used: state.quota.used + spent },
+          access: state.access ? { ...state.access, quota_remaining: remaining } : null,
+        }
+      }
       return {
         ...installed("freekeybox"),
         cached: false,
-        quota_remaining: state.quota ? Math.max(0, state.quota.remaining - 1) : 2,
+        quota_remaining: remaining,
       }
     },
   }

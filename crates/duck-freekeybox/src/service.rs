@@ -375,8 +375,8 @@ pub async fn device_poll(paths: &AppPaths) -> Result<DevicePollView> {
     oauth::device_poll(paths).await
 }
 
-pub fn device_cancel(paths: &AppPaths) -> Result<()> {
-    oauth::clear_pending_device(paths)
+pub async fn device_cancel(paths: &AppPaths) -> Result<()> {
+    oauth::clear_pending_device(paths).await
 }
 
 pub async fn logout(paths: &AppPaths) -> Result<StatusView> {
