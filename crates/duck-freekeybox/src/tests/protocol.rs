@@ -48,6 +48,8 @@ fn validates_urls_and_api_keys() {
     assert_eq!(prefix, "fk_key_12345");
     assert!(validate_api_key("not-a-key").is_err());
     assert!(validate_api_key("fk_key_has space").is_err());
+    assert!(validate_api_key("fk_key_ctrl\x07char").is_err());
+    assert!(validate_api_key("fk_key_非ASCII字符").is_err());
 }
 
 #[test]
@@ -138,6 +140,10 @@ fn verifies_repr_digest_and_decodes_connect_error_info() {
             .to_string()
             .contains("code: value length must be at most 512 characters")
     );
+
+    // Empty message fields fall back to HTTP status rather than trailing empty text.
+    let blank = error::from_connect_error(401, br#"{"code":"unauthenticated"}"#, None);
+    assert!(blank.to_string().contains("HTTP 401"));
 }
 
 #[tokio::test]
@@ -441,6 +447,17 @@ async fn expired_local_pending_device_returns_expired_and_cleans_disk() {
         crate::store::load_secrets(&paths)
             .unwrap()
             .pending_device
+            .is_none()
+    );
+
+    // Corrupted secrets TOML can still be recovered via `logout` or `set_api_key`.
+    std::fs::write(crate::store::secrets_path(&paths), b"not = [valid toml").unwrap();
+    let recovered = crate::logout(&paths).await.unwrap();
+    assert_eq!(recovered.auth_mode, AuthMode::None);
+    assert!(
+        crate::store::load_secrets(&paths)
+            .unwrap()
+            .api_key
             .is_none()
     );
 }

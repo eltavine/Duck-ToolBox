@@ -143,7 +143,7 @@ pub fn encode_form(fields: &[(&str, &str)]) -> String {
         .join("&")
 }
 
-pub fn percent_encode(input: &str) -> String {
+fn percent_encode(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for byte in input.bytes() {
         match byte {

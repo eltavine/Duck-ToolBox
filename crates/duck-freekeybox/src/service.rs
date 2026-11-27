@@ -321,7 +321,7 @@ pub async fn set_base_url(paths: &AppPaths, raw_url: &str) -> Result<StatusView>
     let normalized = store::normalize_base_url(raw_url)?;
     let changed = {
         let _guard = oauth::lock_credentials_async(paths).await?;
-        let mut config = store::load_config(paths)?;
+        let mut config = store::load_config(paths).unwrap_or_default();
         let changed = config.base_url != normalized;
         config.base_url = normalized;
         if changed {
@@ -329,7 +329,7 @@ pub async fn set_base_url(paths: &AppPaths, raw_url: &str) -> Result<StatusView>
             config.api_key_prefix = None;
             config.account = None;
             config.access_expire_unix = None;
-            let mut secrets = store::load_secrets(paths)?;
+            let mut secrets = store::load_secrets(paths).unwrap_or_default();
             secrets.access_token = None;
             secrets.refresh_token = None;
             secrets.token_endpoint = None;
@@ -349,8 +349,8 @@ pub async fn set_api_key(paths: &AppPaths, raw_key: &str) -> Result<StatusView> 
     let (key, prefix) = store::validate_api_key(raw_key)?;
     {
         let _guard = oauth::lock_credentials_async(paths).await?;
-        let mut config = store::load_config(paths)?;
-        let mut secrets = store::load_secrets(paths)?;
+        let mut config = store::load_config(paths).unwrap_or_default();
+        let mut secrets = store::load_secrets(paths).unwrap_or_default();
         config.auth_mode = AuthMode::ApiKey;
         config.api_key_prefix = Some(prefix);
         config.account = None;

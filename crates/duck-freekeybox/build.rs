@@ -23,6 +23,7 @@ const PROTOS: &[&str] = &[
 
 fn main() {
     println!("cargo:rerun-if-changed=proto");
+    println!("cargo:rerun-if-changed=proto/buf/validate/validate.proto");
     for path in PROTOS {
         println!("cargo:rerun-if-changed={path}");
     }

@@ -12,7 +12,7 @@ use super::{
 use crate::{
     FIRST_PARTY_CLIENT_ID, OAUTH_SCOPE,
     error::FreeKeyboxError,
-    http::{form_post, percent_encode},
+    http::form_post,
     store::{self, AuthMode, PendingDeviceFlow, is_same_origin},
 };
 
@@ -99,11 +99,14 @@ pub async fn device_start(paths: &AppPaths) -> Result<DeviceStartView> {
             )
             .into());
         }
-        None => format!(
-            "{}?user_code={}",
-            started.verification_uri,
-            percent_encode(&started.user_code)
-        ),
+        None => {
+            let mut uri = Url::parse(&started.verification_uri).map_err(|error| {
+                FreeKeyboxError::InvalidEndpoint(format!("invalid verification_uri: {error}"))
+            })?;
+            uri.query_pairs_mut()
+                .append_pair("user_code", &started.user_code);
+            uri.into()
+        }
     };
 
     let now = unix_now();
@@ -177,9 +180,11 @@ pub async fn device_poll(paths: &AppPaths) -> Result<DevicePollView> {
         let tokens: TokenResponse = serde_json::from_slice(&body).map_err(|error| {
             FreeKeyboxError::Network(format!("decode OAuth token response: {error}"))
         })?;
-        if tokens.access_token.trim().is_empty() {
+        if tokens.access_token.is_empty()
+            || !tokens.access_token.bytes().all(|b| b.is_ascii_graphic())
+        {
             return Err(FreeKeyboxError::Network(
-                "OAuth token response missing access_token".into(),
+                "OAuth token response contains an invalid access_token".into(),
             )
             .into());
         }
@@ -268,7 +273,8 @@ pub async fn device_poll(paths: &AppPaths) -> Result<DevicePollView> {
             expires_at_unix: Some(pending.expires_at_unix),
         }),
         Some("slow_down") => {
-            let next_interval = pending.interval_seconds.saturating_add(5).min(60);
+            let stepped = pending.interval_seconds.saturating_add(5);
+            let next_interval = retry_after.unwrap_or(stepped).max(stepped).min(60);
             update_pending_interval(paths, &pending.device_code, next_interval).await?;
             Ok(DevicePollView {
                 state: DevicePollState::SlowDown,
@@ -298,7 +304,7 @@ pub async fn device_poll(paths: &AppPaths) -> Result<DevicePollView> {
 
 pub async fn clear_pending_device(paths: &AppPaths) -> Result<()> {
     let _guard = lock_credentials_async(paths).await?;
-    let mut secrets = store::load_secrets(paths)?;
+    let mut secrets = store::load_secrets(paths).unwrap_or_default();
     secrets.pending_device = None;
     store::save_secrets(paths, &secrets)
 }

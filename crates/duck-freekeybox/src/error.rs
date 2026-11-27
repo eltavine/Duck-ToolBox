@@ -223,7 +223,7 @@ pub fn from_connect_error(
         (!items.is_empty()).then(|| items.join("; "))
     });
 
-    let message = build_message(
+    let raw_message = build_message(
         &envelope.message,
         error_info
             .as_ref()
@@ -231,6 +231,11 @@ pub fn from_connect_error(
             .map(String::as_str)
             .or(bad_request_summary.as_deref()),
     );
+    let message = if raw_message.is_empty() {
+        format!("HTTP {status}")
+    } else {
+        raw_message
+    };
 
     if let Some(info) = error_info {
         let reason = info.reason.to_ascii_lowercase();
@@ -295,7 +300,12 @@ pub fn from_problem_details(
         };
     };
 
-    let message = build_message(&problem.title, problem.detail.as_deref());
+    let raw_message = build_message(&problem.title, problem.detail.as_deref());
+    let message = if raw_message.is_empty() {
+        format!("HTTP {status}")
+    } else {
+        raw_message
+    };
     if let Some(code) = problem.code.as_deref() {
         let lower = code.to_ascii_lowercase();
         if let Some(mapped) = map_reason_code(&lower, &message) {

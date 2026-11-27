@@ -8,6 +8,7 @@ import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import SectionCard from "@/core/components/SectionCard.vue"
+import { isDuckError } from "@/core/duckd"
 import { notifySuccess } from "@/core/notify"
 
 import { freeKeyboxApi } from "../freekeybox-api"
@@ -20,8 +21,20 @@ const client = useQueryClient()
 const cardCode = ref("")
 const orderNumber = ref("")
 
+function syncStatusOnAuthError(error: unknown) {
+  if (
+    isDuckError(error) &&
+    (error.code === "freekeybox_token_expired" ||
+      error.code === "freekeybox_not_signed_in" ||
+      error.code === "freekeybox_unauthenticated")
+  ) {
+    void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })
+  }
+}
+
 const redeemCard = useMutation({
   mutationFn: (code: string) => freeKeyboxApi.redeem(code),
+  onError: syncStatusOnAuthError,
   onSuccess: (result) => {
     cardCode.value = ""
     const detail =
@@ -35,6 +48,7 @@ const redeemCard = useMutation({
 
 const claimOrder = useMutation({
   mutationFn: (order: string) => freeKeyboxApi.claimOrder(order),
+  onError: syncStatusOnAuthError,
   onSuccess: (result) => {
     orderNumber.value = ""
     const detail =

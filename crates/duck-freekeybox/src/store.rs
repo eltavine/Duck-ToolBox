@@ -224,10 +224,11 @@ pub fn validate_api_key(raw: &str) -> Result<(String, String)> {
         )
         .into());
     }
-    if key.chars().any(char::is_whitespace) {
-        return Err(
-            FreeKeyboxError::InvalidApiKey("API key must not contain whitespace".into()).into(),
-        );
+    if !key.bytes().all(|b| b.is_ascii_graphic()) {
+        return Err(FreeKeyboxError::InvalidApiKey(
+            "API key must contain only visible ASCII characters".into(),
+        )
+        .into());
     }
     let prefix: String = key.chars().take(12).collect();
     Ok((key.to_owned(), prefix))

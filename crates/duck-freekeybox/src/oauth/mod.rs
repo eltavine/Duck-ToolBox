@@ -230,9 +230,11 @@ pub async fn refresh_after_unauthorized(
     let rotated: TokenResponse = serde_json::from_slice(&body).map_err(|error| {
         FreeKeyboxError::Network(format!("decode refreshed OAuth tokens: {error}"))
     })?;
-    if rotated.access_token.trim().is_empty() {
+    if rotated.access_token.is_empty()
+        || !rotated.access_token.bytes().all(|b| b.is_ascii_graphic())
+    {
         return Err(FreeKeyboxError::Network(
-            "refreshed OAuth token response missing access_token".into(),
+            "refreshed OAuth token response contains an invalid access_token".into(),
         )
         .into());
     }
@@ -240,7 +242,10 @@ pub async fn refresh_after_unauthorized(
     let new_access = rotated.access_token.clone();
 
     secrets.access_token = Some(rotated.access_token);
-    if let Some(next_refresh) = rotated.refresh_token {
+    if let Some(next_refresh) = rotated
+        .refresh_token
+        .filter(|token| !token.trim().is_empty())
+    {
         secrets.refresh_token = Some(next_refresh);
     }
     secrets.token_endpoint = Some(token_endpoint);
@@ -258,8 +263,8 @@ pub async fn refresh_after_unauthorized(
 pub async fn logout(paths: &AppPaths) -> Result<()> {
     let _in_process = REFRESH_GATE.lock().await;
     let (revoke_url, tokens_to_revoke) = {
-        let config = store::load_config(paths)?;
-        let secrets = store::load_secrets(paths)?;
+        let config = store::load_config(paths).unwrap_or_default();
+        let secrets = store::load_secrets(paths).unwrap_or_default();
         let mut tokens = Vec::new();
         if let Some(refresh) = secrets.refresh_token.clone() {
             tokens.push(("refresh_token", refresh));
@@ -290,8 +295,8 @@ pub async fn logout(paths: &AppPaths) -> Result<()> {
     let _file_lock = tokio::task::spawn_blocking(move || store::lock_credentials(&lock_paths))
         .await
         .map_err(|error| FreeKeyboxError::Network(format!("lock task failed: {error}")))??;
-    let mut config = store::load_config(paths)?;
-    let mut secrets = store::load_secrets(paths)?;
+    let mut config = store::load_config(paths).unwrap_or_default();
+    let mut secrets = store::load_secrets(paths).unwrap_or_default();
     clear_oauth_state(&mut config, &mut secrets);
     config.auth_mode = AuthMode::None;
     config.api_key_prefix = None;

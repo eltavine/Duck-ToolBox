@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/spinner"
 import KeyboxCompatibilityDialog from "@/core/components/KeyboxCompatibilityDialog.vue"
 import KeyValueList from "@/core/components/KeyValueList.vue"
 import SectionCard from "@/core/components/SectionCard.vue"
+import { isDuckError } from "@/core/duckd"
 import { formatDateTime } from "@/core/format"
 import { useKeyboxInstallConfirmation } from "@/core/keybox"
 import { notifySuccess } from "@/core/notify"
@@ -140,6 +141,18 @@ const canFetch = computed(() => {
   return props.status.access?.entitled === true || Boolean(props.status.access?.keybox_expire_unix)
 })
 
+function syncStatusOnAuthError(error: unknown) {
+  if (
+    isDuckError(error) &&
+    (error.code === "freekeybox_token_expired" ||
+      error.code === "freekeybox_not_signed_in" ||
+      error.code === "freekeybox_unauthenticated" ||
+      error.code === "freekeybox_registration_required")
+  ) {
+    void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })
+  }
+}
+
 const fetchKeybox = useMutation({
   mutationFn: async () => {
     const confirmed = await compatibility.confirm(async () => {
@@ -154,6 +167,7 @@ const fetchKeybox = useMutation({
     return freeKeyboxApi.fetch()
   },
   meta: { errorTitle: () => t("freekeybox.fetchFailed") },
+  onError: syncStatusOnAuthError,
   onSuccess: (result) => {
     if (!result) return
     lastInstall.value = result
@@ -176,6 +190,7 @@ const fetchKeybox = useMutation({
 
 const skipRegistration = useMutation({
   mutationFn: freeKeyboxApi.skipRegistration,
+  onError: syncStatusOnAuthError,
   onSuccess: (next) => {
     client.setQueryData(FREEKEYBOX_STATUS_KEY, next)
     notifySuccess(t("freekeybox.registrationSkipped"))
@@ -184,6 +199,7 @@ const skipRegistration = useMutation({
 
 const assignProfile = useMutation({
   mutationFn: freeKeyboxApi.assignProfile,
+  onError: syncStatusOnAuthError,
   onSuccess: () => {
     notifySuccess(t("freekeybox.profilePrepared"))
     void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })

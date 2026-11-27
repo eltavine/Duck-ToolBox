@@ -114,6 +114,7 @@ const saveUrl = useMutation({
   mutationFn: (url: string) => freeKeyboxApi.setConfig(url),
   onSuccess: (next) => {
     stopPolling()
+    serverUrl.value = next.base_url
     pending.value = next.pending_device
     setStatus(next)
     notifySuccess(t("freekeybox.serverSaved"))
