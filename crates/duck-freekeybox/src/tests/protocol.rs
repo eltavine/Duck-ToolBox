@@ -450,8 +450,14 @@ async fn expired_local_pending_device_returns_expired_and_cleans_disk() {
             .is_none()
     );
 
-    // Corrupted secrets TOML can still be recovered via `logout` or `set_api_key`.
+    // Corrupted secrets TOML surfaces a recoverable status view and heals via `logout`.
     std::fs::write(crate::store::secrets_path(&paths), b"not = [valid toml").unwrap();
+    let corrupt_view = status(&paths, true).await.unwrap();
+    assert_eq!(corrupt_view.auth_mode, AuthMode::None);
+    assert_eq!(
+        corrupt_view.remote_error_code.as_deref(),
+        Some("freekeybox_unauthenticated")
+    );
     let recovered = crate::logout(&paths).await.unwrap();
     assert_eq!(recovered.auth_mode, AuthMode::None);
     assert!(
@@ -459,6 +465,18 @@ async fn expired_local_pending_device_returns_expired_and_cleans_disk() {
             .unwrap()
             .api_key
             .is_none()
+    );
+
+    // Missing secrets file when config says `api_key` reconciles to signed-out status.
+    crate::set_api_key(&paths, "fk_key_deleted_secret_12345")
+        .await
+        .unwrap();
+    std::fs::remove_file(crate::store::secrets_path(&paths)).unwrap();
+    let missing_view = status(&paths, true).await.unwrap();
+    assert_eq!(missing_view.auth_mode, AuthMode::None);
+    assert_eq!(
+        missing_view.remote_error_code.as_deref(),
+        Some("freekeybox_not_signed_in")
     );
 }
 

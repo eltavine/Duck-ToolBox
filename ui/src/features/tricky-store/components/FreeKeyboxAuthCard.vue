@@ -323,7 +323,7 @@ function submitApiKey() {
                 <Button
                   size="icon-sm"
                   variant="ghost"
-                  :aria-label="coreT('core.actions.copy')"
+                  :aria-label="`${coreT('core.actions.copy')}: ${pending.verification_uri}`"
                   @click="copy(pending.verification_uri_complete)"
                 >
                   <Copy class="size-4" />

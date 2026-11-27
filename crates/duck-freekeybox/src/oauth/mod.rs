@@ -150,21 +150,27 @@ pub async fn current_access_token(paths: &AppPaths) -> Result<String> {
     let (token, near_expiry, has_refresh) = {
         let config = store::load_config(paths)?;
         let secrets = store::load_secrets(paths)?;
+        let has_refresh = secrets
+            .refresh_token
+            .as_deref()
+            .is_some_and(|t| !t.trim().is_empty());
         let token = secrets
             .access_token
             .clone()
-            .ok_or(FreeKeyboxError::NotSignedIn)?;
+            .filter(|t| !t.trim().is_empty());
         let now = unix_now();
         let near_expiry = config
             .access_expire_unix
             .is_some_and(|exp| exp <= now.saturating_add(REFRESH_LEAD_SECONDS));
-        (token, near_expiry, secrets.refresh_token.is_some())
+        (token, near_expiry, has_refresh)
     };
 
-    if near_expiry && has_refresh {
-        return refresh_after_unauthorized(paths, &token).await;
+    match token {
+        Some(token) if !near_expiry || !has_refresh => Ok(token),
+        Some(token) => refresh_after_unauthorized(paths, &token).await,
+        None if has_refresh => refresh_after_unauthorized(paths, "").await,
+        None => Err(FreeKeyboxError::NotSignedIn.into()),
     }
-    Ok(token)
 }
 
 /// Refreshes the OAuth grant under an async in-process gate plus a cross-process file lock

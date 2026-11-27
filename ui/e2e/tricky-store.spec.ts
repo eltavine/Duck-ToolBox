@@ -227,6 +227,10 @@ test.describe("FreeKeybox", () => {
     await expect(page.getByText("demo@eltavine.com")).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText("3 remaining (2 used / 5 total)")).toBeVisible()
 
+    await page.getByLabel("Card key").fill("bad-card")
+    await page.getByRole("button", { name: "Redeem" }).click()
+    await expect(page.getByText("Invalid card key format")).toBeVisible()
+
     await page.getByLabel("Card key").fill("CARD-2026")
     await page.getByRole("button", { name: "Redeem" }).click()
     await expect(page.getByText("Card key redeemed")).toBeVisible()

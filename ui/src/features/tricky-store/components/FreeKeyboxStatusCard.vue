@@ -167,7 +167,9 @@ const fetchKeybox = useMutation({
     return freeKeyboxApi.fetch()
   },
   meta: { errorTitle: () => t("freekeybox.fetchFailed") },
-  onError: syncStatusOnAuthError,
+  onSettled: (_data, error) => {
+    if (error) syncStatusOnAuthError(error)
+  },
   onSuccess: (result) => {
     if (!result) return
     lastInstall.value = result
@@ -190,7 +192,9 @@ const fetchKeybox = useMutation({
 
 const skipRegistration = useMutation({
   mutationFn: freeKeyboxApi.skipRegistration,
-  onError: syncStatusOnAuthError,
+  onSettled: (_data, error) => {
+    if (error) syncStatusOnAuthError(error)
+  },
   onSuccess: (next) => {
     client.setQueryData(FREEKEYBOX_STATUS_KEY, next)
     notifySuccess(t("freekeybox.registrationSkipped"))
@@ -199,7 +203,9 @@ const skipRegistration = useMutation({
 
 const assignProfile = useMutation({
   mutationFn: freeKeyboxApi.assignProfile,
-  onError: syncStatusOnAuthError,
+  onSettled: (_data, error) => {
+    if (error) syncStatusOnAuthError(error)
+  },
   onSuccess: () => {
     notifySuccess(t("freekeybox.profilePrepared"))
     void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })

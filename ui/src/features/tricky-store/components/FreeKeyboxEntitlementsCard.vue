@@ -34,7 +34,9 @@ function syncStatusOnAuthError(error: unknown) {
 
 const redeemCard = useMutation({
   mutationFn: (code: string) => freeKeyboxApi.redeem(code),
-  onError: syncStatusOnAuthError,
+  onSettled: (_data, error) => {
+    if (error) syncStatusOnAuthError(error)
+  },
   onSuccess: (result) => {
     cardCode.value = ""
     const detail =
@@ -48,7 +50,9 @@ const redeemCard = useMutation({
 
 const claimOrder = useMutation({
   mutationFn: (order: string) => freeKeyboxApi.claimOrder(order),
-  onError: syncStatusOnAuthError,
+  onSettled: (_data, error) => {
+    if (error) syncStatusOnAuthError(error)
+  },
   onSuccess: (result) => {
     orderNumber.value = ""
     const detail =

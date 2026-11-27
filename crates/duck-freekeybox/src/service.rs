@@ -123,7 +123,10 @@ pub struct ClaimOrderResultView {
 /// live account, registration, Keybox access, quota and subscription status via Connect RPC.
 pub async fn status(paths: &AppPaths, offline: bool) -> Result<StatusView> {
     let config = store::load_config(paths)?;
-    let secrets = store::load_secrets(paths)?;
+    let (secrets, secrets_corrupt) = match store::load_secrets(paths) {
+        Ok(loaded) => (loaded, false),
+        Err(_) => (store::SecretState::default(), true),
+    };
     let pending_device = secrets
         .pending_device
         .as_ref()
@@ -155,6 +158,32 @@ pub async fn status(paths: &AppPaths, offline: bool) -> Result<StatusView> {
         remote_error: None,
     };
 
+    if secrets_corrupt {
+        view.auth_mode = AuthMode::None;
+        view.account = None;
+        view.api_key_prefix = None;
+        view.remote_error_code = Some("freekeybox_unauthenticated".to_owned());
+        view.remote_error =
+            Some("stored FreeKeybox credentials could not be read; sign in again".to_owned());
+        return Ok(view);
+    }
+
+    let missing_oauth = config.auth_mode == AuthMode::Oauth
+        && secrets.access_token.is_none()
+        && secrets
+            .refresh_token
+            .as_deref()
+            .is_none_or(|t| t.trim().is_empty());
+    let missing_api_key = config.auth_mode == AuthMode::ApiKey && secrets.api_key.is_none();
+    if missing_oauth || missing_api_key {
+        view.auth_mode = AuthMode::None;
+        view.account = None;
+        view.api_key_prefix = None;
+        view.remote_error_code = Some("freekeybox_not_signed_in".to_owned());
+        view.remote_error = Some(FreeKeyboxError::NotSignedIn.to_string());
+        return Ok(view);
+    }
+
     if offline || config.auth_mode != AuthMode::Oauth {
         return Ok(view);
     }
@@ -176,7 +205,8 @@ pub async fn status(paths: &AppPaths, offline: bool) -> Result<StatusView> {
                     });
                 }
                 if let Some(exp) = remote.access_expire_unix {
-                    current.access_expire_unix = Some(exp);
+                    current.access_expire_unix =
+                        Some(current.access_expire_unix.map_or(exp, |prev| prev.max(exp)));
                 }
                 let _ = store::save_config(paths, &current);
             }
