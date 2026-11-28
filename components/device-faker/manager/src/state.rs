@@ -301,65 +301,8 @@ fn stop(paths: &Paths) -> Result<Value> {
         || crate::global_marker::path(&paths.root).exists();
     Ok(json!({"enabled": false, "stop_revision": revision,"cleanup_pending":cleanup_pending}))
 }
-fn keymint_profile(paths: &Paths) -> Result<Value> {
-    let content = paths.content()?;
-    let config = crate::config::Config::from_toml(&content)?;
-    let seed = config
-        .identity
-        .seed
-        .as_deref()
-        .context("random device identity has no seed")?;
-    let mut selected = None;
-    for template in config.templates.values() {
-        if template.random_device_id != Some(true) {
-            continue;
-        }
-        if let Some(package) = template.packages.first()
-            && let Some(merged) = config.get_merged_config(package)
-        {
-            selected = Some((package.clone(), merged));
-            break;
-        }
-    }
-    if selected.is_none() {
-        for app in &config.apps {
-            if app.random_device_id == Some(true)
-                && let Some(merged) = config.get_merged_config(&app.package)
-            {
-                selected = Some((app.package.clone(), merged));
-                break;
-            }
-        }
-    }
-    let (package, profile) = selected.context("no random device profile is configured")?;
-    let user_id = package
-        .rsplit_once('@')
-        .and_then(|(_, value)| value.parse::<u32>().ok())
-        .unwrap_or(0);
-    let base = package.split('@').next().unwrap_or(&package);
-    let family =
-        duck_identity::Family::for_device(profile.brand.as_deref(), profile.model.as_deref());
-    let device = duck_identity::DeviceInfo {
-        model: profile.model.as_deref().unwrap_or("Pixel 7"),
-        build_id: profile.build_id.as_deref().unwrap_or("CP4A.261105.040.A1"),
-        android_version: profile.android_version.as_deref().unwrap_or("17"),
-    };
-    let plan = duck_identity::derive(seed, &profile.identity_key(), base, user_id, family, device)?;
-    Ok(json!({
-        "brand": profile.brand.unwrap_or_default(),
-        "device": profile.device.unwrap_or_default(),
-        "product": profile.product.unwrap_or_default(),
-        "serial": plan.serial,
-        "manufacturer": profile.manufacturer.unwrap_or_default(),
-        "model": profile.model.unwrap_or_default(),
-        "imei": plan.imei.first().cloned().unwrap_or_default(),
-        "imei2": plan.imei.get(1).cloned().unwrap_or_default(),
-        "meid": plan.meid.first().cloned().unwrap_or_default(),
-        "meid2": plan.meid.get(1).cloned().unwrap_or_default(),
-        "dry_run": true,
-        "profile": package,
-        "supported": "KeyMint ID writes require OhMyKeymint or another provisionable KeyMint/Keymaster TA"
-    }))
+fn keymint_profile(paths: &Paths, target: Option<&str>) -> Result<Value> {
+    crate::identity::keymint_profile(&paths.content()?, target)
 }
 
 pub fn request(operation: &str, input: &Value) -> Result<Value> {
@@ -374,7 +317,15 @@ pub fn request(operation: &str, input: &Value) -> Result<Value> {
         return Ok(snapshot(&paths.content()?));
     }
     if operation == "keymint-profile" {
-        return keymint_profile(&paths);
+        return keymint_profile(&paths, input["package"].as_str());
+    }
+    if operation == "identity-preview" {
+        let content = match input["content"].as_str() {
+            Some(draft) => draft.to_owned(),
+            None => paths.content()?,
+        };
+        let target = input["package"].as_str();
+        return crate::identity::identity_preview(&content, target);
     }
     if operation == "import-preview" {
         let content = read(

@@ -116,5 +116,84 @@
   },
   "randomDeviceId": "ID dispositivo casuale",
   "randomDeviceIdHelp": "Genera identificatori stabili e plausibili per questo profilo. Salvataggio e attivazione restano separati.",
-  "keymintNote": "Gli ID di attestazione KeyMint richiedono OhMyKeymint e un dispositivo predisponibile."
+  "keymintNote": "Gli ID di attestazione KeyMint richiedono OhMyKeymint e un dispositivo predisponibile.",
+  "tabs": {
+    "profiles": "Device Faker",
+    "randomId": "ID casuale"
+  },
+  "identity": {
+    "seedTitle": "Seed e parametri",
+    "seedHelp": "A 32-byte hexadecimal seed deterministically derives all process-local identifiers. Optional TAC, carrier MCC+MNC and WebView version customize derivation without changing existing profiles.",
+    "seedLabel": "Master seed (64 hex)",
+    "seedPlaceholder": "64 hexadecimal characters",
+    "rotateSeed": "Genera seed",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "params": {
+      "tac": "Custom IMEI TAC (8 digits)",
+      "mcc_mnc": "Carrier MCC+MNC (5–6 digits)",
+      "webview_full_version": "WebView / Chromium version"
+    },
+    "profilesTitle": "ID casuale per profilo",
+    "profilesHelp": "Toggle random_device_id per existing template or direct app. You can also set this when adding new profiles in the first tab.",
+    "noProfiles": "No templates or apps configured in the current draft yet. Add a profile in the Device Faker tab first.",
+    "kind": {
+      "template": "Template",
+      "app": "App"
+    },
+    "surfacesTitle": "Superfici identificatori",
+    "surfacesHelp": "Enable or disable optional process-local identifier hooks independently. Core telephony/serial/SSAID hooks remain active while random_device_id is enabled.",
+    "surfaces": {
+      "spoof_advertising_id": "Advertising ID (AdServices / GMS)",
+      "spoof_appset_id": "App Set ID (GMS)",
+      "spoof_firebase_id": "Firebase Installation ID",
+      "spoof_vulkan": "Vulkan GPU UUIDs",
+      "spoof_bluetooth_mac": "Bluetooth MAC address",
+      "spoof_webview": "WebView User-Agent & metadata",
+      "spoof_eid": "eSIM EID"
+    },
+    "overridesTitle": "Override dettagliati",
+    "overridesHelp": "Leave any field empty to derive it deterministically from the seed, or enter/randomize a custom platform-valid value. All changes stay in the draft until validated and applied.",
+    "clearOverrides": "Ripristina tutto",
+    "derivedPlaceholder": "Auto-derived from seed",
+    "randomize": "Casuale",
+    "resetField": "Reset to derived",
+    "groups": {
+      "hardware": "Hardware & Telephony (Serial, IMEI, MEID, IMSI, ICCID, EID)",
+      "network": "Network, DRM & Cloud (MAC, MediaDrm, Ad ID, AppSet, Firebase)",
+      "graphics": "WebView & Vulkan GPU UUIDs"
+    },
+    "fields": {
+      "serial": "Serial (Build.SERIAL / ro.serialno)",
+      "tac": "IMEI TAC (8 digits)",
+      "imei": "IMEI (Slot 1)",
+      "imei2": "IMEI (Slot 2)",
+      "meid": "MEID (Slot 1)",
+      "meid2": "MEID (Slot 2)",
+      "imsi": "IMSI (Slot 1)",
+      "imsi2": "IMSI (Slot 2)",
+      "iccid": "ICCID (Slot 1)",
+      "iccid2": "ICCID (Slot 2)",
+      "eid": "eSIM EID (32 digits)",
+      "mac": "Wi-Fi MAC",
+      "bluetooth_mac": "Bluetooth MAC",
+      "media_drm": "MediaDrm Device Unique ID (64 hex)",
+      "advertising_id": "Advertising ID (UUID v4)",
+      "appset_id": "App Set ID (UUID v4)",
+      "firebase_id": "Firebase Installation ID (22 chars)",
+      "webview_full_version": "WebView Full Version",
+      "webview_user_agent": "WebView User-Agent",
+      "vulkan_device_uuid": "Vulkan Device UUID (32 hex)",
+      "vulkan_driver_uuid": "Vulkan Driver UUID (32 hex)",
+      "vulkan_pipeline_uuid": "Vulkan Pipeline Cache UUID (32 hex)",
+      "ssaid_key": "SSAID Derivation Key (64 hex)"
+    },
+    "previewTitle": "Anteprima ID derivati",
+    "previewHelp": "Compute the exact identifiers that the engine will project for a target package using the current draft, without applying or enabling.",
+    "targetSelect": "Select target package",
+    "computePreview": "Calcola ID",
+    "noSeedNotice": "Generate or enter a 64-hex seed first to compute derived identifiers.",
+    "disabledSurface": "(disabilitato)",
+    "keymintExport": "KeyMint / OhMyKeymint JSON projection"
+  }
 }

@@ -1,130 +1,202 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "vulkan.hpp"
+#include "native_loader.hpp"
 
 #include <vulkan/vulkan.h>
 
-#include <android/dlext.h>
 #include <dlfcn.h>
 
 #include <atomic>
+#include <cstddef>
 #include <cstring>
 #include <mutex>
 
 #include "shadowhook.h"
 
 namespace {
+constexpr size_t kMaxPNextNodes = 64;
+
 std::mutex lock;
+std::mutex symbols_lock;
 bool installed = false;
 unsigned char device_uuid[VK_UUID_SIZE] = {};
 unsigned char driver_uuid[VK_UUID_SIZE] = {};
 unsigned char pipeline_uuid[VK_UUID_SIZE] = {};
 
+std::atomic<bool> hooks_ready{false};
+
+std::atomic<void *> sym_properties{nullptr};
+std::atomic<void *> sym_properties2{nullptr};
+std::atomic<void *> sym_properties2_khr{nullptr};
+
 PFN_vkGetPhysicalDeviceProperties original_properties = nullptr;
 PFN_vkGetPhysicalDeviceProperties2 original_properties2 = nullptr;
 PFN_vkGetPhysicalDeviceProperties2 original_properties2_khr = nullptr;
-std::atomic<bool> hooks_ready{false};
-using Dlopen = void *(*)(const char *, int);
-using AndroidDlopenExt = void *(*)(const char *, int, const android_dlextinfo *);
-Dlopen original_dlopen = nullptr;
-AndroidDlopenExt original_android_dlopen_ext = nullptr;
+PFN_vkGetInstanceProcAddr original_get_instance_proc_addr = nullptr;
 
-void hooked_properties(VkPhysicalDevice, VkPhysicalDeviceProperties *);
-void hooked_properties2(VkPhysicalDevice, VkPhysicalDeviceProperties2 *);
-void hooked_properties2_khr(VkPhysicalDevice, VkPhysicalDeviceProperties2 *);
+std::atomic<PFN_vkGetPhysicalDeviceProperties> gipa_properties{nullptr};
+std::atomic<PFN_vkGetPhysicalDeviceProperties2> gipa_properties2{nullptr};
+std::atomic<PFN_vkGetPhysicalDeviceProperties2> gipa_properties2_khr{nullptr};
 
-bool is_vulkan(const char *name) {
-    return name && std::strstr(name, "libvulkan.so") != nullptr;
-}
-
-void install_symbols(void *handle) {
-    if (!handle || hooks_ready.exchange(true)) return;
-    auto *properties = dlsym(handle, "vkGetPhysicalDeviceProperties");
-    if (properties) {
-        shadowhook_hook_sym_addr(properties, reinterpret_cast<void *>(hooked_properties),
-                                 reinterpret_cast<void **>(&original_properties));
-    }
-    auto *properties2 = dlsym(handle, "vkGetPhysicalDeviceProperties2");
-    auto *khr = dlsym(handle, "vkGetPhysicalDeviceProperties2KHR");
-    if (properties2) {
-        shadowhook_hook_sym_addr(properties2, reinterpret_cast<void *>(hooked_properties2),
-                                 reinterpret_cast<void **>(&original_properties2));
-    }
-    if (khr && khr != properties2) {
-        shadowhook_hook_sym_addr(khr, reinterpret_cast<void *>(hooked_properties2_khr),
-                                 reinterpret_cast<void **>(&original_properties2_khr));
-    }
-}
-
-void *hooked_dlopen(const char *name, int flags) {
-    void *handle = original_dlopen(name, flags);
-    if (handle && is_vulkan(name)) install_symbols(handle);
-    return handle;
-}
-
-void *hooked_android_dlopen_ext(const char *name, int flags, const android_dlextinfo *info) {
-    void *handle = original_android_dlopen_ext(name, flags, info);
-    if (handle && is_vulkan(name)) install_symbols(handle);
-    return handle;
-}
-
-void hooked_properties(VkPhysicalDevice device, VkPhysicalDeviceProperties *properties) {
-    if (original_properties) original_properties(device, properties);
-    if (properties) std::memcpy(properties->pipelineCacheUUID, pipeline_uuid, VK_UUID_SIZE);
+void apply_properties(VkPhysicalDeviceProperties *properties) {
+    if (!properties) return;
+    std::memcpy(properties->pipelineCacheUUID, pipeline_uuid, VK_UUID_SIZE);
 }
 
 void apply_properties2(VkPhysicalDeviceProperties2 *properties) {
     if (!properties) return;
     std::memcpy(properties->properties.pipelineCacheUUID, pipeline_uuid, VK_UUID_SIZE);
-    for (auto *item = reinterpret_cast<VkBaseOutStructure *>(properties->pNext); item;
-         item = item->pNext) {
-        if (item->sType != VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES) continue;
-        auto *ids = reinterpret_cast<VkPhysicalDeviceIDProperties *>(item);
-        std::memcpy(ids->deviceUUID, device_uuid, VK_UUID_SIZE);
-        std::memcpy(ids->driverUUID, driver_uuid, VK_UUID_SIZE);
+    size_t visited = 0;
+    for (auto *item = reinterpret_cast<VkBaseOutStructure *>(properties->pNext);
+         item && visited < kMaxPNextNodes; item = item->pNext, ++visited) {
+        if (item->sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ID_PROPERTIES) {
+            auto *ids = reinterpret_cast<VkPhysicalDeviceIDProperties *>(item);
+            std::memcpy(ids->deviceUUID, device_uuid, VK_UUID_SIZE);
+            std::memcpy(ids->driverUUID, driver_uuid, VK_UUID_SIZE);
+        }
+#ifdef VK_VERSION_1_2
+        else if (item->sType == VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES) {
+            auto *vk11 = reinterpret_cast<VkPhysicalDeviceVulkan11Properties *>(item);
+            std::memcpy(vk11->deviceUUID, device_uuid, VK_UUID_SIZE);
+            std::memcpy(vk11->driverUUID, driver_uuid, VK_UUID_SIZE);
+        }
+#endif
     }
 }
 
-void hooked_properties2(VkPhysicalDevice device, VkPhysicalDeviceProperties2 *properties) {
+VKAPI_ATTR void VKAPI_CALL hooked_properties(VkPhysicalDevice device,
+                                             VkPhysicalDeviceProperties *properties) {
+    if (original_properties) original_properties(device, properties);
+    apply_properties(properties);
+}
+
+VKAPI_ATTR void VKAPI_CALL hooked_properties2(VkPhysicalDevice device,
+                                              VkPhysicalDeviceProperties2 *properties) {
     if (original_properties2) original_properties2(device, properties);
     apply_properties2(properties);
 }
 
-void hooked_properties2_khr(VkPhysicalDevice device,
-                            VkPhysicalDeviceProperties2 *properties) {
+VKAPI_ATTR void VKAPI_CALL hooked_properties2_khr(VkPhysicalDevice device,
+                                                  VkPhysicalDeviceProperties2 *properties) {
     if (original_properties2_khr) original_properties2_khr(device, properties);
     apply_properties2(properties);
 }
 
+VKAPI_ATTR void VKAPI_CALL gipa_hooked_properties(VkPhysicalDevice device,
+                                                  VkPhysicalDeviceProperties *properties) {
+    if (auto fn = gipa_properties.load(std::memory_order_acquire)) fn(device, properties);
+    apply_properties(properties);
+}
+
+VKAPI_ATTR void VKAPI_CALL gipa_hooked_properties2(VkPhysicalDevice device,
+                                                   VkPhysicalDeviceProperties2 *properties) {
+    if (auto fn = gipa_properties2.load(std::memory_order_acquire)) fn(device, properties);
+    apply_properties2(properties);
+}
+
+VKAPI_ATTR void VKAPI_CALL gipa_hooked_properties2_khr(VkPhysicalDevice device,
+                                                       VkPhysicalDeviceProperties2 *properties) {
+    if (auto fn = gipa_properties2_khr.load(std::memory_order_acquire)) fn(device, properties);
+    apply_properties2(properties);
+}
+
+VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL hooked_get_instance_proc_addr(VkInstance instance,
+                                                                       const char *name) {
+    if (!original_get_instance_proc_addr) return nullptr;
+    PFN_vkVoidFunction fn = original_get_instance_proc_addr(instance, name);
+    if (!fn || !name) return fn;
+    void *raw = reinterpret_cast<void *>(fn);
+    if (std::strcmp(name, "vkGetPhysicalDeviceProperties") == 0) {
+        if (raw == sym_properties.load(std::memory_order_acquire) && original_properties) {
+            return fn;
+        }
+        gipa_properties.store(reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(fn),
+                              std::memory_order_release);
+        return reinterpret_cast<PFN_vkVoidFunction>(gipa_hooked_properties);
+    }
+    if (std::strcmp(name, "vkGetPhysicalDeviceProperties2") == 0) {
+        if (raw == sym_properties2.load(std::memory_order_acquire) && original_properties2) {
+            return fn;
+        }
+        gipa_properties2.store(reinterpret_cast<PFN_vkGetPhysicalDeviceProperties2>(fn),
+                               std::memory_order_release);
+        return reinterpret_cast<PFN_vkVoidFunction>(gipa_hooked_properties2);
+    }
+    if (std::strcmp(name, "vkGetPhysicalDeviceProperties2KHR") == 0) {
+        if ((raw == sym_properties2_khr.load(std::memory_order_acquire) && original_properties2_khr)
+            || (raw == sym_properties2.load(std::memory_order_acquire) && original_properties2)) {
+            return fn;
+        }
+        gipa_properties2_khr.store(reinterpret_cast<PFN_vkGetPhysicalDeviceProperties2>(fn),
+                                   std::memory_order_release);
+        return reinterpret_cast<PFN_vkVoidFunction>(gipa_hooked_properties2_khr);
+    }
+    return fn;
+}
+
+void install_symbols(void *handle) {
+    if (!handle || hooks_ready.load(std::memory_order_acquire)) return;
+    std::lock_guard guard(symbols_lock);
+    if (hooks_ready.load(std::memory_order_relaxed)) return;
+    bool any = false;
+    auto *properties = dlsym(handle, "vkGetPhysicalDeviceProperties");
+    if (properties) {
+        sym_properties.store(properties, std::memory_order_release);
+        if (shadowhook_hook_sym_addr(properties, reinterpret_cast<void *>(hooked_properties),
+                                     reinterpret_cast<void **>(&original_properties))) {
+            any = true;
+        }
+    }
+    auto *properties2 = dlsym(handle, "vkGetPhysicalDeviceProperties2");
+    auto *khr = dlsym(handle, "vkGetPhysicalDeviceProperties2KHR");
+    if (properties2) {
+        sym_properties2.store(properties2, std::memory_order_release);
+        if (shadowhook_hook_sym_addr(properties2, reinterpret_cast<void *>(hooked_properties2),
+                                     reinterpret_cast<void **>(&original_properties2))) {
+            any = true;
+        }
+    }
+    if (khr && khr != properties2) {
+        sym_properties2_khr.store(khr, std::memory_order_release);
+        if (shadowhook_hook_sym_addr(khr, reinterpret_cast<void *>(hooked_properties2_khr),
+                                     reinterpret_cast<void **>(&original_properties2_khr))) {
+            any = true;
+        }
+    }
+    // Many Vulkan engines resolve physical-device entry points through
+    // vkGetInstanceProcAddr rather than direct dlsym; intercept it too.
+    auto *gipa = dlsym(handle, "vkGetInstanceProcAddr");
+    if (gipa) {
+        if (shadowhook_hook_sym_addr(gipa, reinterpret_cast<void *>(hooked_get_instance_proc_addr),
+                                     reinterpret_cast<void **>(&original_get_instance_proc_addr))) {
+            any = true;
+        }
+    }
+    if (any) hooks_ready.store(true, std::memory_order_release);
+}
+
 bool copy(JNIEnv *env, jbyteArray array, unsigned char *destination) {
-    if (!array || env->GetArrayLength(array) != VK_UUID_SIZE) return false;
+    if (!env || !array || env->GetArrayLength(array) != VK_UUID_SIZE) return false;
     env->GetByteArrayRegion(array, 0, VK_UUID_SIZE,
                             reinterpret_cast<jbyte *>(destination));
-    return !env->ExceptionCheck();
+    if (env->ExceptionCheck()) {
+        env->ExceptionClear();
+        return false;
+    }
+    return true;
 }
-}
+}  // namespace
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_dev_duck_toolbox_identity_IdentityHooks_installVulkan(
     JNIEnv *env, jclass, jbyteArray device, jbyteArray driver, jbyteArray pipeline) {
+    std::lock_guard guard(lock);
+    if (installed) return JNI_TRUE;
     if (!copy(env, device, device_uuid) || !copy(env, driver, driver_uuid)
         || !copy(env, pipeline, pipeline_uuid)) {
         return JNI_FALSE;
     }
-    std::lock_guard guard(lock);
-    if (installed) return JNI_TRUE;
     installed = true;
-
-    // Never force libvulkan into an app that does not use it: that would add a
-    // detectable mapping. Hook the loader entry points and attach when the app
-    // itself opens libvulkan, or immediately if it is already mapped.
-    if (void *loaded = dlopen("libvulkan.so", RTLD_NOW | RTLD_NOLOAD)) {
-        install_symbols(loaded);
-        dlclose(loaded);
-    }
-    shadowhook_hook_sym_name("libdl.so", "dlopen", reinterpret_cast<void *>(hooked_dlopen),
-                             reinterpret_cast<void **>(&original_dlopen));
-    shadowhook_hook_sym_name("libdl.so", "android_dlopen_ext",
-                             reinterpret_cast<void *>(hooked_android_dlopen_ext),
-                             reinterpret_cast<void **>(&original_android_dlopen_ext));
+    duck::identity::watch_library("libvulkan.so", install_symbols);
     return JNI_TRUE;
 }

@@ -29,6 +29,7 @@ mod global_marker;
 #[cfg(all(test, unix, not(target_os = "android")))]
 #[path = "../../engine/src/hooks.rs"]
 mod hooks;
+mod identity;
 #[cfg(all(test, unix, not(target_os = "android")))]
 #[path = "../../engine/src/jni_policy.rs"]
 mod jni_policy;

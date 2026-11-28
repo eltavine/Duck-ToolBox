@@ -3,6 +3,7 @@ import { computed, ref, type ComponentPublicInstance } from "vue"
 import { Power, PowerOff, Smartphone, RefreshCw, ArrowUpRight } from "@lucide/vue"
 import { useI18n } from "vue-i18n"
 import { Button } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import ConfirmDialog from "@/core/components/ConfirmDialog.vue"
 import QueryState from "@/core/components/QueryState.vue"
@@ -12,6 +13,7 @@ import { useFakerI18n } from "../i18n"
 import { useFakerEditor } from "../useFakerEditor"
 import ProfileBuilder from "./ProfileBuilder.vue"
 import ConfigSummary from "./ConfigSummary.vue"
+import RandomIdPanel from "./RandomIdPanel.vue"
 import { MAX_DRAFT_CHARACTERS } from "../draft"
 
 const { t } = useFakerI18n()
@@ -37,6 +39,7 @@ function setPreviewRegion(value: Element | ComponentPublicInstance | null) {
   editor.previewRegion.value = value instanceof HTMLElement ? value : undefined
 }
 const fileInput = ref<HTMLInputElement>()
+const activeTab = ref<"profiles" | "random-id">("profiles")
 const sourceCommit = import.meta.env.VITE_DEVICE_FAKER_SOURCE_COMMIT || "main"
 const sourceUrl = `https://github.com/eltavine/Duck-ToolBox/tree/${sourceCommit}/components/device-faker`
 const prerequisitesReady = computed(
@@ -168,97 +171,131 @@ const state = computed(() => {
         >
           {{ t("reboot") }}
         </p>
-        <SectionCard
-          plain
-          content-class="bg-card text-card-foreground rounded-2xl p-[16px]"
-          :title="t('profiles')"
-          ><ConfigSummary :summary="data.config.summary"
-        /></SectionCard>
-        <div v-if="data.config.error" role="alert" class="text-destructive min-w-0 px-4 text-sm">
-          <p>{{ t("errors.invalid_config") }}</p>
-          <details class="mt-2">
-            <summary class="flex min-h-12 cursor-pointer items-center underline">
-              {{ global.t("core.actions.details") }}
-            </summary>
-            <pre
-              dir="ltr"
-              class="text-muted-foreground overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
-              >{{ data.config.error }}</pre>
-          </details>
-        </div>
-        <SectionCard
-          plain
-          content-class="bg-card text-card-foreground rounded-2xl p-[16px]"
-          :title="t('config')"
-          :description="t('configHelp')"
-        >
-          <div class="mb-4 flex flex-wrap items-center gap-2">
-            <span
-              v-if="dirty"
-              role="status"
-              class="bg-secondary text-secondary-foreground rounded-full px-3 py-1.5 text-sm"
-              >{{ t("unsaved") }}</span
-            >
-            <Button variant="ghost" :disabled="busy || !dirty" @click="discard = true">{{
-              t("reload")
-            }}</Button>
-          </div>
-          <p v-if="changed" role="status" class="bg-muted mb-4 rounded-xl p-4 text-sm leading-6">
-            {{ t("changed") }}
-          </p>
-          <fieldset :disabled="busy" class="flex min-w-0 flex-col gap-5">
-            <ProfileBuilder @append="editor.appendProfile" />
-            <p id="faker-property-help" class="text-muted-foreground text-sm leading-6">
-              {{ t("globalPropsHelp", { prefix: "\u2066ro.*\u2069" }) }}
-            </p>
-            <label for="faker-config" class="text-sm font-medium">{{ t("tomlLabel") }}</label>
-            <Textarea
-              id="faker-config"
-              v-model="draft"
-              :maxlength="MAX_DRAFT_CHARACTERS"
-              :aria-invalid="draftTooLarge"
-              :aria-describedby="
-                draftTooLarge ? 'faker-property-help faker-config-size' : 'faker-property-help'
-              "
-              dir="ltr"
-              class="min-h-64 font-mono text-sm leading-6"
-              spellcheck="false"
-              autocapitalize="off"
-              autocomplete="off"
-            />
-            <p
-              v-if="draftTooLarge"
-              id="faker-config-size"
+        <Tabs v-model="activeTab" class="flex min-w-0 flex-col gap-6">
+          <TabsList class="grid h-auto w-full grid-cols-2">
+            <TabsTrigger value="profiles" class="min-h-12 whitespace-normal">
+              {{ t("tabs.profiles") }}
+            </TabsTrigger>
+            <TabsTrigger value="random-id" class="min-h-12 whitespace-normal">
+              {{ t("tabs.randomId") }}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value="profiles" class="mt-0 flex min-w-0 flex-col gap-6">
+            <SectionCard
+              plain
+              content-class="bg-card text-card-foreground rounded-2xl p-[16px]"
+              :title="t('profiles')"
+              ><ConfigSummary :summary="data.config.summary"
+            /></SectionCard>
+            <div
+              v-if="data.config.error"
               role="alert"
-              class="text-destructive text-sm leading-6"
+              class="text-destructive min-w-0 px-4 text-sm"
             >
-              {{ t("tooLarge") }}
-            </p>
-            <div class="flex flex-wrap gap-3">
-              <Button :disabled="draftTooLarge" @click="editor.action(editor.prepare)">{{
-                t("preview")
-              }}</Button>
-              <Button variant="outline" @click="fileInput?.click()">{{ t("importFile") }}</Button>
-              <Button
-                v-if="data.legacy_available"
-                variant="outline"
-                @click="editor.action(editor.importLegacy)"
-                >{{ t("importLegacy") }}</Button
-              >
-              <Button variant="ghost" @click="editor.action(editor.restore)">{{
-                t("restore")
-              }}</Button>
+              <p>{{ t("errors.invalid_config") }}</p>
+              <details class="mt-2">
+                <summary class="flex min-h-12 cursor-pointer items-center underline">
+                  {{ global.t("core.actions.details") }}
+                </summary>
+                <pre
+                  dir="ltr"
+                  class="text-muted-foreground overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere]"
+                  >{{ data.config.error }}</pre>
+              </details>
             </div>
-            <input
-              ref="fileInput"
-              type="file"
-              accept=".toml,text/plain"
-              class="hidden"
-              :aria-label="t('importFile')"
-              @change="editor.loadFile"
+            <SectionCard
+              plain
+              content-class="bg-card text-card-foreground rounded-2xl p-[16px]"
+              :title="t('config')"
+              :description="t('configHelp')"
+            >
+              <div class="mb-4 flex flex-wrap items-center gap-2">
+                <span
+                  v-if="dirty"
+                  role="status"
+                  class="bg-secondary text-secondary-foreground rounded-full px-3 py-1.5 text-sm"
+                  >{{ t("unsaved") }}</span
+                >
+                <Button variant="ghost" :disabled="busy || !dirty" @click="discard = true">{{
+                  t("reload")
+                }}</Button>
+              </div>
+              <p
+                v-if="changed"
+                role="status"
+                class="bg-muted mb-4 rounded-xl p-4 text-sm leading-6"
+              >
+                {{ t("changed") }}
+              </p>
+              <fieldset :disabled="busy" class="flex min-w-0 flex-col gap-5">
+                <ProfileBuilder @append="editor.appendProfile" />
+                <p id="faker-property-help" class="text-muted-foreground text-sm leading-6">
+                  {{ t("globalPropsHelp", { prefix: "\u2066ro.*\u2069" }) }}
+                </p>
+                <label for="faker-config" class="text-sm font-medium">{{ t("tomlLabel") }}</label>
+                <Textarea
+                  id="faker-config"
+                  v-model="draft"
+                  :maxlength="MAX_DRAFT_CHARACTERS"
+                  :aria-invalid="draftTooLarge"
+                  :aria-describedby="
+                    draftTooLarge ? 'faker-property-help faker-config-size' : 'faker-property-help'
+                  "
+                  dir="ltr"
+                  class="min-h-64 font-mono text-sm leading-6"
+                  spellcheck="false"
+                  autocapitalize="off"
+                  autocomplete="off"
+                />
+                <p
+                  v-if="draftTooLarge"
+                  id="faker-config-size"
+                  role="alert"
+                  class="text-destructive text-sm leading-6"
+                >
+                  {{ t("tooLarge") }}
+                </p>
+                <div class="flex flex-wrap gap-3">
+                  <Button :disabled="draftTooLarge" @click="editor.action(editor.prepare)">{{
+                    t("preview")
+                  }}</Button>
+                  <Button variant="outline" @click="fileInput?.click()">{{
+                    t("importFile")
+                  }}</Button>
+                  <Button
+                    v-if="data.legacy_available"
+                    variant="outline"
+                    @click="editor.action(editor.importLegacy)"
+                    >{{ t("importLegacy") }}</Button
+                  >
+                  <Button variant="ghost" @click="editor.action(editor.restore)">{{
+                    t("restore")
+                  }}</Button>
+                </div>
+                <input
+                  ref="fileInput"
+                  type="file"
+                  accept=".toml,text/plain"
+                  class="hidden"
+                  :aria-label="t('importFile')"
+                  @change="editor.loadFile"
+                />
+              </fieldset>
+            </SectionCard>
+          </TabsContent>
+          <TabsContent value="random-id" class="mt-0 flex min-w-0 flex-col gap-6">
+            <RandomIdPanel
+              v-model:draft="draft"
+              :dirty="dirty"
+              :draft-too-large="draftTooLarge"
+              :busy="busy"
+              :format-error="editor.message"
+              @error="error = $event"
+              @prepare="editor.action(editor.prepare)"
+              @reload="discard = true"
             />
-          </fieldset>
-        </SectionCard>
+          </TabsContent>
+        </Tabs>
         <div
           v-if="preview"
           :ref="setPreviewRegion"

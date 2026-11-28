@@ -25,6 +25,12 @@ pub struct Input {
     #[arg(long)]
     stdin_json: bool,
 }
+#[derive(Debug, Args)]
+pub struct KeymintProfileArgs {
+    /// Optional target package (or `package@user`) to export instead of the first enabled profile.
+    #[arg(long)]
+    package: Option<String>,
+}
 #[derive(Debug, Subcommand)]
 pub enum Command {
     Status,
@@ -37,20 +43,27 @@ pub enum Command {
     Enable(Input),
     Disable,
     /// Export the configured random profile for KeyMint ID provisioning.
-    KeymintProfile,
+    KeymintProfile(KeymintProfileArgs),
+    /// Preview derived random device identifiers for a draft or saved configuration.
+    IdentityPreview(Input),
 }
 fn run(command: Command, ctx: &Context) -> CommandResult {
-    let (operation, input) = match command {
-        Command::Status => ("status", None),
-        Command::Config => ("config", None),
-        Command::Preview(v) => ("preview", Some(v)),
-        Command::ImportPreview => ("import-preview", None),
-        Command::RestorePreview => ("restore-preview", None),
-        Command::Apply(v) => ("apply", Some(v)),
-        Command::Restore(v) => ("restore", Some(v)),
-        Command::Enable(v) => ("enable", Some(v)),
-        Command::Disable => ("disable", None),
-        Command::KeymintProfile => ("keymint-profile", None),
+    let (operation, input, inline_payload) = match command {
+        Command::Status => ("status", None, None),
+        Command::Config => ("config", None, None),
+        Command::Preview(v) => ("preview", Some(v), None),
+        Command::ImportPreview => ("import-preview", None, None),
+        Command::RestorePreview => ("restore-preview", None, None),
+        Command::Apply(v) => ("apply", Some(v), None),
+        Command::Restore(v) => ("restore", Some(v), None),
+        Command::Enable(v) => ("enable", Some(v), None),
+        Command::Disable => ("disable", None, None),
+        Command::KeymintProfile(v) => (
+            "keymint-profile",
+            None,
+            v.package.map(|package| json!({ "package": package })),
+        ),
+        Command::IdentityPreview(v) => ("identity-preview", Some(v), None),
     };
     let label = match operation {
         "status" => "device-faker.status",
@@ -63,6 +76,7 @@ fn run(command: Command, ctx: &Context) -> CommandResult {
         "enable" => "device-faker.enable",
         "disable" => "device-faker.disable",
         "keymint-profile" => "device-faker.keymint-profile",
+        "identity-preview" => "device-faker.identity-preview",
         _ => unreachable!(),
     };
     let result = (|| -> Result<Value> {
@@ -78,6 +92,8 @@ fn run(command: Command, ctx: &Context) -> CommandResult {
                 bail!("input exceeds 128 KiB");
             }
             serde_json::from_slice(&bytes)?
+        } else if let Some(payload) = inline_payload {
+            payload
         } else {
             json!({})
         };

@@ -70,6 +70,8 @@ if(NOT EXISTS "${DUCK_IDENTITY_DIR}/native/install.cpp")
 endif()
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
     ${DUCK_IDENTITY_DIR}/native/install.cpp
+    ${DUCK_IDENTITY_DIR}/native/native_loader.cpp
+    ${DUCK_IDENTITY_DIR}/native/native_drm.cpp
     ${DUCK_IDENTITY_DIR}/native/vulkan.cpp)
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE ${DUCK_IDENTITY_DIR}/native)
 set(DUCK_LANGUAGE_DIR "" CACHE PATH "Process-local language spoofing source")

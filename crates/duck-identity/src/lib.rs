@@ -13,6 +13,7 @@
 
 mod derive;
 mod format;
+mod options;
 #[allow(clippy::all)]
 mod proto {
     include!(concat!(env!("OUT_DIR"), "/duck.identity.v1.rs"));
@@ -20,8 +21,9 @@ mod proto {
 #[cfg(test)]
 mod tests;
 
-pub use derive::{DeviceInfo, Family, derive, ssaid};
+pub use derive::{DeviceInfo, Family, derive, derive_with_options, ssaid, suggested_tac};
 pub use format::{alnum, digits, hex_lower, hex_upper, luhn_check_digit, luhn_valid, uuid_v4};
+pub use options::{DeriveOptions, IdentityOverrides};
 pub use proto::IdentityPlan;
 
 /// Version carried by every plan. Additive changes keep this value; a semantic

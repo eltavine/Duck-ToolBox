@@ -199,10 +199,19 @@ impl MyModule {
         let (mut prop_map, explicit_props) =
             Config::build_merged_property_map_with_explicit(&merged);
         if let Some(serial) = &identity_serial {
-            // Build.SERIAL, `getprop ro.serialno` and getSerial() must agree.
-            // The derived serial wins over an explicit profile property because
-            // a partial override would make the three surfaces disagree.
-            prop_map.insert("ro.serialno".to_owned(), serial.clone());
+            // Build.SERIAL, `getprop ro.serialno`, `ro.boot.serialno` and
+            // Build.getSerial() must agree. The derived serial wins over an
+            // explicit profile property so the surfaces cannot disagree.
+            // `ro.boot.serialno` and OEM RIL aliases are gated by
+            // `is_patch_only_key` so absent keys never become ghost properties.
+            for key in [
+                "ro.serialno",
+                "ro.boot.serialno",
+                "ro.ril.oem.sno",
+                "ril.serialnumber",
+            ] {
+                prop_map.insert(key.to_owned(), serial.clone());
+            }
         }
         hook_build_fields(env, &prop_map)?;
         if debug {
@@ -243,7 +252,12 @@ impl MyModule {
 
             let mut delete_props = Config::build_delete_props_list(&merged);
             if identity_serial.is_some() {
-                delete_props.retain(|key| key != "ro.serialno");
+                delete_props.retain(|key| {
+                    !matches!(
+                        key.as_str(),
+                        "ro.serialno" | "ro.boot.serialno" | "ro.ril.oem.sno" | "ril.serialnumber"
+                    )
+                });
             }
             if !prop_map.is_empty() || !delete_props.is_empty() || merged.dpi.is_some() {
                 if let Err(e) = spoof_system_props_via_companion(
@@ -287,7 +301,12 @@ impl MyModule {
 
             let mut delete_props = Config::build_delete_props_list(&merged);
             if identity_serial.is_some() {
-                delete_props.retain(|key| key != "ro.serialno");
+                delete_props.retain(|key| {
+                    !matches!(
+                        key.as_str(),
+                        "ro.serialno" | "ro.boot.serialno" | "ro.ril.oem.sno" | "ril.serialnumber"
+                    )
+                });
             }
             for key in &delete_props {
                 warn!(

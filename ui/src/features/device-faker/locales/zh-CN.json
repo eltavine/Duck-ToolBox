@@ -116,5 +116,84 @@
   },
   "randomDeviceId": "随机设备 ID",
   "randomDeviceIdHelp": "为该配置派生稳定且合理的设备标识；保存与启用仍然独立。",
-  "keymintNote": "KeyMint 证明 ID 需要 OhMyKeymint 且设备支持写入。"
+  "keymintNote": "KeyMint 证明 ID 需要 OhMyKeymint 且设备支持写入。",
+  "tabs": {
+    "profiles": "机型伪装",
+    "randomId": "随机 ID"
+  },
+  "identity": {
+    "seedTitle": "主种子与派生参数",
+    "seedHelp": "32 字节十六进制主种子用于确定性派生所有进程内设备标识。可选的 TAC、运营商 MCC+MNC 和 WebView 版本可精细定制派生结果。",
+    "seedLabel": "主种子（64 位十六进制）",
+    "seedPlaceholder": "64 位十六进制字符",
+    "rotateSeed": "生成新种子",
+    "copy": "复制",
+    "copied": "已复制",
+    "params": {
+      "tac": "自定义 IMEI TAC（8 位数字）",
+      "mcc_mnc": "运营商 MCC+MNC（5–6 位数字）",
+      "webview_full_version": "WebView / Chromium 版本号"
+    },
+    "profilesTitle": "配置项随机 ID 开关",
+    "profilesHelp": "按已有模板或直接应用独立切换 random_device_id。在第一个标签页新增配置时仍可同步勾选随机设备 ID。",
+    "noProfiles": "当前草稿中暂无模板或应用配置，请先在「机型伪装」标签页添加配置。",
+    "kind": {
+      "template": "模板",
+      "app": "应用"
+    },
+    "surfacesTitle": "标识维度开关",
+    "surfacesHelp": "独立控制可选进程内标识 Hook 是否启用；核心序列号、电话与 SSAID 标识在启用 random_device_id 时保持生效。",
+    "surfaces": {
+      "spoof_advertising_id": "广告 ID（AdServices / GMS）",
+      "spoof_appset_id": "App Set ID（GMS）",
+      "spoof_firebase_id": "Firebase 安装 ID",
+      "spoof_vulkan": "Vulkan GPU UUID",
+      "spoof_bluetooth_mac": "蓝牙 MAC 地址",
+      "spoof_webview": "WebView User-Agent 与元数据",
+      "spoof_eid": "eSIM EID"
+    },
+    "overridesTitle": "单字段精细覆盖",
+    "overridesHelp": "任意字段留空将由主种子自动派生；也可手动填写或一键生成符合平台校验格式（含 Luhn 校验位、本地管理 MAC、UUID v4）的自定义值。所有修改均保存在草稿中，校验并应用后生效。",
+    "clearOverrides": "清空全部覆盖",
+    "derivedPlaceholder": "留空则由主种子自动派生",
+    "randomize": "随机生成",
+    "resetField": "恢复自动派生",
+    "groups": {
+      "hardware": "硬件与电话标识（Serial、IMEI、MEID、IMSI、ICCID、EID）",
+      "network": "网络、DRM 与云端 ID（MAC、MediaDrm、广告 ID、AppSet、Firebase）",
+      "graphics": "WebView 与 Vulkan GPU UUID"
+    },
+    "fields": {
+      "serial": "序列号（Build.SERIAL / ro.serialno）",
+      "tac": "IMEI TAC（8 位数字）",
+      "imei": "IMEI（卡槽 1）",
+      "imei2": "IMEI（卡槽 2）",
+      "meid": "MEID（卡槽 1）",
+      "meid2": "MEID（卡槽 2）",
+      "imsi": "IMSI（卡槽 1）",
+      "imsi2": "IMSI（卡槽 2）",
+      "iccid": "ICCID（卡槽 1）",
+      "iccid2": "ICCID（卡槽 2）",
+      "eid": "eSIM EID（32 位数字）",
+      "mac": "Wi-Fi MAC 地址",
+      "bluetooth_mac": "蓝牙 MAC 地址",
+      "media_drm": "MediaDrm 设备唯一 ID（64 位十六进制）",
+      "advertising_id": "广告 ID（UUID v4）",
+      "appset_id": "App Set ID（UUID v4）",
+      "firebase_id": "Firebase 安装 ID（22 位字符）",
+      "webview_full_version": "WebView 完整版本号",
+      "webview_user_agent": "WebView User-Agent",
+      "vulkan_device_uuid": "Vulkan 设备 UUID（32 位十六进制）",
+      "vulkan_driver_uuid": "Vulkan 驱动 UUID（32 位十六进制）",
+      "vulkan_pipeline_uuid": "Vulkan 管线缓存 UUID（32 位十六进制）",
+      "ssaid_key": "SSAID 派生密钥（64 位十六进制）"
+    },
+    "previewTitle": "实时派生标识预览",
+    "previewHelp": "按当前草稿计算引擎将为指定包名注入的完整标识，不执行应用或启用操作。",
+    "targetSelect": "选择预览目标包名",
+    "computePreview": "计算派生标识",
+    "noSeedNotice": "请先生成或填写 64 位十六进制主种子后再预览派生标识。",
+    "disabledSurface": "（已关闭）",
+    "keymintExport": "KeyMint / OhMyKeymint JSON 导出预览"
+  }
 }

@@ -55,24 +55,26 @@ the flag keep their existing behavior.
 
 | Public surface | Derived value |
 | --- | --- |
-| `Settings.Secure.getString(resolver, "android_id")` | 16 lowercase hex characters, scoped to the profile, Android user and signing certificate |
-| `MediaDrm.getPropertyByteArray("deviceUniqueId")` | 32 bytes per profile, user and package; the platform length is preserved |
+| `Settings.Secure.getString(resolver, "android_id")` / `getStringForUser` / `ContentResolver.call("GET_secure")` / `query(content://settings/secure)` | 16 lowercase hex characters, scoped to the profile, Android user and signing certificate |
+| `ContentResolver.query(content://com.google.android.gsf.gservices)` (`android_id`) | 19-digit positive 64-bit decimal GSF ID per profile and Android user; denials and empty cursors are preserved |
+| `Settings.Global` (`device_name`, `boot_count`) & `ContentResolver.call("GET_global")` / `query(content://settings/global)` | Profile model name (or override) and plausible positive boot count (`3..=48`) |
+| `MediaDrm.getPropertyByteArray("deviceUniqueId")` & NDK `libmediandk.so` `AMediaDrm_getPropertyByteArray` | 32 bytes per profile, user and package; Java and NDK return identical bytes and preserve platform length and errors |
 | `Build.getSerial()` | 14-character uppercase serial for callers the platform already allows; `unknown`, empty, zeroed and denied results are preserved |
 | `Build.SERIAL` | A platform placeholder (`unknown`/empty/zeroed) is preserved; a non-placeholder field exposed by API 26–28 or an OEM variant receives the derived serial |
-| `ro.serialno` | Process-local derived serial |
-| `TelephonyManager` IMEI / MEID / device ID / subscriber ID / SIM serial / TAC; `SubscriptionInfo`/`UiccCardInfo`/`UiccPortInfo` ICCID; `UiccCardInfo`/`EuiccManager` EID | Luhn-valid IMEI with the profile family TAC, 14-hex MEID, 15-digit IMSI, Luhn-valid 20-digit ICCID per slot, 32-digit EID and matching TAC |
-| `WifiInfo.getMacAddress`, `BluetoothAdapter.getAddress`, `NetworkInterface.getHardwareAddress`, `MloLink.getStaMacAddress` | Locally administered unicast MACs; Wi-Fi and Bluetooth use separate values, MLO links derive per link, other interfaces derive per interface name |
-| `Settings.Secure` `bluetooth_address`, `bluetooth_address_2` | The same Bluetooth values as the corresponding Java surfaces |
+| `ro.serialno` & existing `ro.boot.serialno` / OEM RIL serial properties | Process-local derived serial; absent keys are skipped so no ghost properties are created |
+| `TelephonyManager` IMEI / MEID / device ID / subscriber ID (with `subId`) / SIM serial / NAI / TAC; `SubscriptionInfo` ICCID & `getCardString()`; `UiccCardInfo`/`UiccPortInfo` ICCID; `UiccCardInfo`/`EuiccManager` EID | Luhn-valid IMEI with OEM-appropriate TAC, 14-hex MEID, carrier-prefix-preserving 15-digit IMSI and 19/20-digit Luhn-valid ICCID per slot (aware of `createForSubscriptionId`), 32-digit EID and matching TAC |
+| `WifiInfo.getMacAddress`, `BluetoothAdapter.getAddress` / `getName`, `NetworkInterface.getHardwareAddress`, `MloLink.getStaMacAddress` | Locally administered unicast MACs; AOSP's `02:00:00:00:00:00` privacy sentinel is preserved instead of inventing unprivileged MAC access |
+| `Settings.Secure` `bluetooth_address`, `bluetooth_address_2`, `bluetooth_name` | Same Bluetooth MACs and device name as the corresponding Java surfaces (preserving placeholders) |
 | `Sensor.getId()` | Stable non-sentinel 32-bit id per app and sensor identity |
 | `StorageVolume.getUuid()` | Stable `XXXX-XXXX` volume UUID derived per volume |
 | `MediaStore.getGeneration(context, volume)` | Stable positive generation per volume |
 | `MediaStore.getVersion(context[, volume])` | 16 lowercase hex characters per app, user and volume |
-| `WebSettings`/`WebView.loadUrl`, `loadData`, `loadDataWithBaseURL`, `postUrl` | Pixel 7 UA is applied before loading, so the request and subsequent `getUserAgentString` agree |
-| AndroidX WebKit `setUserAgentMetadata`/`getUserAgentMetadata` | Pixel 7 UA-CH metadata when the host bundles AndroidX WebKit |
-| `AdvertisingIdClient$Info.getId()`, `AdId.getId()` | Stable UUID; zeroed/limit-tracking results are preserved |
+| `WebSettings.getDefaultUserAgent`, `WebView.getSettings` / `loadUrl`, `loadData`, `loadDataWithBaseURL`, `postUrl` | Profile device/Android/Build UA tuple preserving the host Chromium version (unless overridden) and app-appended UA suffixes |
+| AndroidX WebKit `setUserAgentMetadata`/`getUserAgentMetadata` | Matching UA-CH metadata synchronized with the detected or configured Chromium version |
+| `AdvertisingIdClient$Info.getId()`, `AdId.getAdId()` | Stable UUID; zeroed/limit-tracking results are preserved |
 | `AppSetIdInfo.getId()` | Stable UUID; zeroed results are preserved |
 | `FirebaseInstallations.getId()` | Resolved `Task` with a 22-character Firebase-style id |
-| Vulkan `vkGetPhysicalDeviceProperties[2]` | `pipelineCacheUUID`, `deviceUUID` and `driverUUID` are filtered |
+| Vulkan `vkGetPhysicalDeviceProperties[2][KHR]` & `vkGetInstanceProcAddr` | `pipelineCacheUUID`, `deviceUUID` and `driverUUID` filtered across both `VkPhysicalDeviceIDProperties` and Vulkan 1.2 `VkPhysicalDeviceVulkan11Properties` |
 
 All values come from HKDF-SHA256 with a length-prefixed label and context; the
 plan is generated by the `duck-identity` crate from `proto/identity.proto`.

@@ -116,5 +116,84 @@
   },
   "randomDeviceId": "ID perangkat acak",
   "randomDeviceIdHelp": "Menghasilkan pengenal yang stabil dan masuk akal untuk profil ini. Penyimpanan dan pengaktifan tetap terpisah.",
-  "keymintNote": "ID atestasi KeyMint memerlukan OhMyKeymint dan perangkat yang dapat disediakan."
+  "keymintNote": "ID atestasi KeyMint memerlukan OhMyKeymint dan perangkat yang dapat disediakan.",
+  "tabs": {
+    "profiles": "Device Faker",
+    "randomId": "ID Acak"
+  },
+  "identity": {
+    "seedTitle": "Seed & parameter derivasi",
+    "seedHelp": "A 32-byte hexadecimal seed deterministically derives all process-local identifiers. Optional TAC, carrier MCC+MNC and WebView version customize derivation without changing existing profiles.",
+    "seedLabel": "Master seed (64 hex)",
+    "seedPlaceholder": "64 hexadecimal characters",
+    "rotateSeed": "Buat seed",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "params": {
+      "tac": "Custom IMEI TAC (8 digits)",
+      "mcc_mnc": "Carrier MCC+MNC (5–6 digits)",
+      "webview_full_version": "WebView / Chromium version"
+    },
+    "profilesTitle": "ID acak per profil",
+    "profilesHelp": "Toggle random_device_id per existing template or direct app. You can also set this when adding new profiles in the first tab.",
+    "noProfiles": "No templates or apps configured in the current draft yet. Add a profile in the Device Faker tab first.",
+    "kind": {
+      "template": "Template",
+      "app": "App"
+    },
+    "surfacesTitle": "Cakupan pengenal",
+    "surfacesHelp": "Enable or disable optional process-local identifier hooks independently. Core telephony/serial/SSAID hooks remain active while random_device_id is enabled.",
+    "surfaces": {
+      "spoof_advertising_id": "Advertising ID (AdServices / GMS)",
+      "spoof_appset_id": "App Set ID (GMS)",
+      "spoof_firebase_id": "Firebase Installation ID",
+      "spoof_vulkan": "Vulkan GPU UUIDs",
+      "spoof_bluetooth_mac": "Bluetooth MAC address",
+      "spoof_webview": "WebView User-Agent & metadata",
+      "spoof_eid": "eSIM EID"
+    },
+    "overridesTitle": "Penimpaan detail per bidang",
+    "overridesHelp": "Leave any field empty to derive it deterministically from the seed, or enter/randomize a custom platform-valid value. All changes stay in the draft until validated and applied.",
+    "clearOverrides": "Reset semua penimpaan",
+    "derivedPlaceholder": "Auto-derived from seed",
+    "randomize": "Acak",
+    "resetField": "Reset to derived",
+    "groups": {
+      "hardware": "Hardware & Telephony (Serial, IMEI, MEID, IMSI, ICCID, EID)",
+      "network": "Network, DRM & Cloud (MAC, MediaDrm, Ad ID, AppSet, Firebase)",
+      "graphics": "WebView & Vulkan GPU UUIDs"
+    },
+    "fields": {
+      "serial": "Serial (Build.SERIAL / ro.serialno)",
+      "tac": "IMEI TAC (8 digits)",
+      "imei": "IMEI (Slot 1)",
+      "imei2": "IMEI (Slot 2)",
+      "meid": "MEID (Slot 1)",
+      "meid2": "MEID (Slot 2)",
+      "imsi": "IMSI (Slot 1)",
+      "imsi2": "IMSI (Slot 2)",
+      "iccid": "ICCID (Slot 1)",
+      "iccid2": "ICCID (Slot 2)",
+      "eid": "eSIM EID (32 digits)",
+      "mac": "Wi-Fi MAC",
+      "bluetooth_mac": "Bluetooth MAC",
+      "media_drm": "MediaDrm Device Unique ID (64 hex)",
+      "advertising_id": "Advertising ID (UUID v4)",
+      "appset_id": "App Set ID (UUID v4)",
+      "firebase_id": "Firebase Installation ID (22 chars)",
+      "webview_full_version": "WebView Full Version",
+      "webview_user_agent": "WebView User-Agent",
+      "vulkan_device_uuid": "Vulkan Device UUID (32 hex)",
+      "vulkan_driver_uuid": "Vulkan Driver UUID (32 hex)",
+      "vulkan_pipeline_uuid": "Vulkan Pipeline Cache UUID (32 hex)",
+      "ssaid_key": "SSAID Derivation Key (64 hex)"
+    },
+    "previewTitle": "Pratinjau ID turunan",
+    "previewHelp": "Compute the exact identifiers that the engine will project for a target package using the current draft, without applying or enabling.",
+    "targetSelect": "Select target package",
+    "computePreview": "Hitung ID",
+    "noSeedNotice": "Generate or enter a 64-hex seed first to compute derived identifiers.",
+    "disabledSurface": "(nonaktif)",
+    "keymintExport": "KeyMint / OhMyKeymint JSON projection"
+  }
 }

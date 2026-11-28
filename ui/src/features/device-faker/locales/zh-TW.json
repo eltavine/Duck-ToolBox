@@ -116,5 +116,84 @@
   },
   "randomDeviceId": "隨機裝置 ID",
   "randomDeviceIdHelp": "為此設定衍生穩定且合理的裝置識別碼；儲存與啟用仍然分開。",
-  "keymintNote": "KeyMint 證明 ID 需要 OhMyKeymint，且裝置支援寫入。"
+  "keymintNote": "KeyMint 證明 ID 需要 OhMyKeymint，且裝置支援寫入。",
+  "tabs": {
+    "profiles": "機型偽裝",
+    "randomId": "隨機 ID"
+  },
+  "identity": {
+    "seedTitle": "主種子與派生參數",
+    "seedHelp": "32 位元組十六進位主種子用於確定性派生所有程序內裝置識別碼。選用的 TAC、電信商 MCC+MNC 與 WebView 版本可精細自訂派生結果。",
+    "seedLabel": "主種子（64 位十六進位）",
+    "seedPlaceholder": "64 位十六進位字元",
+    "rotateSeed": "產生新種子",
+    "copy": "複製",
+    "copied": "已複製",
+    "params": {
+      "tac": "自訂 IMEI TAC（8 位數字）",
+      "mcc_mnc": "電信商 MCC+MNC（5–6 位數字）",
+      "webview_full_version": "WebView / Chromium 版本"
+    },
+    "profilesTitle": "設定檔隨機 ID 開關",
+    "profilesHelp": "針對既有範本或直接應用程式獨立切換 random_device_id。在第一個分頁新增設定檔時仍可同步啟用隨機裝置 ID。",
+    "noProfiles": "目前草稿尚無範本或應用程式設定，請先在「機型偽裝」分頁新增。",
+    "kind": {
+      "template": "範本",
+      "app": "應用程式"
+    },
+    "surfacesTitle": "識別維度開關",
+    "surfacesHelp": "獨立控制選用程序內識別 Hook 是否啟用；核心序號、電話與 SSAID 識別在啟用 random_device_id 時維持生效。",
+    "surfaces": {
+      "spoof_advertising_id": "廣告 ID（AdServices / GMS）",
+      "spoof_appset_id": "App Set ID（GMS）",
+      "spoof_firebase_id": "Firebase 安裝 ID",
+      "spoof_vulkan": "Vulkan GPU UUID",
+      "spoof_bluetooth_mac": "藍牙 MAC 位址",
+      "spoof_webview": "WebView User-Agent 與中繼資料",
+      "spoof_eid": "eSIM EID"
+    },
+    "overridesTitle": "單欄位精細覆寫",
+    "overridesHelp": "任意欄位留空將由主種子自動派生；也可手動輸入或隨機產生符合平台格式的自訂值。所有變更均保留在草稿中，驗證並套用後生效。",
+    "clearOverrides": "重設全部覆寫",
+    "derivedPlaceholder": "留空則由主種子自動派生",
+    "randomize": "隨機產生",
+    "resetField": "恢復自動派生",
+    "groups": {
+      "hardware": "硬體與電信識別（Serial、IMEI、MEID、IMSI、ICCID、EID）",
+      "network": "網路、DRM 與雲端 ID（MAC、MediaDrm、廣告 ID、AppSet、Firebase）",
+      "graphics": "WebView 與 Vulkan GPU UUID"
+    },
+    "fields": {
+      "serial": "序號（Build.SERIAL / ro.serialno）",
+      "tac": "IMEI TAC (8 digits)",
+      "imei": "IMEI（卡槽 1）",
+      "imei2": "IMEI（卡槽 2）",
+      "meid": "MEID（卡槽 1）",
+      "meid2": "MEID（卡槽 2）",
+      "imsi": "IMSI（卡槽 1）",
+      "imsi2": "IMSI（卡槽 2）",
+      "iccid": "ICCID（卡槽 1）",
+      "iccid2": "ICCID（卡槽 2）",
+      "eid": "eSIM EID (32 digits)",
+      "mac": "Wi-Fi MAC 位址",
+      "bluetooth_mac": "藍牙 MAC 位址",
+      "media_drm": "MediaDrm Device Unique ID (64 hex)",
+      "advertising_id": "Advertising ID (UUID v4)",
+      "appset_id": "App Set ID (UUID v4)",
+      "firebase_id": "Firebase Installation ID (22 chars)",
+      "webview_full_version": "WebView Full Version",
+      "webview_user_agent": "WebView User-Agent",
+      "vulkan_device_uuid": "Vulkan Device UUID (32 hex)",
+      "vulkan_driver_uuid": "Vulkan Driver UUID (32 hex)",
+      "vulkan_pipeline_uuid": "Vulkan Pipeline Cache UUID (32 hex)",
+      "ssaid_key": "SSAID Derivation Key (64 hex)"
+    },
+    "previewTitle": "派生識別預覽",
+    "previewHelp": "依目前草稿計算引擎將對指定套件注入的完整識別碼，不會套用或啟用。",
+    "targetSelect": "選擇目標套件",
+    "computePreview": "計算派生識別",
+    "noSeedNotice": "請先產生或輸入 64 位十六進位主種子。",
+    "disabledSurface": "（已停用）",
+    "keymintExport": "KeyMint / OhMyKeymint JSON 匯出預覽"
+  }
 }

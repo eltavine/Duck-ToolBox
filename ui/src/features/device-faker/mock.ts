@@ -1,5 +1,6 @@
 import type { MockModule } from "@/core/mock"
 import { MockFailure } from "@/core/mock"
+import { listProfilesFromToml, parseIdentityFromToml, generateOverrideValue } from "./identity-toml"
 
 const parameters = new URLSearchParams(location.search)
 let content = parameters.has("faker-enabled")
@@ -63,6 +64,113 @@ const mock: MockModule = {
       if (draft.includes("invalid["))
         throw new MockFailure("engine_error", "Invalid TOML", { code: "invalid_config" })
       return { content: draft, revision, summary: summary(draft) }
+    },
+    "device-faker.identity-preview": (_a, _f, value) => {
+      const raw = input(value)
+      const draft = typeof raw.content === "string" ? raw.content : content
+      if (draft.includes("invalid["))
+        throw new MockFailure("engine_error", "Invalid TOML", { code: "invalid_config" })
+      const parsed = parseIdentityFromToml(draft)
+      const profiles = listProfilesFromToml(draft)
+      const targets = profiles.flatMap((p) =>
+        p.packages.map((pkg) => ({
+          package: pkg,
+          source: p.kind === "template" ? `template:${p.name}` : "app",
+          random_device_id: p.randomDeviceId,
+          model: p.model || "Pixel 7",
+        })),
+      )
+      const requested = typeof raw.package === "string" ? raw.package : ""
+      const selected =
+        targets.find((item) => item.package === requested) ??
+        targets.find((item) => item.random_device_id) ??
+        targets[0] ??
+        null
+      const hasSeed = /^[0-9a-fA-F]{64}$/.test(parsed.seed) && !/^0+$/.test(parsed.seed)
+      const opts = {
+        tac: parsed.tac || "35444980",
+        mccMnc: parsed.mcc_mnc || "310260",
+        webviewVersion: parsed.webview_full_version || "140.0.7339.207",
+      }
+      const plan =
+        hasSeed && selected
+          ? {
+              version: 1,
+              profile: selected.model.toLowerCase(),
+              package_name: selected.package.split("@")[0]!,
+              user_id: Number(selected.package.split("@")[1] ?? 0) || 0,
+              ssaid_key: parsed.seed.toLowerCase(),
+              serial: parsed.overrides.serial || "1A2B3C4D5E6F7G",
+              imei: [
+                parsed.overrides.imei || generateOverrideValue("imei", opts),
+                parsed.overrides.imei2 || generateOverrideValue("imei2", opts),
+              ],
+              meid: [
+                parsed.overrides.meid || "A1B2C3D4E5F601",
+                parsed.overrides.meid2 || "A1B2C3D4E5F602",
+              ],
+              imsi: [
+                parsed.overrides.imsi || `${opts.mccMnc}123456789`.slice(0, 15),
+                parsed.overrides.imsi2 || `${opts.mccMnc}987654321`.slice(0, 15),
+              ],
+              iccid: [
+                parsed.overrides.iccid || "89012601234567890127",
+                parsed.overrides.iccid2 || "89012609876543210124",
+              ],
+              media_drm: parsed.overrides.media_drm || "ab".repeat(32),
+              advertising_id: parsed.surfaces.spoof_advertising_id
+                ? parsed.overrides.advertising_id || "11111111-2222-4333-8444-555555555555"
+                : "",
+              appset_id: parsed.surfaces.spoof_appset_id
+                ? parsed.overrides.appset_id || "66666666-7777-4888-9999-aaaaaaaaaaaa"
+                : "",
+              tac: opts.tac,
+              firebase_id: parsed.surfaces.spoof_firebase_id
+                ? parsed.overrides.firebase_id || "AbCdEfGhIjKlMnOpQrStUv"
+                : "",
+              mac: parsed.overrides.mac || "02:aa:bb:cc:dd:ee",
+              bluetooth_mac: parsed.surfaces.spoof_bluetooth_mac
+                ? parsed.overrides.bluetooth_mac || "02:11:22:33:44:55"
+                : "",
+              vulkan_device_uuid: parsed.surfaces.spoof_vulkan
+                ? parsed.overrides.vulkan_device_uuid || "12".repeat(16)
+                : "",
+              vulkan_driver_uuid: parsed.surfaces.spoof_vulkan
+                ? parsed.overrides.vulkan_driver_uuid || "34".repeat(16)
+                : "",
+              vulkan_pipeline_uuid: parsed.surfaces.spoof_vulkan
+                ? parsed.overrides.vulkan_pipeline_uuid || "56".repeat(16)
+                : "",
+              webview_user_agent: parsed.surfaces.spoof_webview
+                ? parsed.overrides.webview_user_agent ||
+                  generateOverrideValue("webview_user_agent", opts)
+                : "",
+              webview_model: parsed.surfaces.spoof_webview ? selected.model || "Pixel 7" : "",
+              webview_platform_version: parsed.surfaces.spoof_webview ? "17.0.0" : "",
+              webview_full_version: parsed.surfaces.spoof_webview ? opts.webviewVersion : "",
+              media_store_generation: 42,
+              eid: parsed.surfaces.spoof_eid ? parsed.overrides.eid || "89".repeat(16) : "",
+            }
+          : null
+      return {
+        has_seed: hasSeed,
+        targets,
+        selected_target: selected?.package ?? null,
+        plan,
+        keymint: plan
+          ? {
+              model: selected?.model ?? "",
+              serial: plan.serial,
+              imei: plan.imei[0],
+              imei2: plan.imei[1],
+              meid: plan.meid[0],
+              meid2: plan.meid[1],
+              dry_run: true,
+              profile: selected?.package ?? "",
+            }
+          : null,
+        summary: summary(draft),
+      }
     },
     "device-faker.import-preview": () => {
       const draft = '[[apps]]\npackage = "com.example.legacy@999"\nmodel = "Legacy"\n'

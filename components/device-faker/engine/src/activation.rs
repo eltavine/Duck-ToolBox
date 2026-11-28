@@ -95,13 +95,33 @@ pub fn resolve_at(root: &Path, package: &str) -> Result<Option<Activation>> {
                     build_id: profile.build_id.as_deref().unwrap_or("CP4A.261105.040.A1"),
                     android_version: profile.android_version.as_deref().unwrap_or("17"),
                 };
-                match duck_identity::derive(
+                let mut options = config.identity.options.clone();
+                if options
+                    .tac
+                    .as_deref()
+                    .is_none_or(|value| value.trim().is_empty())
+                    && options
+                        .overrides
+                        .imei
+                        .as_deref()
+                        .is_none_or(|value| value.trim().is_empty())
+                {
+                    options.tac = Some(
+                        duck_identity::suggested_tac(
+                            profile.brand.as_deref(),
+                            profile.model.as_deref(),
+                        )
+                        .to_owned(),
+                    );
+                }
+                match duck_identity::derive_with_options(
                     seed,
                     &profile.identity_key(),
                     base,
                     user_id,
                     family,
                     device,
+                    &options,
                 ) {
                     Ok(plan) => match (plan.to_json(), identity_dex(root)) {
                         (Ok(plan_json), Some(dex)) => {

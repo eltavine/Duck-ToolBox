@@ -42,12 +42,61 @@ const statusSchema = powerSchema.extend({
   config: configSchema,
   upstream_revision: z.string(),
 })
+const identityPlanSchema = z.object({
+  version: z.number(),
+  profile: z.string(),
+  package_name: z.string(),
+  user_id: z.number(),
+  ssaid_key: z.string(),
+  serial: z.string(),
+  imei: z.array(z.string()),
+  meid: z.array(z.string()),
+  imsi: z.array(z.string()),
+  iccid: z.array(z.string()),
+  media_drm: z.string(),
+  advertising_id: z.string(),
+  appset_id: z.string(),
+  tac: z.string(),
+  firebase_id: z.string(),
+  mac: z.string(),
+  bluetooth_mac: z.string(),
+  vulkan_device_uuid: z.string(),
+  vulkan_driver_uuid: z.string(),
+  vulkan_pipeline_uuid: z.string(),
+  webview_user_agent: z.string(),
+  webview_model: z.string(),
+  webview_platform_version: z.string(),
+  webview_full_version: z.string(),
+  media_store_generation: z.number(),
+  eid: z.string(),
+})
+const identityPreviewSchema = z.object({
+  has_seed: z.boolean(),
+  targets: z.array(
+    z.object({
+      package: z.string(),
+      source: z.string(),
+      random_device_id: z.boolean(),
+      model: z.string(),
+    }),
+  ),
+  selected_target: z.string().nullable(),
+  plan: identityPlanSchema.nullable(),
+  keymint: z.record(z.string(), z.unknown()).nullable(),
+  summary: summarySchema,
+})
 export type Preview = z.infer<typeof previewSchema>
+export type IdentityPreview = z.infer<typeof identityPreviewSchema>
 export const fakerApi = {
   status: () => duckd(["device-faker", "status"], { schema: statusSchema }),
   config: () => duckd(["device-faker", "config"], { schema: configSchema }),
   preview: (content: string) =>
     duckd(["device-faker", "preview"], { input: { content }, schema: previewSchema }),
+  identityPreview: (content: string, pkg?: string) =>
+    duckd(["device-faker", "identity-preview"], {
+      input: pkg ? { content, package: pkg } : { content },
+      schema: identityPreviewSchema,
+    }),
   importPreview: () => duckd(["device-faker", "import-preview"], { schema: previewSchema }),
   apply: (preview: Preview, acknowledgeGlobal: boolean) =>
     duckd(["device-faker", "apply"], {

@@ -35,4 +35,11 @@ message IdentityPlan {
   string webview_platform_version = 28;
   string webview_full_version = 29;
   string eid = 30;
+  string gsf_id = 31;
+  string device_name = 32;
+  int32 boot_count = 33;
+  string boot_id = 34;
+  bool preserve_carrier_prefix = 35;
+  bool preserve_webview_version = 36;
+  bool spoof_native_drm = 37;
 }

@@ -84,7 +84,12 @@ pub fn is_patch_only_key(key: &str) -> bool {
 
     // Added in newer AOSP releases; on older ROMs the property is absent and
     // an inserted copy would be an enumerable ghost.
-    if key == "ro.build.version.release_or_codename" || key == "ro.soc.manufacturer" {
+    if key == "ro.build.version.release_or_codename"
+        || key == "ro.soc.manufacturer"
+        || key == "ro.boot.serialno"
+        || key == "ro.ril.oem.sno"
+        || key == "ril.serialnumber"
+    {
         return true;
     }
 

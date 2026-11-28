@@ -158,6 +158,9 @@ pub struct IdentitySettings {
     /// 32 字节随机种子（64 位十六进制），由界面生成并随配置保存。
     #[serde(default)]
     pub seed: Option<String>,
+    /// 精细派生参数、开关与单字段覆盖（未填写时与默认派生完全一致）。
+    #[serde(flatten)]
+    pub options: duck_identity::DeriveOptions,
 }
 
 impl std::fmt::Debug for IdentitySettings {
@@ -165,6 +168,7 @@ impl std::fmt::Debug for IdentitySettings {
         formatter
             .debug_struct("IdentitySettings")
             .field("seed", &self.seed.as_ref().map(|_| "<redacted>"))
+            .field("options", &self.options)
             .finish()
     }
 }
@@ -252,6 +256,9 @@ impl Config {
                 "Identity seed must be 64 hexadecimal characters and not all zero",
             )
             .into());
+        }
+        if let Err(error) = config.identity.options.validate() {
+            return Err(ConfigValidationError::Message(error.to_string()).into());
         }
         let random_enabled = config
             .apps
@@ -521,14 +528,16 @@ impl MergedAppConfig {
 #[derive(Debug)]
 pub enum ConfigValidationError {
     Invalid(&'static str),
+    Message(String),
     DensityRange,
 }
 impl std::fmt::Display for ConfigValidationError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Self::Invalid(message) => message,
-            Self::DensityRange => "DPI must be between 120 and 640",
-        })
+        match self {
+            Self::Invalid(message) => f.write_str(message),
+            Self::Message(message) => f.write_str(message),
+            Self::DensityRange => f.write_str("DPI must be between 120 and 640"),
+        }
     }
 }
 impl std::error::Error for ConfigValidationError {}

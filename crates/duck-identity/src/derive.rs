@@ -10,6 +10,7 @@ use hkdf::Hkdf;
 use hmac::{Hmac, KeyInit, Mac};
 use sha2::Sha256;
 
+use crate::options::{DeriveOptions, clean};
 use crate::{CONTRACT, IdentityPlan, format};
 
 /// Device family used for values that are visible in the number itself, such
@@ -42,6 +43,44 @@ impl Family {
     }
 }
 
+/// Returns a brand-appropriate 8-digit GSMA TAC for the target profile when no
+/// explicit `[identity] tac` or IMEI override is configured.
+pub fn suggested_tac(brand: Option<&str>, model: Option<&str>) -> &'static str {
+    let brand_lc = brand.unwrap_or_default().trim().to_ascii_lowercase();
+    let model_lc = model.unwrap_or_default().trim().to_ascii_lowercase();
+    if brand_lc == "google" || model_lc.starts_with("pixel") {
+        "35444980"
+    } else if brand_lc.contains("samsung") || model_lc.starts_with("sm-") {
+        "35280911"
+    } else if brand_lc.contains("xiaomi")
+        || brand_lc.contains("redmi")
+        || brand_lc.contains("poco")
+        || model_lc.starts_with("2") && model_lc.len() >= 10 && model_lc.ends_with('g')
+    {
+        "86822706"
+    } else if brand_lc.contains("oneplus") {
+        "86971806"
+    } else if brand_lc.contains("oppo") || brand_lc.contains("realme") {
+        "86420706"
+    } else if brand_lc.contains("vivo") || brand_lc.contains("iqoo") {
+        "86739106"
+    } else if brand_lc.contains("motorola") || model_lc.starts_with("moto") {
+        "35897211"
+    } else if brand_lc.contains("sony") || model_lc.starts_with("xq-") {
+        "35584911"
+    } else if brand_lc.contains("nothing") {
+        "35629311"
+    } else if brand_lc.contains("asus") || model_lc.starts_with("asus_") {
+        "35402811"
+    } else if brand_lc.contains("honor") {
+        "86591306"
+    } else if brand_lc.contains("huawei") {
+        "86301406"
+    } else {
+        Family::Generic.tac()
+    }
+}
+
 /// Display values used by surfaces that need a human-readable device identity.
 #[derive(Clone, Copy, Debug)]
 pub struct DeviceInfo<'a> {
@@ -63,7 +102,31 @@ pub fn derive(
     family: Family,
     device: DeviceInfo<'_>,
 ) -> Result<IdentityPlan> {
+    derive_with_options(
+        seed_hex,
+        profile,
+        package,
+        user_id,
+        family,
+        device,
+        &DeriveOptions::all_enabled(),
+    )
+}
+
+/// Derives a complete plan from a 32-byte hexadecimal seed with optional
+/// fine-grained parameters, surface toggles, and per-identifier overrides.
+pub fn derive_with_options(
+    seed_hex: &str,
+    profile: &str,
+    package: &str,
+    user_id: u32,
+    family: Family,
+    device: DeviceInfo<'_>,
+    options: &DeriveOptions,
+) -> Result<IdentityPlan> {
+    options.validate()?;
     let seed = decode_seed(seed_hex)?;
+    let overrides = &options.overrides;
     let user = user_id.to_string();
     // Hardware identifiers are device-wide; Android users share them.
     let device_context = context(&[profile]);
@@ -75,15 +138,23 @@ pub fn derive(
     let mut ssaid_key = [0u8; 32];
     expand(&seed, "ssaid-key", &user_context, &mut ssaid_key);
 
-    let mut serial = [0u8; 14];
-    expand(&seed, "serial", &device_context, &mut serial);
-    let serial = format!(
-        "{}{}",
-        char::from(b'0' + serial[0] % 10),
-        format::alnum(&serial[1..], 13)
-    );
+    let mut serial_bytes = [0u8; 14];
+    expand(&seed, "serial", &device_context, &mut serial_bytes);
+    let serial = clean(&overrides.serial)
+        .map(str::to_owned)
+        .unwrap_or_else(|| {
+            format!(
+                "{}{}",
+                char::from(b'0' + serial_bytes[0] % 10),
+                format::alnum(&serial_bytes[1..], 13)
+            )
+        });
 
-    let imei = (0..2)
+    let effective_tac = clean(&options.tac)
+        .or_else(|| clean(&overrides.imei).map(|imei| &imei[..8]))
+        .unwrap_or(family.tac());
+
+    let mut imei: Vec<String> = (0..2)
         .map(|slot| {
             let mut entropy = [0u8; 6];
             expand(
@@ -92,11 +163,17 @@ pub fn derive(
                 &device_context,
                 &mut entropy,
             );
-            format::imei(family.tac(), &format::digits(&entropy, 6))
+            format::imei(effective_tac, &format::digits(&entropy, 6))
         })
         .collect();
+    if let Some(value) = clean(&overrides.imei) {
+        imei[0] = value.to_owned();
+    }
+    if let Some(value) = clean(&overrides.imei2) {
+        imei[1] = value.to_owned();
+    }
 
-    let meid = (0..2)
+    let mut meid: Vec<String> = (0..2)
         .map(|slot| {
             let mut entropy = [0u8; 7];
             expand(
@@ -108,21 +185,38 @@ pub fn derive(
             format::hex_upper(&entropy)
         })
         .collect();
+    if let Some(value) = clean(&overrides.meid) {
+        meid[0] = value.to_ascii_uppercase();
+    }
+    if let Some(value) = clean(&overrides.meid2) {
+        meid[1] = value.to_ascii_uppercase();
+    }
 
-    let imsi = (0..2)
+    let mcc_mnc = clean(&options.mcc_mnc).unwrap_or("310260");
+    let msin_len = 15usize.saturating_sub(mcc_mnc.len());
+    let mut imsi: Vec<String> = (0..2)
         .map(|slot| {
-            let mut entropy = [0u8; 9];
+            let mut entropy = [0u8; 10];
             expand(
                 &seed,
                 &format!("imsi:{slot}"),
                 &device_context,
-                &mut entropy,
+                &mut entropy[..msin_len],
             );
-            format!("310260{}", format::digits(&entropy, 9))
+            format!(
+                "{mcc_mnc}{}",
+                format::digits(&entropy[..msin_len], msin_len)
+            )
         })
         .collect();
+    if let Some(value) = clean(&overrides.imsi) {
+        imsi[0] = value.to_owned();
+    }
+    if let Some(value) = clean(&overrides.imsi2) {
+        imsi[1] = value.to_owned();
+    }
 
-    let iccid = (0..2)
+    let mut iccid: Vec<String> = (0..2)
         .map(|slot| {
             let mut entropy = [0u8; 17];
             expand(
@@ -134,28 +228,74 @@ pub fn derive(
             format::iccid(&format!("89{}", format::digits(&entropy, 17)))
         })
         .collect();
+    if let Some(value) = clean(&overrides.iccid) {
+        iccid[0] = value.to_owned();
+    }
+    if let Some(value) = clean(&overrides.iccid2) {
+        iccid[1] = value.to_owned();
+    }
 
-    let mut media_drm = [0u8; 32];
-    expand(&seed, "media-drm", &app_context, &mut media_drm);
+    let mut media_drm_bytes = [0u8; 32];
+    expand(&seed, "media-drm", &app_context, &mut media_drm_bytes);
+    let media_drm = clean(&overrides.media_drm)
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_else(|| format::hex_lower(&media_drm_bytes));
 
     let mut advertising = [0u8; 16];
     expand(&seed, "advertising-id", &app_context, &mut advertising);
+    let advertising_id = if options.spoof_advertising_id {
+        clean(&overrides.advertising_id)
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_else(|| format::uuid_v4(&advertising))
+    } else {
+        String::new()
+    };
+
     let mut appset = [0u8; 16];
     expand(&seed, "appset-id", &app_context, &mut appset);
+    let appset_id = if options.spoof_appset_id {
+        clean(&overrides.appset_id)
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_else(|| format::uuid_v4(&appset))
+    } else {
+        String::new()
+    };
 
     // 16 bytes encode as the 22-character URL-safe ID used by Firebase.
     let mut firebase = [0u8; 16];
     expand(&seed, "firebase-id", &app_context, &mut firebase);
-    let firebase_id = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(firebase);
+    let firebase_id = if options.spoof_firebase_id {
+        clean(&overrides.firebase_id)
+            .map(str::to_owned)
+            .unwrap_or_else(|| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(firebase))
+    } else {
+        String::new()
+    };
 
     // A locally administered unicast address, matching Android's randomized
     // Wi-Fi MAC convention rather than a factory address.
-    let mut mac = [0u8; 6];
-    expand(&seed, "mac", &device_context, &mut mac);
-    mac[0] = (mac[0] & 0xfc) | 0x02;
-    let mut bluetooth_mac = [0u8; 6];
-    expand(&seed, "bluetooth-mac", &device_context, &mut bluetooth_mac);
-    bluetooth_mac[0] = (bluetooth_mac[0] & 0xfc) | 0x02;
+    let mut mac_bytes = [0u8; 6];
+    expand(&seed, "mac", &device_context, &mut mac_bytes);
+    mac_bytes[0] = (mac_bytes[0] & 0xfc) | 0x02;
+    let mac = clean(&overrides.mac)
+        .map(str::to_ascii_lowercase)
+        .unwrap_or_else(|| format::mac(&mac_bytes));
+
+    let mut bluetooth_mac_bytes = [0u8; 6];
+    expand(
+        &seed,
+        "bluetooth-mac",
+        &device_context,
+        &mut bluetooth_mac_bytes,
+    );
+    bluetooth_mac_bytes[0] = (bluetooth_mac_bytes[0] & 0xfc) | 0x02;
+    let bluetooth_mac = if options.spoof_bluetooth_mac {
+        clean(&overrides.bluetooth_mac)
+            .map(str::to_ascii_lowercase)
+            .unwrap_or_else(|| format::mac(&bluetooth_mac_bytes))
+    } else {
+        String::new()
+    };
 
     let mut mac_key = [0u8; 32];
     expand(&seed, "mac-key", &device_context, &mut mac_key);
@@ -166,27 +306,42 @@ pub fn derive(
     let mut storage_key = [0u8; 32];
     expand(&seed, "storage-key", &device_context, &mut storage_key);
 
-    let mut vulkan_device_uuid = [0u8; 16];
+    let mut vulkan_device_bytes = [0u8; 16];
     expand(
         &seed,
         "vulkan-device-uuid",
         &device_context,
-        &mut vulkan_device_uuid,
+        &mut vulkan_device_bytes,
     );
-    let mut vulkan_driver_uuid = [0u8; 16];
+    let mut vulkan_driver_bytes = [0u8; 16];
     expand(
         &seed,
         "vulkan-driver-uuid",
         &device_context,
-        &mut vulkan_driver_uuid,
+        &mut vulkan_driver_bytes,
     );
-    let mut vulkan_pipeline_uuid = [0u8; 16];
+    let mut vulkan_pipeline_bytes = [0u8; 16];
     expand(
         &seed,
         "vulkan-pipeline-uuid",
         &device_context,
-        &mut vulkan_pipeline_uuid,
+        &mut vulkan_pipeline_bytes,
     );
+    let (vulkan_device_uuid, vulkan_driver_uuid, vulkan_pipeline_uuid) = if options.spoof_vulkan {
+        (
+            clean(&overrides.vulkan_device_uuid)
+                .map(str::to_ascii_lowercase)
+                .unwrap_or_else(|| format::hex_lower(&vulkan_device_bytes)),
+            clean(&overrides.vulkan_driver_uuid)
+                .map(str::to_ascii_lowercase)
+                .unwrap_or_else(|| format::hex_lower(&vulkan_driver_bytes)),
+            clean(&overrides.vulkan_pipeline_uuid)
+                .map(str::to_ascii_lowercase)
+                .unwrap_or_else(|| format::hex_lower(&vulkan_pipeline_bytes)),
+        )
+    } else {
+        (String::new(), String::new(), String::new())
+    };
 
     let mut generation = [0u8; 8];
     expand(
@@ -201,23 +356,85 @@ pub fn derive(
     let model = nonempty(device.model, "Pixel 7");
     let build_id = nonempty(device.build_id, "CP4A.261105.040.A1");
     let android_version = nonempty(device.android_version, "17");
-    let webview_model = model.to_owned();
-    let webview_platform_version = if !android_version.contains('.') {
-        format!("{android_version}.0.0")
-    } else if android_version.matches('.').count() == 1 {
-        format!("{android_version}.0")
-    } else {
-        android_version.to_owned()
-    };
-    let webview_full_version = "140.0.7339.207".to_owned();
+    let (webview_model, webview_platform_version, webview_full_version, webview_user_agent) =
+        if options.spoof_webview {
+            let platform_ver = if !android_version.contains('.') {
+                format!("{android_version}.0.0")
+            } else if android_version.matches('.').count() == 1 {
+                format!("{android_version}.0")
+            } else {
+                android_version.to_owned()
+            };
+            let full_ver = clean(&options.webview_full_version)
+                .unwrap_or("140.0.7339.207")
+                .to_owned();
+            let ua = clean(&overrides.webview_user_agent)
+                .map(str::to_owned)
+                .unwrap_or_else(|| {
+                    format!(
+                        "Mozilla/5.0 (Linux; Android {android_version}; {model} Build/{build_id}; wv) \
+AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/{full_ver} \
+Mobile Safari/537.36"
+                    )
+                });
+            (model.to_owned(), platform_ver, full_ver, ua)
+        } else {
+            (String::new(), String::new(), String::new(), String::new())
+        };
     let mut eid_bytes = [0u8; 32];
     expand(&seed, "eid", &device_context, &mut eid_bytes);
-    let eid = format::digits(&eid_bytes, 32);
-    let webview_user_agent = format!(
-        "Mozilla/5.0 (Linux; Android {android_version}; {model} Build/{build_id}; wv) \
-AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/140.0.7339.207 \
-Mobile Safari/537.36"
-    );
+    let eid = if options.spoof_eid {
+        clean(&overrides.eid)
+            .map(str::to_owned)
+            .unwrap_or_else(|| format::digits(&eid_bytes, 32))
+    } else {
+        String::new()
+    };
+
+    // GSF android_id is a positive 64-bit decimal integer scoped to the device
+    // and Android user. Setting bit 60 keeps the derived decimal in the same
+    // 19-digit range observed on real GMS devices.
+    let mut gsf_bytes = [0u8; 8];
+    expand(&seed, "gsf-id", &user_context, &mut gsf_bytes);
+    let gsf_id = if options.spoof_gsf_id {
+        clean(&overrides.gsf_id).map(str::to_owned).unwrap_or_else(|| {
+            let value = (u64::from_be_bytes(gsf_bytes) & 0x7fff_ffff_ffff_ffff)
+                | 0x1000_0000_0000_0000;
+            value.to_string()
+        })
+    } else {
+        String::new()
+    };
+
+    let device_name = if options.spoof_device_name {
+        clean(&overrides.device_name)
+            .map(str::to_owned)
+            .unwrap_or_else(|| model.to_owned())
+    } else {
+        String::new()
+    };
+
+    let mut boot_count_bytes = [0u8; 4];
+    expand(&seed, "boot-count", &device_context, &mut boot_count_bytes);
+    let boot_count = if options.spoof_boot_count {
+        3 + (u32::from_be_bytes(boot_count_bytes) % 46) as i32
+    } else {
+        0
+    };
+
+    let mut boot_id_bytes = [0u8; 16];
+    expand(&seed, "boot-id", &device_context, &mut boot_id_bytes);
+    let boot_id = format::uuid_v4(&boot_id_bytes);
+
+    let preserve_carrier_prefix = clean(&options.mcc_mnc).is_none()
+        && clean(&overrides.imsi).is_none()
+        && clean(&overrides.imsi2).is_none()
+        && clean(&overrides.iccid).is_none()
+        && clean(&overrides.iccid2).is_none();
+    let preserve_webview_version = options.spoof_webview
+        && clean(&options.webview_full_version).is_none()
+        && clean(&overrides.webview_user_agent).is_none();
+    let spoof_native_drm = options.spoof_native_drm;
 
     Ok(IdentityPlan {
         version: CONTRACT,
@@ -230,26 +447,33 @@ Mobile Safari/537.36"
         meid,
         imsi,
         iccid,
-        media_drm: format::hex_lower(&media_drm),
-        advertising_id: format::uuid_v4(&advertising),
-        appset_id: format::uuid_v4(&appset),
-        tac: family.tac().to_owned(),
+        media_drm,
+        advertising_id,
+        appset_id,
+        tac: effective_tac.to_owned(),
         firebase_id,
-        mac: format::mac(&mac),
+        mac,
         mac_key: format::hex_lower(&mac_key),
         sensor_key: format::hex_lower(&sensor_key),
         storage_key: format::hex_lower(&storage_key),
-        vulkan_device_uuid: format::hex_lower(&vulkan_device_uuid),
-        vulkan_driver_uuid: format::hex_lower(&vulkan_driver_uuid),
-        vulkan_pipeline_uuid: format::hex_lower(&vulkan_pipeline_uuid),
+        vulkan_device_uuid,
+        vulkan_driver_uuid,
+        vulkan_pipeline_uuid,
         webview_user_agent,
         media_store_generation,
-        bluetooth_mac: format::mac(&bluetooth_mac),
+        bluetooth_mac,
         media_store_key: format::hex_lower(&media_store_key),
         webview_model,
         webview_platform_version,
         webview_full_version,
         eid,
+        gsf_id,
+        device_name,
+        boot_count,
+        boot_id,
+        preserve_carrier_prefix,
+        preserve_webview_version,
+        spoof_native_drm,
     })
 }
 

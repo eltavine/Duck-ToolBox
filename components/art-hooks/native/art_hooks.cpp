@@ -77,8 +77,9 @@ Availability ensure(JNIEnv *env) {
             std::string name(prefix);
             return duck_xdl_dsym_prefix(art, name.c_str());
         },
-        .generated_class_name = "DuckHooker_",
-        .generated_source_name = "DuckOverrides",
+        .generated_class_name = "RuntimeProxy_",
+        .generated_source_name = "",
+        .generated_field_name = "delegate",
     };
     bool initialized = lsplant::Init(env, info);
     // The pinned LSPlant resolves symbols during InitNative; cached addresses

@@ -49,7 +49,7 @@ fn keymint_profile_exports_the_derived_device_identifiers() {
         ),
     )
     .unwrap();
-    let value = keymint_profile(&paths).unwrap();
+    let value = keymint_profile(&paths, None).unwrap();
     assert_eq!(value["serial"].as_str().map(str::len), Some(14));
     assert_eq!(value["imei"].as_str().map(str::len), Some(15));
     assert_eq!(value["imei2"].as_str().map(str::len), Some(15));

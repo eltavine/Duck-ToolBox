@@ -301,3 +301,164 @@ fn json_projection_keeps_the_java_contract_keys() {
     assert_eq!(value["imei"].as_array().map(Vec::len), Some(2));
     assert_eq!(value["media_drm"].as_str().map(str::len), Some(64));
 }
+
+#[test]
+fn fine_grained_options_and_overrides_apply_and_validate() {
+    use crate::{DeriveOptions, IdentityOverrides, derive_with_options};
+
+    let mut options = DeriveOptions::all_enabled();
+    options.tac = Some("35998877".into());
+    options.mcc_mnc = Some("46000".into());
+    options.webview_full_version = Some("142.0.7400.12".into());
+    options.spoof_vulkan = false;
+    options.spoof_firebase_id = false;
+    options.overrides = IdentityOverrides {
+        serial: Some("PIXEL9PRO12345".into()),
+        imei: Some("490154203237518".into()),
+        mac: Some("02:AA:BB:CC:DD:EE".into()),
+        advertising_id: Some("12345678-1234-4123-8123-123456789ABC".into()),
+        ..IdentityOverrides::default()
+    };
+
+    let plan = derive_with_options(
+        SEED,
+        "google|pixel 7|panther|panther",
+        "com.example.app",
+        0,
+        Family::Pixel,
+        device(),
+        &options,
+    )
+    .expect("valid custom options");
+
+    assert_eq!(plan.serial, "PIXEL9PRO12345");
+    assert_eq!(plan.tac, "35998877");
+    assert_eq!(plan.imei[0], "490154203237518");
+    assert!(plan.imei[1].starts_with("35998877") && luhn_valid(&plan.imei[1]));
+    assert!(plan.imsi[0].starts_with("46000") && plan.imsi[0].len() == 15);
+    assert_eq!(plan.mac, "02:aa:bb:cc:dd:ee");
+    assert_eq!(plan.advertising_id, "12345678-1234-4123-8123-123456789abc");
+    assert_eq!(plan.firebase_id, "");
+    assert_eq!(plan.vulkan_device_uuid, "");
+    assert_eq!(plan.webview_full_version, "142.0.7400.12");
+    assert!(plan.webview_user_agent.contains("Chrome/142.0.7400.12"));
+
+    // Invalid overrides are rejected explicitly.
+    let mut bad = DeriveOptions::all_enabled();
+    bad.overrides.imei = Some("490154203237519".into()); // bad Luhn
+    assert!(derive_with_options(SEED, "p", "a", 0, Family::Pixel, device(), &bad).is_err());
+
+    bad = DeriveOptions::all_enabled();
+    bad.overrides.mac = Some("invalid-mac".into());
+    assert!(derive_with_options(SEED, "p", "a", 0, Family::Pixel, device(), &bad).is_err());
+
+    bad = DeriveOptions::all_enabled();
+    bad.tac = Some("123".into());
+    assert!(derive_with_options(SEED, "p", "a", 0, Family::Pixel, device(), &bad).is_err());
+
+    // Sentinel/placeholder/multicast values are rejected.
+    for mut invalid in [
+        {
+            let mut o = DeriveOptions::all_enabled();
+            o.overrides.serial = Some("unknown".into());
+            o
+        },
+        {
+            let mut o = DeriveOptions::all_enabled();
+            o.overrides.mac = Some("00:00:00:00:00:00".into());
+            o
+        },
+        {
+            let mut o = DeriveOptions::all_enabled();
+            o.overrides.mac = Some("01:aa:bb:cc:dd:ee".into()); // multicast
+            o
+        },
+        {
+            let mut o = DeriveOptions::all_enabled();
+            o.overrides.advertising_id = Some("00000000-0000-0000-0000-000000000000".into());
+            o
+        },
+        {
+            let mut o = DeriveOptions::all_enabled();
+            o.overrides.media_drm = Some("00".repeat(32));
+            o
+        },
+    ] {
+        invalid.overrides.imei2 = None;
+        assert!(derive_with_options(SEED, "p", "a", 0, Family::Pixel, device(), &invalid).is_err());
+    }
+
+    // Disabling WebView clears UA and all metadata fields together.
+    let mut no_wv = DeriveOptions::all_enabled();
+    no_wv.spoof_webview = false;
+    let wv_plan = derive_with_options(SEED, "p", "a", 0, Family::Pixel, device(), &no_wv).unwrap();
+    assert_eq!(wv_plan.webview_user_agent, "");
+    assert_eq!(wv_plan.webview_model, "");
+    assert_eq!(wv_plan.webview_platform_version, "");
+    assert_eq!(wv_plan.webview_full_version, "");
+    assert!(!wv_plan.preserve_webview_version);
+}
+
+#[test]
+fn gsf_device_name_boot_and_carrier_preservation_follow_scope() {
+    use crate::{DeriveOptions, derive_with_options, suggested_tac};
+
+    let base = plan();
+    assert_eq!(base.gsf_id.len(), 19);
+    assert!(base.gsf_id.parse::<i64>().is_ok_and(|v| v > 0));
+    assert_eq!(base.device_name, "Pixel 7");
+    assert!((3..=48).contains(&base.boot_count));
+    assert_eq!(base.boot_id.len(), 36);
+    assert!(base.preserve_carrier_prefix);
+    assert!(base.preserve_webview_version);
+    assert!(base.spoof_native_drm);
+
+    // GSF ID is per Android user (shared across packages of the same user).
+    let other_pkg = derive(
+        SEED,
+        "google|pixel 7|panther|panther",
+        "com.example.other",
+        0,
+        Family::Pixel,
+        device(),
+    )
+    .unwrap();
+    assert_eq!(base.gsf_id, other_pkg.gsf_id);
+    assert_eq!(base.boot_count, other_pkg.boot_count);
+    assert_eq!(base.boot_id, other_pkg.boot_id);
+
+    let other_user = derive(
+        SEED,
+        "google|pixel 7|panther|panther",
+        "com.example.app",
+        10,
+        Family::Pixel,
+        device(),
+    )
+    .unwrap();
+    assert_ne!(base.gsf_id, other_user.gsf_id);
+    assert_eq!(base.boot_count, other_user.boot_count);
+
+    // Explicit carrier/WebView overrides disable host-prefix preservation.
+    let mut custom = DeriveOptions::all_enabled();
+    custom.mcc_mnc = Some("46000".into());
+    custom.webview_full_version = Some("141.0.7390.10".into());
+    custom.spoof_native_drm = false;
+    custom.spoof_boot_count = false;
+    custom.overrides.gsf_id = Some("3892817462819273612".into());
+    custom.overrides.device_name = Some("Pixel 9 Pro".into());
+    let plan = derive_with_options(SEED, "p", "a", 0, Family::Pixel, device(), &custom).unwrap();
+    assert!(!plan.preserve_carrier_prefix);
+    assert!(!plan.preserve_webview_version);
+    assert!(!plan.spoof_native_drm);
+    assert_eq!(plan.boot_count, 0);
+    assert_eq!(plan.gsf_id, "3892817462819273612");
+    assert_eq!(plan.device_name, "Pixel 9 Pro");
+
+    // Brand-aware TAC suggestions return valid 8-digit OEM TACs.
+    assert_eq!(suggested_tac(Some("google"), Some("Pixel 9")), "35444980");
+    assert_eq!(suggested_tac(Some("samsung"), Some("SM-S928B")), "35280911");
+    assert_eq!(suggested_tac(Some("Xiaomi"), Some("24031PN0DC")), "86822706");
+    assert_eq!(suggested_tac(Some("OnePlus"), Some("CPH2581")), "86971806");
+    assert_eq!(suggested_tac(Some("unknown"), None), "35391805");
+}
