@@ -4,6 +4,7 @@
  * Modified 2026-10-24: independent engine packaging, bounded configuration and runtime operations.
  */
 #include "java_injection.hpp"
+#include <algorithm>
 #include <android/log.h>
 #include <charconv>
 #include <limits>
@@ -95,52 +96,110 @@ void applyBuildFields(JNIEnv *env, const nlohmann::json &build, bool allowPrimit
     env->PopLocalFrame(nullptr);
 }
 
+static void applyVendingFields(JNIEnv *env, const Settings &settings) {
+    if (env->ExceptionCheck()) return;
+    if (env->PushLocalFrame(8) < 0) { env->ExceptionClear(); return; }
+    const auto writeVending = [&] {
+        if (settings.spoofVendingSdk > 0) {
+            auto versionClass = env->FindClass("android/os/Build$VERSION");
+            if (env->ExceptionCheck() || !versionClass) return;
+            auto sdkField = env->GetStaticFieldID(versionClass, "SDK_INT", "I");
+            if (env->ExceptionCheck() || !sdkField) return;
+            const jint currentSdk = env->GetStaticIntField(versionClass, sdkField);
+            if (env->ExceptionCheck()) return;
+            const jint requestSdk = settings.spoofVendingSdk == 1 ? 32 : settings.spoofVendingSdk;
+            const jint targetSdk = std::min(currentSdk, requestSdk);
+            if (targetSdk != currentSdk) {
+                env->SetStaticIntField(versionClass, sdkField, targetSdk);
+                if (env->ExceptionCheck()) return;
+                LOGD("[SDK_INT]: %d -> %d", currentSdk, targetSdk);
+            }
+            // Android 16+ (AOSP Build.VERSION.SDK_INT_FULL = major * 100000 + minor).
+            auto fullField = env->GetStaticFieldID(versionClass, "SDK_INT_FULL", "I");
+            if (env->ExceptionCheck()) { env->ExceptionClear(); fullField = nullptr; }
+            if (fullField && targetSdk > 0 && targetSdk <= 1000) {
+                const jint currentFull = env->GetStaticIntField(versionClass, fullField);
+                if (env->ExceptionCheck()) return;
+                const jint targetFull = targetSdk * 100000;
+                if (currentFull > targetFull) {
+                    env->SetStaticIntField(versionClass, fullField, targetFull);
+                    if (env->ExceptionCheck()) return;
+                    LOGD("[SDK_INT_FULL]: %d -> %d", currentFull, targetFull);
+                }
+            }
+        } else if (settings.spoofVendingFinger > 0 && !settings.vendingFingerprint.empty()) {
+            auto buildClass = env->FindClass("android/os/Build");
+            if (env->ExceptionCheck() || !buildClass) return;
+            setBuildField(env, buildClass, "FINGERPRINT", settings.vendingFingerprint, false);
+        }
+    };
+    writeVending();
+    if (env->ExceptionCheck()) env->ExceptionClear();
+    env->PopLocalFrame(nullptr);
+}
+
 static void setFieldNative(JNIEnv *env, jclass /* clazz_EntryPoint */, jclass targetClass, jobject fieldObj, jstring typeObj, jobject valueObj) {
     if (!targetClass || !fieldObj || !typeObj) return;
+    if (env->PushLocalFrame(8) < 0) { env->ExceptionClear(); return; }
 
     jfieldID fieldID = env->FromReflectedField(fieldObj);
-    if (!fieldID) return;
+    if (!fieldID || env->ExceptionCheck()) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->PopLocalFrame(nullptr);
+        return;
+    }
 
     const char *typeName = env->GetStringUTFChars(typeObj, nullptr);
-
-    if (!typeName) return;
+    if (!typeName) {
+        if (env->ExceptionCheck()) env->ExceptionClear();
+        env->PopLocalFrame(nullptr);
+        return;
+    }
 
     if (strcmp(typeName, "java.lang.String") == 0) {
         env->SetStaticObjectField(targetClass, fieldID, valueObj);
     } else if (strcmp(typeName, "int") == 0) {
         jclass intClass = env->FindClass("java/lang/Integer");
-        if (!intClass || env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        if (!valueObj || !env->IsInstanceOf(valueObj, intClass)) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        jmethodID intValue = env->GetMethodID(intClass, "intValue", "()I");
-        if (!intValue || env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        jint val = env->CallIntMethod(valueObj, intValue);
-        if (env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        env->SetStaticIntField(targetClass, fieldID, val);
+        if (intClass && !env->ExceptionCheck() && valueObj && env->IsInstanceOf(valueObj, intClass)) {
+            jmethodID intValue = env->GetMethodID(intClass, "intValue", "()I");
+            if (intValue && !env->ExceptionCheck()) {
+                jint val = env->CallIntMethod(valueObj, intValue);
+                if (!env->ExceptionCheck()) env->SetStaticIntField(targetClass, fieldID, val);
+            }
+        }
     } else if (strcmp(typeName, "long") == 0) {
         jclass longClass = env->FindClass("java/lang/Long");
-        if (!longClass || env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        if (!valueObj || !env->IsInstanceOf(valueObj, longClass)) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        jmethodID longValue = env->GetMethodID(longClass, "longValue", "()J");
-        if (!longValue || env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        jlong val = env->CallLongMethod(valueObj, longValue);
-        if (env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        env->SetStaticLongField(targetClass, fieldID, val);
+        if (longClass && !env->ExceptionCheck() && valueObj && env->IsInstanceOf(valueObj, longClass)) {
+            jmethodID longValue = env->GetMethodID(longClass, "longValue", "()J");
+            if (longValue && !env->ExceptionCheck()) {
+                jlong val = env->CallLongMethod(valueObj, longValue);
+                if (!env->ExceptionCheck()) env->SetStaticLongField(targetClass, fieldID, val);
+            }
+        }
     } else if (strcmp(typeName, "boolean") == 0) {
         jclass boolClass = env->FindClass("java/lang/Boolean");
-        if (!boolClass || env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        if (!valueObj || !env->IsInstanceOf(valueObj, boolClass)) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        jmethodID booleanValue = env->GetMethodID(boolClass, "booleanValue", "()Z");
-        if (!booleanValue || env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        jboolean val = env->CallBooleanMethod(valueObj, booleanValue);
-        if (env->ExceptionCheck()) { env->ReleaseStringUTFChars(typeObj, typeName); return; }
-        env->SetStaticBooleanField(targetClass, fieldID, val);
+        if (boolClass && !env->ExceptionCheck() && valueObj && env->IsInstanceOf(valueObj, boolClass)) {
+            jmethodID booleanValue = env->GetMethodID(boolClass, "booleanValue", "()Z");
+            if (booleanValue && !env->ExceptionCheck()) {
+                jboolean val = env->CallBooleanMethod(valueObj, booleanValue);
+                if (!env->ExceptionCheck()) env->SetStaticBooleanField(targetClass, fieldID, val);
+            }
+        }
+    } else if (strcmp(typeName, "android.os.Parcelable$Creator") == 0) {
+        jclass creatorClass = env->FindClass("android/os/Parcelable$Creator");
+        if (creatorClass && !env->ExceptionCheck() && valueObj && env->IsInstanceOf(valueObj, creatorClass)) {
+            env->SetStaticObjectField(targetClass, fieldID, valueObj);
+        }
     }
 
+    if (env->ExceptionCheck()) env->ExceptionClear();
     env->ReleaseStringUTFChars(typeObj, typeName);
+    env->PopLocalFrame(nullptr);
 }
 
 void JavaInjection::initialize(JNIEnv *environment, std::vector<char> dex, const Settings &settings) {
     if (settings.nativeBuild) applyBuildFields(environment, settings.build, !settings.vending);
+    if (settings.nativeVending()) applyVendingFields(environment, settings);
     if (!settings.injectDex()) return;
     env=environment; dexVector=std::move(dex); json=settings.build;
     pkgName=settings.vending ? VENDING_PACKAGE : "com.google.android.gms.unstable";

@@ -443,7 +443,7 @@ test("shows dated sources without turning community reports into pass rules", as
   await open("/play-integrity/license", { theme: "dark" })
   const selected = page.getByRole("link", { name: "Licenses", exact: true })
   await expect(selected).toBeInViewport()
-  await expect(page.getByText("Last checked · 2026-10-24", { exact: true })).toBeVisible()
+  await expect(page.getByText("Last checked · 2026-11-28", { exact: true })).toBeVisible()
   await page.getByRole("button", { name: "Community observations", exact: true }).click()
   await expect(
     page.getByText(/neither a universal Pixel ban nor an API 32–35 pass rule is established/),

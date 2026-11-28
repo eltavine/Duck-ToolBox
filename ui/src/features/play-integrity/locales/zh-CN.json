@@ -31,6 +31,7 @@
   "mode": "引擎模式",
   "full": "完整引擎",
   "scriptsOnly": "仅脚本",
+  "skipAdd": "跳过补充缺失属性",
   "skipDelete": "跳过属性删除",
   "skipPersist": "跳过持久属性修改",
   "skipMatch": "跳过设备匹配",
@@ -100,6 +101,11 @@
     "canary": "Canary 保留上游经验规则：Pixel 10a 使用 API 35（上游注释实际为 36），未知机型使用 37，board API 使用 32。六周失效日期及补丁回退值均为估计，不代表 Google 接受或证书有效期。",
     "vending_priority": "已启用 Play 商店 SDK 兼容，其优先级高于商店指纹替换。",
     "vending_build_priority": "Play 商店 Build 注入优先于 SDK 和指纹模式。",
+    "vending_sdk_side_effects": "Play 商店 SDK 兼容（<A13 上限）可能导致 Play 商店导航、更新或 Google Wallet 异常，仅建议排障时临时启用。",
+    "props_disabled": "已启用 Build 覆盖但关闭了系统属性覆盖，GMS 进程内 Java Build 与系统属性读数会不一致。",
+    "rkp_first_api": "首发 API 36 及以上在近期服务端校验下可能需要 RKP Keybox 才能通过，具体以真机验证为准。",
+    "patch_stale": "配置中的安全补丁日期已超过 12 个月；Android 13+ Strong 完整性要求全部分区安全更新在一年以内。",
+    "invalid_patch": "配置中的安全补丁字段不是有效的 YYYY-MM-DD 日历日期。",
     "pixel_patch_unknown": "Google 构建元数据未提供精确安全补丁日期，候选配置将其留空。"
   },
   "strongHelp": "为候选设置 spoofProvider=0；保留一致的 Build／属性补丁值，不保证完整性判定结果。",
@@ -256,6 +262,7 @@
     "contextDiffers": "两条记录的请求环境不同，无法仅凭此对照将判定变化归因于配置。",
     "deviceTitle": "系统启动与补丁读数",
     "bootMismatch": "内核启动参数与 Android 属性不一致。硬件签名的启动状态需独立核验。",
+    "rkpOnlyNotice": "本机 TEE 或 StrongBox 报告启用了 rkp_only；静态出厂 Keybox 可能需要 RKP 签发或后端 rkp_only 适配。",
     "proofTitle": "硬件证明证据",
     "rkpTitle": "RKP HAL 能力",
     "sources": {
@@ -303,6 +310,9 @@
       "system_sdk": "当前系统 SDK（属性）",
       "product_first_api": "产品首发 API（属性）",
       "board_first_api": "主板首发 API（属性）",
+      "vendor_api_level": "Vendor API 级别（属性）",
+      "tee_rkp_only": "TEE 仅 RKP（属性）",
+      "strongbox_rkp_only": "StrongBox 仅 RKP（属性）",
       "kernel_verified_boot": "验证启动（内核）",
       "kernel_lock": "引导加载程序锁定（内核）",
       "property_verified_boot": "验证启动（Android 属性）",
@@ -347,7 +357,9 @@
     "officialTitle": "Google 公开要求",
     "official": "Android 13 及以上的 Device 要求硬件支持的锁定启动及认证系统；Strong 还要求各分区最近一年内的安全更新。可选标签受请求应用的 Play 许可影响。首发 API 与当前系统版本不同，本地检查不能证明服务端接受。",
     "communityTitle": "社区观察",
-    "community": "2026 年 10 月的记录包含关闭 PIF 后改善、特定配置仍有效等不同结果，PixelOS 也报告了服务端变化。具体检查未公开，尚不能归纳成 Pixel 全封或 API 32–35 必过。",
+    "community": "2026 年底社区（含 PlayIntegrityFork v19、PIF Inject v4.9 与 PixelOS）反馈服务端强化了属性一致性校验、对部分新首发 API 产生 RKP Keybox 压力，也包含关闭 PIF 或仅脚本模式改善的案例。具体检查未公开，尚不能归纳成 Pixel 全封或 API 32–35 必过。",
+    "strongTitle": "硬件证明与三绿方案",
+    "strong": "社区三绿方案通常以 Keystore 后端（TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint）与未吊销的硬件或 RKP Keybox 为底座，并保持 system、vendor、boot 分区补丁在 12 个月内一致。硬件证明路径须关闭 spoofProvider；spoofVendingSdk 仅作临时排障，常开易导致 Play 商店或 Wallet 异常。",
     "canary": "这里获取的是 Pixel Canary 候选，更新不一定更适合当前设备。生成后先预览，不会直接应用。",
     "import": "使用导入或自定义配置"
   },
@@ -376,6 +388,14 @@
     "custom": "自定义 Play 商店指纹",
     "sdk": "SDK 兼容上限",
     "all": "准备开启三项替换",
+    "presets": "社区三绿与兼容预设",
+    "preset": {
+      "strongFull": "A13+ 三绿（全注入）",
+      "strongLegacy": "PIFork 经典三绿",
+      "basicProvider": "无 Keybox（基础／Provider）",
+      "legacySdk": "Play 商店 <A13 SDK 降级"
+    },
+    "noPifHint": "在原厂认证且补丁较新的 ROM 上，也可在顶部关闭 PIF 或改用仅脚本模式，仅保留 Keystore 后端。",
     "draft": "修改仅作用于草稿，预览并应用后才会保存。"
   },
   "activation": {

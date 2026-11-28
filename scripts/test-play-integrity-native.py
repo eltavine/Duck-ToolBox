@@ -22,6 +22,7 @@ with tempfile.TemporaryDirectory(prefix="pif-native-fixture-") as fixture:
         f'-DPIF_TEST_ROOT="{root}"',
         f'-DPIF_DATA_DIR="{root / "data"}"',
         f'-DPIF_MODULE_DIR="{root / "module/play-integrity"}"',
+        f'-DPIF_MODULES_DIR="{root / "modules"}"',
         str(ENGINE / "tests/native.cpp"), str(SOURCE / "config.cpp"),
         str(SOURCE / "companion.cpp"), "-o", str(TARGET),
     ], check=True)

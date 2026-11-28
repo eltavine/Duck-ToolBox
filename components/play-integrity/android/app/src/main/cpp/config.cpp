@@ -6,6 +6,7 @@
 #include <array>
 #include <charconv>
 #include <sstream>
+#include <strings.h>
 namespace pif {
 static constexpr auto patchModeKey = "systemPatchProperty";
 
@@ -151,7 +152,10 @@ static void fillPrivateDefaults(Settings &result) {
     for (const auto &[field, property] : std::array{
         std::pair{"FINGERPRINT", "ro.build.fingerprint"}, std::pair{"ID", "ro.build.id"},
         std::pair{"DEVICE", "ro.product.device"}, std::pair{"PRODUCT", "ro.product.name"},
-        std::pair{"BRAND", "ro.product.brand"}, std::pair{"MODEL", "ro.product.model"},
+        std::pair{"BRAND", "ro.product.brand"}, std::pair{"MANUFACTURER", "ro.product.manufacturer"},
+        std::pair{"MODEL", "ro.product.model"}, std::pair{"RELEASE", "ro.build.version.release"},
+        std::pair{"INCREMENTAL", "ro.build.version.incremental"},
+        std::pair{"TYPE", "ro.build.type"}, std::pair{"TAGS", "ro.build.tags"},
         std::pair{"SECURITY_PATCH", systemPatch},
         std::pair{"DEVICE_INITIAL_SDK_INT", "ro.product.first_api_level"},
     }) {
@@ -167,8 +171,8 @@ Settings settings(nlohmann::json config, bool vending) {
     auto take=[&](const char *key,int fallback) {
         auto value=config.value(key,std::string{});
         config.erase(key);
-        if (value=="true") return 1;
-        if (value=="false") return 0;
+        if (strcasecmp(value.c_str(),"true")==0) return 1;
+        if (strcasecmp(value.c_str(),"false")==0) return 0;
         return number(value,fallback);
     };
     result.fullInjection=take("fullInjection",1)!=0;
@@ -180,6 +184,8 @@ Settings settings(nlohmann::json config, bool vending) {
     const auto patchMode = config.value(patchModeKey, std::string());
     config.erase(patchModeKey);
     auto finger=config.value("spoofVendingFinger",std::string("0")); config.erase("spoofVendingFinger");
+    if (strcasecmp(finger.c_str(),"true")==0) finger="1";
+    else if (strcasecmp(finger.c_str(),"false")==0) finger="0";
     const bool legacyFingerprint=!finger.empty() && finger!="0";
     if (finger.empty() || finger=="0" || finger=="1") {
         result.spoofVendingFinger=finger=="1";

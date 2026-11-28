@@ -7,7 +7,7 @@ use std::{fs, process::Command};
 
 pub const UPSTREAM: &str = "23ec56c2440c4fd1a5e893a23ef7861d6366a828";
 pub fn options(engine: &Engine) -> Result<Value> {
-    let mut result = json!({"enabled":false,"mode":"full","skipdelprop":false,"skippersistprop":false,"skipmatchdevice":false});
+    let mut result = json!({"enabled":false,"mode":"full","skipaddprop":false,"skipdelprop":false,"skippersistprop":false,"skipmatchdevice":false});
     let stored = files::json_file(&engine.data.join("options.json"))?;
     if !stored.is_object() {
         bail!("options.json must be an object");
@@ -15,6 +15,7 @@ pub fn options(engine: &Engine) -> Result<Value> {
     for key in [
         "enabled",
         "mode",
+        "skipaddprop",
         "skipdelprop",
         "skippersistprop",
         "skipmatchdevice",
@@ -25,6 +26,7 @@ pub fn options(engine: &Engine) -> Result<Value> {
     }
     for key in [
         "enabled",
+        "skipaddprop",
         "skipdelprop",
         "skippersistprop",
         "skipmatchdevice",
@@ -42,16 +44,21 @@ pub fn options(engine: &Engine) -> Result<Value> {
     Ok(result)
 }
 pub fn conflicts(engine: &Engine) -> Vec<String> {
-    ["playintegrityfix", "safetynet-fix"]
-        .into_iter()
-        .filter(|id| {
-            let path = engine.device(&format!("/data/adb/modules/{id}"));
-            path.join("module.prop").exists()
-                && !path.join("disable").exists()
-                && !path.join("remove").exists()
-        })
-        .map(str::to_owned)
-        .collect()
+    [
+        "playintegrityfix",
+        "playintegrityfork",
+        "safetynet-fix",
+        "integrity-box",
+    ]
+    .into_iter()
+    .filter(|id| {
+        let path = engine.device(&format!("/data/adb/modules/{id}"));
+        path.join("module.prop").exists()
+            && !path.join("disable").exists()
+            && !path.join("remove").exists()
+    })
+    .map(str::to_owned)
+    .collect()
 }
 pub fn run(engine: &Engine, operation: &str, input: Value) -> Result<Value> {
     match operation {
@@ -287,7 +294,7 @@ fn restore(engine: &Engine, input: &Value) -> Result<Value> {
 fn save_options(engine: &Engine, input: &Value) -> Result<Value> {
     if input["enabled"] == false {
         let result = crate::shutdown::stop(engine)?;
-        let mut opts = options(engine).unwrap_or_else(|_| json!({"enabled":false,"mode":"full","skipdelprop":false,"skippersistprop":false,"skipmatchdevice":false}));
+        let mut opts = options(engine).unwrap_or_else(|_| json!({"enabled":false,"mode":"full","skipaddprop":false,"skipdelprop":false,"skippersistprop":false,"skipmatchdevice":false}));
         opts["enabled"] = json!(false);
         return Ok(json!({"options":opts,"reboot_required":true,"shutdown":result}));
     }
@@ -304,6 +311,7 @@ fn save_options(engine: &Engine, input: &Value) -> Result<Value> {
     let mut opts = options(engine)?;
     for key in [
         "enabled",
+        "skipaddprop",
         "skipdelprop",
         "skippersistprop",
         "skipmatchdevice",
@@ -405,6 +413,7 @@ pub fn stage(engine: &Engine, phase: &str) -> Result<Value> {
     }
     files::private_dir(&engine.data)?;
     for (key, file) in [
+        ("skipaddprop", "skipaddprop"),
         ("skipdelprop", "skipdelprop"),
         ("skippersistprop", "skippersistprop"),
         ("skipmatchdevice", "skipmatchdevice"),

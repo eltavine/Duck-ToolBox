@@ -42,6 +42,7 @@ export function useIntegrity() {
   const options = ref<Options>({
     enabled: false,
     mode: "full",
+    skipaddprop: false,
     skipdelprop: false,
     skippersistprop: false,
     skipmatchdevice: false,
@@ -258,6 +259,7 @@ export function useIntegrity() {
       action(async () => {
         await integrityApi.options({
           mode: options.value.mode,
+          skipaddprop: options.value.skipaddprop,
           skipdelprop: options.value.skipdelprop,
           skippersistprop: options.value.skippersistprop,
           skipmatchdevice: options.value.skipmatchdevice,

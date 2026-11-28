@@ -66,6 +66,44 @@ resetprop_if_empty ro.boot.vbmeta.device_state locked
 ''', root)
     assert (root / "created").read_text() == "-n ro.boot.vbmeta.device_state locked"
 
+    # addprop_if_missing adds only truly absent properties, respects skipaddprop, and never overwrites existing ones.
+    run('''
+getprop() { printf '1'; }
+resetprop() {
+  if [ "$#" = 0 ]; then printf '[ro.existing.empty]: []\\n[ro.existing.val]: [34]\\n';
+  elif [ "$#" = 1 ]; then [ "$1" = "ro.existing.val" ] && printf '34';
+  else printf '%s\\n' "$*" >> "$PIF_ENGINE_DATA/added";
+  fi
+}
+. "$PIF_ENGINE_SCRIPTS/common_func.sh"
+addprop_if_missing ro.existing.val ""
+addprop_if_missing ro.existing.empty ""
+addprop_if_missing ro.board.first_api_level ""
+''', root)
+    assert (root / "added").read_text().splitlines() == ["-n ro.board.first_api_level "]
+    (root / "added").unlink()
+
+    (root / "skipaddprop").touch()
+    (root / "skippersistprop").touch()
+    (root / "custom.app_replace_list.txt").write_text("")
+    run('''
+getprop() { printf '1'; }
+resetprop() {
+  if [ "$#" = 0 ]; then :;
+  elif [ "$#" = 1 ]; then :;
+  else printf '%s\\n' "$*" >> "$PIF_ENGINE_DATA/skipped-add";
+  fi
+}
+ui_print() { :; }
+. "$PIF_ENGINE_SCRIPTS/post-fs-data.sh"
+''', root, PIF_ENGINE_MODE="full")
+    assert not (root / "skipped-add").exists() or not any(
+        "ro.board.first_api_level" in line for line in (root / "skipped-add").read_text().splitlines()
+    )
+    (root / "skipaddprop").unlink()
+    if (root / "skipped-add").exists():
+        (root / "skipped-add").unlink()
+
     # Validate the complete list before any whiteout or overlay operation.
     for invalid in ["/", "/system/", "/system/app", "/system/app/..", "/system/app/../*", "/system/overlay/*", "/system/overlay/config"]:
         (root / "custom.app_replace_list.txt").write_text(invalid + "\n")

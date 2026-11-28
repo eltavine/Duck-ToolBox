@@ -49,7 +49,7 @@ to the other and is usable from an ordinary root shell.
 | prepare | Preview content plus revision; durably saves a backup token before publication |
 | apply | Preview content plus revision and optional prepared backup token; atomic publication and backup token |
 | restore | backup token; refuses to overwrite a newer configuration |
-| options | enabled, mode (full/scripts-only), skipdelprop, skippersistprop, skipmatchdevice, app_replace_list |
+| options | enabled, mode (full/scripts-only), skipaddprop, skipdelprop, skippersistprop, skipmatchdevice, app_replace_list |
 | task-start | strong (default true), match_device, optional timeout_seconds (1–120, default 120); starts fingerprint generation |
 | task-status / task-cancel | id; returns state, bounded output and candidate preview |
 | restart | Restarts only DroidGuard and Play Store; reports each process result |
@@ -61,7 +61,8 @@ retain their result and a bounded log; downloaded working files are removed. HTT
 certificate validation and a bounded response body. A task's estimated expiry
 is upstream's heuristic, not proof of continued server acceptance.
 
-An enabled conflicting PIF/USNF module prevents this engine from injecting or
+An enabled conflicting PIF/USNF/Integrity-Box module (`playintegrityfix`, `playintegrityfork`,
+`safetynet-fix`, `integrity-box`) prevents this engine from injecting or
 running its property scripts. The engine does not uninstall other modules.
 ROM replacement paths require reboot. Only a single application/overlay entry under
 `/{system,product,system_ext,vendor,odm,oem}/{app,priv-app,overlay}/NAME` is accepted.
@@ -130,15 +131,17 @@ processes. GMS and Play Store use native JNI to write configured fields in
 `Build` and `Build.VERSION`. GMS accepts the same scalar types as the legacy
 path. The Play Store writes string fields and defaults to this mode when no
 fingerprint or SDK mode was selected. Explicit `spoofVendingBuild=1` gives Build
-mode priority, and `spoofVendingBuild=0` lets the legacy modes decide. Provider
+mode priority, and `spoofVendingBuild=0` lets the fingerprint/SDK modes decide
+(using native JNI without loading `classes.dex` while `fullInjection=1`, and
+clamping Android 16+ `Build.VERSION.SDK_INT_FULL` alongside `SDK_INT`). Provider
 and signature compatibility retain their Java initialization order when enabled.
 The companion supplies DEX only when a configured path uses it. Set `fullInjection=0` for the legacy
 Build and property paths. [KOW v4.9 behavioral reference](https://github.com/KOWX712/PlayIntegrityFix/releases/tag/v4.9-inject-s)
 
 In ARM64 GMS, property overrides use Device Faker's private property areas and
 patch existing keys. Exact configured keys take precedence over suffix rules,
-which take precedence over baseline values derived from the identity or fixed
-by the reference profile. A cloned area is a process-local snapshot. Readbacks
+which take precedence over baseline values derived from all 13 standard Build↔property
+identity pairs or fixed by the reference profile. A cloned area is a process-local snapshot. Readbacks
 count matching keys across the callback API and the direct API where Bionic
 supports the value length. Unsupported ABIs and private writes that apply no
 changes use the legacy callback with the configured property rules when changes

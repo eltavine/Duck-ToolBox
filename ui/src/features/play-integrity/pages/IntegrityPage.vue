@@ -412,6 +412,7 @@ function importFile(event: Event) {
             </Field>
             <Field
               v-for="item in [
+                ['skipaddprop', 'skipAdd'],
                 ['skipdelprop', 'skipDelete'],
                 ['skippersistprop', 'skipPersist'],
                 ['skipmatchdevice', 'skipMatch'],

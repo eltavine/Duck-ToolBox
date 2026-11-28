@@ -31,6 +31,7 @@
   "mode": "엔진 모드",
   "full": "전체 엔진",
   "scriptsOnly": "스크립트만",
+  "skipAdd": "누락된 속성 추가 건너뛰기",
   "skipDelete": "속성 삭제 건너뛰기",
   "skipPersist": "영구 속성 변경 건너뛰기",
   "skipMatch": "기기 일치 건너뛰기",
@@ -100,7 +101,12 @@
     "canary": "Canary는 상위 경험 규칙을 유지합니다. Pixel 10a는 API 35(주석상 실제 36), 알 수 없는 기기는 37, board API는 32입니다. 6주 만료일과 패치 대체값은 추정이며 Google 수락이나 인증서 유효 기간을 뜻하지 않습니다.",
     "vending_priority": "Play 스토어 SDK 호환 모드가 지문 재정의보다 우선합니다.",
     "vending_build_priority": "Play 스토어 Build 주입은 SDK 및 지문 모드보다 우선합니다.",
-    "pixel_patch_unknown": "Google 빌드 정보에 정확한 패치 날짜가 없어 후보에서 비워 둡니다."
+    "pixel_patch_unknown": "Google 빌드 정보에 정확한 패치 날짜가 없어 후보에서 비워 둡니다.",
+    "vending_sdk_side_effects": "Play 스토어 SDK 호환(<A13 상한)은 Play 스토어 탐색, 업데이트 또는 Google Wallet 오류를 유발할 수 있습니다. 문제 해결 시에만 사용하세요.",
+    "props_disabled": "Build 덮어쓰기가 켜져 있지만 시스템 속성 덮어쓰기가 꺼져 있어 GMS 내부에서 Build와 속성 값이 불일치합니다.",
+    "rkp_first_api": "초기 API 36 이상은 최신 서버 검사에서 RKP Keybox가 필요할 수 있습니다. 실제 통과 여부는 기기에서 확인해야 합니다.",
+    "patch_stale": "설정된 보안 패치 날짜가 12개월을 초과했습니다. Android 13+ Strong Integrity는 모든 파티션의 1년 이내 업데이트를 요구합니다.",
+    "invalid_patch": "설정된 보안 패치 필드가 유효한 YYYY-MM-DD 날짜가 아닙니다."
   },
   "strongHelp": "후보에 spoofProvider=0을 설정합니다. Build와 속성 패치 값을 일치시키며 판정 결과는 보장하지 않습니다.",
   "recoveryTitle": "설정 업데이트 중단",
@@ -309,7 +315,10 @@
       "property_lock": "부트로더 잠금(Android 속성)",
       "system_patch": "시스템 패치(속성)",
       "vendor_patch": "공급업체 패치(속성)",
-      "boot_patch": "부팅 이미지 패치(속성)"
+      "boot_patch": "부팅 이미지 패치(속성)",
+      "vendor_api_level": "Vendor API 레벨(속성)",
+      "tee_rkp_only": "TEE RKP 전용(속성)",
+      "strongbox_rkp_only": "StrongBox RKP 전용(속성)"
     },
     "attestation": {
       "title": "독립적인 Key Attestation 증거",
@@ -338,7 +347,8 @@
         "revoked": "취소됨",
         "suspended": "정지된"
       }
-    }
+    },
+    "rkpOnlyNotice": "이 기기는 TEE 또는 StrongBox에서 rkp_only가 활성화되어 있습니다. 정적 Keybox는 RKP 발급이나 백엔드 rkp_only 처리가 필요할 수 있습니다."
   },
   "guide": {
     "title": "규칙 및 근거",
@@ -347,9 +357,11 @@
     "officialTitle": "Google 공개 요구사항",
     "official": "Android 13 이상에서 Device는 하드웨어 기반 부팅 잠금 및 인증 OS를 요구합니다. Strong은 모든 파티션의 최근 1년 이내 업데이트도 요구합니다. 선택적 라벨은 요청 앱의 Play 라이선스에 영향을 받습니다. 출시 API는 현재 OS 버전과 다르며 로컬 검사로 서버 수락을 증명할 수 없습니다.",
     "communityTitle": "커뮤니티 관측",
-    "community": "2026년 10월에는 PIF를 끈 뒤 개선된 사례와 특정 설정의 성공 사례가 함께 보고되었고 PixelOS도 서버 변경을 보고했습니다. 구체적인 검사는 공개되지 않아 모든 Pixel 차단이나 API 32–35 통과 규칙은 확정할 수 없습니다.",
+    "community": "2026년 말 커뮤니티(PlayIntegrityFork v19, PIF Inject v4.9, PixelOS 등)에서는 속성 검증 강화, 신규 초기 API의 RKP Keybox 요구, 그리고 PIF 비활성화 또는 scripts-only로 개선된 사례가 보고되었습니다. 정확한 서버 규칙은 비공개입니다.",
     "canary": "Pixel Canary 후보를 가져옵니다. 새 후보가 기기에 더 적합하다는 보장은 없습니다. 생성은 미리보기만 준비하며 직접 적용하지 않습니다.",
-    "import": "가져온 설정 또는 사용자 설정 사용"
+    "import": "가져온 설정 또는 사용자 설정 사용",
+    "strongTitle": "하드웨어 증명 및 Strong 구성",
+    "strong": "커뮤니티 Strong 구성은 Keystore 백엔드(TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint)와 유효한 하드웨어 또는 RKP Keybox를 결합하고 system, vendor, boot 패치를 12개월 이내로 맞춥니다. 하드웨어 증명에서는 spoofProvider를 끄고, spoofVendingSdk는 임시 진단용으로만 사용하세요."
   },
   "pixel": {
     "title": "Pixel 지문 가져오기",
@@ -376,7 +388,15 @@
     "custom": "사용자 지정 Play 스토어 지문",
     "sdk": "SDK 호환 상한",
     "all": "세 가지 재정의 준비",
-    "draft": "변경은 초안에만 적용됩니다. 미리 보고 적용해야 저장됩니다."
+    "draft": "변경은 초안에만 적용됩니다. 미리 보고 적용해야 저장됩니다.",
+    "presets": "커뮤니티 Strong 및 호환 프리셋",
+    "preset": {
+      "strongFull": "A13+ Strong(전체 주입)",
+      "strongLegacy": "PIFork Strong(클래식)",
+      "basicProvider": "Keybox 없음(Basic / Provider)",
+      "legacySdk": "Play 스토어 <A13 SDK 호환"
+    },
+    "noPifHint": "최신 패치가 적용된 순정 인증 ROM에서는 PIF를 끄거나 scripts-only 모드로 두고 Keystore 백엔드만 사용할 수도 있습니다."
   },
   "activation": {
     "reboot": "설정이 저장되었습니다. 기기를 재부팅하세요. PI 프로세스 재시작으로는 완료되지 않습니다.",

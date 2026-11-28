@@ -174,6 +174,9 @@ const rows = computed(() => {
       [
         "product_first_api",
         "board_first_api",
+        "vendor_api_level",
+        "tee_rkp_only",
+        "strongbox_rkp_only",
         "kernel_verified_boot",
         "kernel_lock",
         "property_verified_boot",

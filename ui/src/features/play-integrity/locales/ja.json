@@ -31,6 +31,7 @@
   "mode": "エンジンモード",
   "full": "全機能",
   "scriptsOnly": "スクリプトのみ",
+  "skipAdd": "不足プロパティの追加をスキップ",
   "skipDelete": "プロパティ削除を省略",
   "skipPersist": "永続プロパティの変更を省略",
   "skipMatch": "端末の照合を省略",
@@ -100,7 +101,12 @@
     "canary": "Canary は上流の経験則を維持します。Pixel 10a は API 35（注記は実際 36）、未知の端末は 37、board API は 32。6週間の失効日とパッチ代替値は推定であり、Google の承認や証明書の有効期間ではありません。",
     "vending_priority": "Play ストアの SDK 互換モードが指紋の上書きより優先されます。",
     "vending_build_priority": "Play ストアの Build 注入は SDK とフィンガープリントのモードより優先されます。",
-    "pixel_patch_unknown": "Google のビルド情報に正確なパッチ日がないため、候補では未設定にします。"
+    "pixel_patch_unknown": "Google のビルド情報に正確なパッチ日がないため、候補では未設定にします。",
+    "vending_sdk_side_effects": "Play ストア SDK 互換（<A13 上限）は Play ストアの操作、更新、または Google Wallet に不具合を起こすことがあります。問題切り分け時のみ使用してください。",
+    "props_disabled": "Build 上書きが有効ですがシステムプロパティ上書きが無効です。GMS 内で Build とプロパティ読取値が不一致になります。",
+    "rkp_first_api": "初期 API レベル 36 以上は最近のサーバー検証で RKP 発行 Keybox が必要になる場合があります。実際の通過は実機確認が必要です。",
+    "patch_stale": "設定されたセキュリティパッチ日付が 12 か月以上前です。Android 13+ の Strong Integrity は全パーティションで 1 年以内の更新を必要とします。",
+    "invalid_patch": "設定されたセキュリティパッチ項目が有効な YYYY-MM-DD 日付ではありません。"
   },
   "strongHelp": "候補に spoofProvider=0 を設定します。Build とプロパティのパッチ値は対応させます。判定結果は保証されません。",
   "recoveryTitle": "設定更新が中断されました",
@@ -309,7 +315,10 @@
       "property_lock": "ブートローダー ロック (Android プロパティ)",
       "system_patch": "システムパッチ（プロパティ）",
       "vendor_patch": "ベンダーパッチ（プロパティ）",
-      "boot_patch": "ブートイメージパッチ（プロパティ）"
+      "boot_patch": "ブートイメージパッチ（プロパティ）",
+      "vendor_api_level": "Vendor API レベル（プロパティ）",
+      "tee_rkp_only": "TEE RKP 専用（プロパティ）",
+      "strongbox_rkp_only": "StrongBox RKP 専用（プロパティ）"
     },
     "attestation": {
       "title": "独立した Key Attestation の証拠",
@@ -338,7 +347,8 @@
         "revoked": "取り消されました",
         "suspended": "一時停止中"
       }
-    }
+    },
+    "rkpOnlyNotice": "この端末では TEE または StrongBox で rkp_only が有効です。静的 Keybox には RKP 発行またはバックエンド側の rkp_only 対応が必要な場合があります。"
   },
   "guide": {
     "title": "ルールと根拠",
@@ -347,9 +357,11 @@
     "officialTitle": "Google の公開要件",
     "official": "Android 13 以降の Device はハードウェアに裏付けられた起動ロックと認証 OS が必要です。Strong は全パーティションの過去 1 年以内の更新も必要です。任意ラベルは要求アプリの Play ライセンスに依存します。発売時 API と現在の OS は異なり、ローカル検査でサーバーの受理は証明できません。",
     "communityTitle": "コミュニティの観測",
-    "community": "2026 年 10 月には PIF 無効化による改善と特定構成での成功が報告され、PixelOS もサーバー側の変更を報告しました。詳細な判定は非公開であり、Pixel 全面禁止や API 32–35 での成功は確定していません。",
+    "community": "2026 年末のコミュニティ報告（PlayIntegrityFork v19、PIF Inject v4.9、PixelOS 等）ではプロパティ検証の強化、新初期 API での RKP Keybox 要件、PIF 無効化や scripts-only による改善例が報告されています。正確な判定基準は非公開です。",
     "canary": "Pixel Canary の候補を取得します。新しい候補が端末に適するとは限りません。生成後はプレビューのみで、直接適用しません。",
-    "import": "インポートまたは手動設定を使用"
+    "import": "インポートまたは手動設定を使用",
+    "strongTitle": "ハードウェア証明と Strong 構成",
+    "strong": "コミュニティの Strong 構成は Keystore バックエンド（TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint）と失効していないハードウェア／RKP Keybox を組み合わせ、system・vendor・boot の各パッチを 12 か月以内に揃えます。ハードウェア証明では spoofProvider を無効にし、spoofVendingSdk は一時的な確認に留めてください。"
   },
   "pixel": {
     "title": "Pixel フィンガープリント",
@@ -376,7 +388,15 @@
     "custom": "Play ストアのカスタム指紋",
     "sdk": "SDK 互換性の上限",
     "all": "3 項目の上書きを準備",
-    "draft": "変更は下書きです。プレビューして適用すると保存されます。"
+    "draft": "変更は下書きです。プレビューして適用すると保存されます。",
+    "presets": "Strong・互換プリセット",
+    "preset": {
+      "strongFull": "A13+ Strong（フル注入）",
+      "strongLegacy": "PIFork Strong（従来）",
+      "basicProvider": "Keybox なし（Basic／Provider）",
+      "legacySdk": "Play ストア <A13 SDK 互換"
+    },
+    "noPifHint": "公式認証済みで新しいパッチの純正 ROM では、PIF を無効化または scripts-only にして Keystore バックエンドのみを使う選択肢もあります。"
   },
   "activation": {
     "reboot": "設定を保存しました。端末を再起動してください。PI プロセスの再起動では代用できません。",

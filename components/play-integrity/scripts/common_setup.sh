@@ -89,6 +89,7 @@ if ! $SKIPPERSISTPROP; then
         persistprop persist.sys.pixelprops.pi false
         persistprop persist.sys.pp.gms false
         persistprop persist.sys.pp.finsky false
+        persistprop persist.sys.pp.vending false
     fi
 elif [ -f "$PIF_ENGINE_DATA/uninstall.sh" ]; then
     sh -e "$PIF_ENGINE_DATA/uninstall.sh" && rm -f "$PIF_ENGINE_DATA/uninstall.sh"

@@ -72,21 +72,48 @@ public final class EntryPointVending {
                 oldValue = field.getInt(null);
                 if (oldValue == targetSdk) {
                     if (verboseLogs > 2) LOG(String.format("[SDK_INT]: %d (unchanged)", oldValue));
-                    field.setAccessible(false);
-                    return;
-                }
-                try {
-                    setFieldNative(field.getDeclaringClass(), field, field.getType().getName(), targetSdk);
-                } catch (Exception e) {
-                    LOG("Native setField failed for SDK_INT: " + e);
+                } else {
+                    try {
+                        setFieldNative(field.getDeclaringClass(), field, field.getType().getName(), targetSdk);
+                    } catch (Exception e) {
+                        LOG("Native setField failed for SDK_INT: " + e);
+                    }
+                    LOG(String.format("[SDK_INT]: %d -> %d", oldValue, targetSdk));
                 }
                 field.setAccessible(false);
-                LOG(String.format("[SDK_INT]: %d -> %d", oldValue, targetSdk));
             } catch (NoSuchFieldException e) {
                 LOG("SDK_INT field not found: " + e);
             } catch (SecurityException | IllegalAccessException | IllegalArgumentException |
                      NullPointerException | ExceptionInInitializerError e) {
                 LOG("SDK_INT field not accessible: " + e);
+            }
+            // Android 16+ (AOSP Build.VERSION.SDK_INT_FULL = major * 100000 + minor).
+            try {
+                Field fullField = Build.VERSION.class.getDeclaredField("SDK_INT_FULL");
+                fullField.setAccessible(true);
+                try {
+                    Field accessFlagsField = Field.class.getDeclaredField("accessFlags");
+                    accessFlagsField.setAccessible(true);
+                    accessFlagsField.setInt(fullField, fullField.getModifiers() & ~java.lang.reflect.Modifier.FINAL);
+                } catch (NoSuchFieldException | IllegalAccessException e) {
+                    LOG("Couldn't modify accessFlags for SDK_INT_FULL: " + e);
+                }
+                int oldFull = fullField.getInt(null);
+                int targetFull = targetSdk * 100000;
+                if (oldFull > targetFull) {
+                    try {
+                        setFieldNative(fullField.getDeclaringClass(), fullField, fullField.getType().getName(), targetFull);
+                    } catch (Exception e) {
+                        LOG("Native setField failed for SDK_INT_FULL: " + e);
+                    }
+                    LOG(String.format("[SDK_INT_FULL]: %d -> %d", oldFull, targetFull));
+                }
+                fullField.setAccessible(false);
+            } catch (NoSuchFieldException ignored) {
+                // SDK_INT_FULL was introduced in Android 16 (API 36).
+            } catch (SecurityException | IllegalAccessException | IllegalArgumentException |
+                     NullPointerException | ExceptionInInitializerError e) {
+                LOG("SDK_INT_FULL field not accessible: " + e);
             }
         }
     }

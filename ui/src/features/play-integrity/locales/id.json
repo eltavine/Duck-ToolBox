@@ -31,6 +31,7 @@
   "mode": "Mode mesin",
   "full": "Mesin lengkap",
   "scriptsOnly": "Hanya skrip",
+  "skipAdd": "Lewati penambahan properti yang hilang",
   "skipDelete": "Lewati penghapusan properti",
   "skipPersist": "Lewati perubahan persisten",
   "skipMatch": "Lewati pencocokan perangkat",
@@ -100,7 +101,12 @@
     "canary": "Canary mempertahankan heuristik hulu: Pixel 10a memakai API 35 (catatan: aktual 36), perangkat tidak dikenal 37, board API 32. Enam minggu dan patch cadangan adalah perkiraan, bukan penerimaan Google atau masa berlaku sertifikat.",
     "vending_priority": "Kompatibilitas SDK Play Store mengesampingkan penggantian sidik jari.",
     "vending_build_priority": "Injeksi Build Play Store diutamakan daripada mode SDK dan sidik jari.",
-    "pixel_patch_unknown": "Metadata Google tidak memberikan tanggal patch yang tepat; kandidat membiarkannya kosong."
+    "pixel_patch_unknown": "Metadata Google tidak memberikan tanggal patch yang tepat; kandidat membiarkannya kosong.",
+    "vending_sdk_side_effects": "Kompatibilitas SDK Play Store (batas <A13) dapat mengganggu navigasi, pembaruan aplikasi, atau Google Wallet. Gunakan hanya untuk pemecahan masalah.",
+    "props_disabled": "Penggantian Build aktif sementara penggantian properti sistem nonaktif; field Build dan bacaan properti native akan berbeda di GMS.",
+    "rkp_first_api": "Level API awal 36 ke atas mungkin memerlukan keybox RKP pada pemeriksaan server terbaru; verifikasi tetap diperlukan di perangkat.",
+    "patch_stale": "Tanggal patch keamanan yang dikonfigurasi lebih dari 12 bulan. Strong Integrity Android 13+ mewajibkan pembaruan dalam setahun terakhir di semua partisi.",
+    "invalid_patch": "Field patch keamanan yang dikonfigurasi bukan tanggal kalender YYYY-MM-DD yang valid."
   },
   "strongHelp": "Mengatur spoofProvider=0 untuk kandidat ini. Nilai patch Build dan properti tetap selaras; hasil tidak dijamin.",
   "recoveryTitle": "Pembaruan konfigurasi terhenti",
@@ -309,7 +315,10 @@
       "property_lock": "Kunci bootloader (properti Android)",
       "system_patch": "Patch sistem (properti)",
       "vendor_patch": "Patch vendor (properti)",
-      "boot_patch": "Patch gambar boot (properti)"
+      "boot_patch": "Patch gambar boot (properti)",
+      "vendor_api_level": "Level Vendor API (properti)",
+      "tee_rkp_only": "TEE khusus RKP (properti)",
+      "strongbox_rkp_only": "StrongBox khusus RKP (properti)"
     },
     "attestation": {
       "title": "Bukti Key Attestation independen",
@@ -338,7 +347,8 @@
         "revoked": "Dicabut",
         "suspended": "Tergantung"
       }
-    }
+    },
+    "rkpOnlyNotice": "Perangkat melaporkan rkp_only aktif untuk TEE atau StrongBox. Keybox statis mungkin memerlukan provisi RKP atau penanganan rkp_only dari backend."
   },
   "guide": {
     "title": "Aturan dan referensi",
@@ -347,9 +357,11 @@
     "officialTitle": "Persyaratan publik Google",
     "official": "Pada Android 13+, Device memerlukan boot terkunci yang dibuktikan perangkat keras dan OS bersertifikasi. Strong juga memerlukan pembaruan dalam setahun terakhir di semua partisi. Label opsional bergantung pada lisensi Play aplikasi peminta. API peluncuran berbeda dari versi OS saat ini; pemeriksaan lokal tidak membuktikan penerimaan server.",
     "communityTitle": "Pengamatan komunitas",
-    "community": "Laporan Oktober 2026 mencakup perbaikan setelah PIF dimatikan dan keberhasilan konfigurasi tertentu. PixelOS juga melaporkan perubahan server. Pemeriksaan terperinci tidak dipublikasikan; pemblokiran semua Pixel atau kelulusan API 32–35 belum terbukti.",
+    "community": "Laporan akhir 2026 (PlayIntegrityFork v19, PIF Inject v4.9, dan PixelOS) mencatat pemeriksaan properti lebih ketat, tekanan keybox RKP pada API awal baru, serta kasus saat menonaktifkan PIF atau memakai scripts-only memberi hasil lebih baik. Aturan server pastinya tidak dipublikasikan.",
     "canary": "Mengunduh kandidat Pixel Canary. Lebih baru belum tentu lebih sesuai untuk perangkat. Pembuatan hanya menyiapkan pratinjau.",
-    "import": "Gunakan konfigurasi impor atau kustom"
+    "import": "Gunakan konfigurasi impor atau kustom",
+    "strongTitle": "Atestasi perangkat keras & konfigurasi Strong",
+    "strong": "Konfigurasi Strong memadukan backend keystore (TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint) dan keybox perangkat keras atau RKP yang valid dengan patch system, vendor, dan boot dalam 12 bulan. Matikan spoofProvider dan gunakan spoofVendingSdk hanya sementara."
   },
   "pixel": {
     "title": "Sidik jari Pixel",
@@ -376,7 +388,15 @@
     "custom": "Sidik jari Play Store khusus",
     "sdk": "Batas kompatibilitas SDK",
     "all": "Siapkan ketiga penggantian",
-    "draft": "Perubahan hanya pada draf. Tinjau dan terapkan untuk menyimpan."
+    "draft": "Perubahan hanya pada draf. Tinjau dan terapkan untuk menyimpan.",
+    "presets": "Preset Strong & kompatibilitas",
+    "preset": {
+      "strongFull": "A13+ Strong (Injeksi penuh)",
+      "strongLegacy": "PIFork Strong (Klasik)",
+      "basicProvider": "Tanpa keybox (Basic / Provider)",
+      "legacySdk": "Play Store <A13 SDK"
+    },
+    "noPifHint": "Pada ROM bawaan bersertifikat dengan patch terbaru, Anda juga dapat menonaktifkan PIF atau memakai scripts-only dan hanya mengandalkan backend keystore."
   },
   "activation": {
     "reboot": "Konfigurasi disimpan. Mulai ulang perangkat; memulai ulang proses PI tidak cukup.",

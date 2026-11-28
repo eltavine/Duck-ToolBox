@@ -18,6 +18,9 @@
 #ifndef PIF_DATA_DIR
 #define PIF_DATA_DIR "/data/adb/play-integrity"
 #endif
+#ifndef PIF_MODULES_DIR
+#define PIF_MODULES_DIR "/data/adb/modules"
+#endif
 namespace pif {
 bool transfer(int fd, void *buffer, size_t size, bool writing, Deadline deadline) {
     const int flags = fcntl(fd, F_GETFL);
@@ -63,15 +66,15 @@ static bool active() {
     }
     if (access(PIF_MODULE_DIR "/../disable", F_OK) == 0
         || access(PIF_MODULE_DIR "/../remove", F_OK) == 0) return false;
-    for (const auto *id : {"playintegrityfix", "safetynet-fix"}) {
-        auto path = std::string("/data/adb/modules/") + id;
+    for (const auto *id : {"playintegrityfix", "playintegrityfork", "safetynet-fix", "integrity-box"}) {
+        auto path = std::string(PIF_MODULES_DIR "/") + id;
         if (access((path + "/module.prop").c_str(), F_OK) == 0 && access((path + "/disable").c_str(), F_OK) != 0 && access((path + "/remove").c_str(), F_OK) != 0) return false;
     }
     const auto bytes = file(PIF_DATA_DIR "/options.json", max_config);
     if (bytes.empty()) return false;
     const auto opts = nlohmann::json::parse(bytes.begin(), bytes.end(), nullptr, false);
     if (!opts.is_object()) return false;
-    for (const auto *key : {"skipdelprop", "skippersistprop", "skipmatchdevice"}) {
+    for (const auto *key : {"skipaddprop", "skipdelprop", "skippersistprop", "skipmatchdevice"}) {
         if (opts.contains(key) && !opts[key].is_boolean()) return false;
     }
     if (!opts.contains("enabled") || !opts["enabled"].is_boolean() || !opts["enabled"].get<bool>()) return false;

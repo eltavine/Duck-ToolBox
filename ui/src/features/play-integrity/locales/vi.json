@@ -31,6 +31,7 @@
   "mode": "Chế độ bộ máy",
   "full": "Đầy đủ",
   "scriptsOnly": "Chỉ tập lệnh",
+  "skipAdd": "Bỏ qua việc thêm thuộc tính bị thiếu",
   "skipDelete": "Bỏ qua xóa thuộc tính",
   "skipPersist": "Bỏ qua thay đổi lâu dài",
   "skipMatch": "Bỏ qua khớp thiết bị",
@@ -100,7 +101,12 @@
     "canary": "Canary giữ kinh nghiệm thượng nguồn: Pixel 10a dùng API 35 (ghi chú thực tế 36), máy chưa biết dùng 37, board API 32. Sáu tuần và mức vá dự phòng là ước tính, không phải sự chấp nhận của Google hay hạn chứng chỉ.",
     "vending_priority": "Tương thích SDK của Play Store được ưu tiên hơn ghi đè dấu vân tay.",
     "vending_build_priority": "Chèn Build của Cửa hàng Play được ưu tiên hơn chế độ SDK và dấu vân tay.",
-    "pixel_patch_unknown": "Dữ liệu Google không cung cấp ngày bản vá chính xác; cấu hình đề xuất để trống ngày."
+    "pixel_patch_unknown": "Dữ liệu Google không cung cấp ngày bản vá chính xác; cấu hình đề xuất để trống ngày.",
+    "vending_sdk_side_effects": "Tương thích SDK Play Store (giới hạn <A13) có thể làm lỗi điều hướng, cập nhật ứng dụng hoặc Google Wallet. Chỉ dùng khi gỡ lỗi.",
+    "props_disabled": "Ghi đè Build đang bật trong khi ghi đè thuộc tính hệ thống bị tắt; Build và thuộc tính gốc sẽ lệch nhau trong GMS.",
+    "rkp_first_api": "API xuất xưởng từ 36 trở lên có thể cần keybox RKP theo các kiểm tra máy chủ gần đây; cần xác minh trên thiết bị thật.",
+    "patch_stale": "Ngày bản vá bảo mật đã cấu hình cũ hơn 12 tháng. Android 13+ Strong Integrity yêu cầu cập nhật trong vòng một năm trên mọi phân vùng.",
+    "invalid_patch": "Một trường bản vá bảo mật không phải ngày hợp lệ theo định dạng YYYY-MM-DD."
   },
   "strongHelp": "Đặt spoofProvider=0 cho ứng viên. Giữ mức vá Build và thuộc tính nhất quán; không bảo đảm kết quả.",
   "recoveryTitle": "Cập nhật cấu hình bị gián đoạn",
@@ -309,7 +315,10 @@
       "property_lock": "Khóa bootloader (thuộc tính Android)",
       "system_patch": "Bản vá hệ thống (thuộc tính)",
       "vendor_patch": "Bản vá của nhà cung cấp (tài sản)",
-      "boot_patch": "Bản vá hình ảnh khởi động (thuộc tính)"
+      "boot_patch": "Bản vá hình ảnh khởi động (thuộc tính)",
+      "vendor_api_level": "Mức Vendor API (thuộc tính)",
+      "tee_rkp_only": "TEE chỉ RKP (thuộc tính)",
+      "strongbox_rkp_only": "StrongBox chỉ RKP (thuộc tính)"
     },
     "attestation": {
       "title": "Bằng chứng Key Attestation độc lập",
@@ -338,7 +347,8 @@
         "revoked": "Đã thu hồi",
         "suspended": "Cấm"
       }
-    }
+    },
+    "rkpOnlyNotice": "Thiết bị báo rkp_only đang bật cho TEE hoặc StrongBox. Keybox tĩnh có thể cần cấp phát RKP hoặc xử lý rkp_only từ backend."
   },
   "guide": {
     "title": "Quy tắc và nguồn",
@@ -347,9 +357,11 @@
     "officialTitle": "Yêu cầu công khai của Google",
     "official": "Trên Android 13+, Device yêu cầu bằng chứng phần cứng về khởi động bị khóa và hệ điều hành được chứng nhận. Strong còn yêu cầu cập nhật trong vòng một năm cho mọi phân vùng. Nhãn tùy chọn phụ thuộc giấy phép Play của ứng dụng yêu cầu. API ra mắt khác phiên bản OS hiện tại; kiểm tra cục bộ không chứng minh máy chủ chấp nhận.",
     "communityTitle": "Quan sát cộng đồng",
-    "community": "Tháng 10/2026 có báo cáo cải thiện sau khi tắt PIF và thành công với một số cấu hình. PixelOS cũng báo cáo thay đổi phía máy chủ. Các phép kiểm tra cụ thể chưa công khai; chưa thể kết luận chặn mọi Pixel hay API 32–35 luôn đạt.",
+    "community": "Báo cáo cuối năm 2026 (PlayIntegrityFork v19, PIF Inject v4.9 và PixelOS) ghi nhận kiểm tra thuộc tính chặt hơn, yêu cầu RKP keybox với API xuất xưởng mới và trường hợp tắt PIF hoặc dùng scripts-only cho kết quả tốt hơn. Quy tắc máy chủ chính xác không được công bố.",
     "canary": "Tải cấu hình ứng viên Pixel Canary. Mới hơn không nhất thiết phù hợp thiết bị hơn. Chỉ tạo bản xem trước, không áp dụng trực tiếp.",
-    "import": "Dùng cấu hình nhập hoặc tùy chỉnh"
+    "import": "Dùng cấu hình nhập hoặc tùy chỉnh",
+    "strongTitle": "Chứng thực phần cứng & cấu hình Strong",
+    "strong": "Cấu hình Strong kết hợp backend keystore (TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint) và keybox phần cứng hoặc RKP còn hiệu lực cùng ngày vá system, vendor, boot trong vòng 12 tháng. Tắt spoofProvider và chỉ bật tạm spoofVendingSdk khi cần gỡ lỗi."
   },
   "pixel": {
     "title": "Dấu vân tay Pixel",
@@ -376,7 +388,15 @@
     "custom": "Dấu vân tay Play Store tùy chỉnh",
     "sdk": "Giới hạn tương thích SDK",
     "all": "Chuẩn bị cả ba mục ghi đè",
-    "draft": "Thay đổi chỉ áp dụng cho bản nháp. Xem trước và áp dụng để lưu."
+    "draft": "Thay đổi chỉ áp dụng cho bản nháp. Xem trước và áp dụng để lưu.",
+    "presets": "Cấu hình mẫu Strong & tương thích",
+    "preset": {
+      "strongFull": "A13+ Strong (Tiêm đầy đủ)",
+      "strongLegacy": "PIFork Strong (Cổ điển)",
+      "basicProvider": "Không keybox (Basic / Provider)",
+      "legacySdk": "Play Store <A13 SDK"
+    },
+    "noPifHint": "Trên ROM gốc được chứng nhận có bản vá mới, bạn cũng có thể tắt PIF hoặc dùng scripts-only và chỉ dựa vào backend keystore."
   },
   "activation": {
     "reboot": "Đã lưu cấu hình. Hãy khởi động lại thiết bị; khởi động lại tiến trình PI là chưa đủ.",

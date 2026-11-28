@@ -5,6 +5,20 @@
 # A separate stop gate remains usable even when configuration files are invalid.
 . "$PIF_ENGINE_SCRIPTS/power.sh"
 
+SKIPADDPROP=false
+[ -f "$PIF_ENGINE_DATA/skipaddprop" ] && SKIPADDPROP=true
+
+# addprop_if_missing <prop name> <value>
+addprop_if_missing() {
+    pif_running || return 0
+    local NAME="$1"
+    local VALUE="$2"
+
+    if [ -z "$(resetprop "$NAME")" ] && ! resetprop | grep -Fq "[$NAME]:"; then
+        resetprop -n "$NAME" "$VALUE"
+    fi
+}
+
 SKIPDELPROP=false
 [ -f "$PIF_ENGINE_DATA/skipdelprop" ] && SKIPDELPROP=true
 

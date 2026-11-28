@@ -31,6 +31,7 @@
   "mode": "Engine-Modus",
   "full": "Vollständige Engine",
   "scriptsOnly": "Nur Skripte",
+  "skipAdd": "Hinzufügen fehlender Eigenschaften überspringen",
   "skipDelete": "Löschen von Eigenschaften überspringen",
   "skipPersist": "Persistente Änderungen überspringen",
   "skipMatch": "Geräteabgleich überspringen",
@@ -100,7 +101,12 @@
     "canary": "Canary behält Upstream-Heuristiken: Pixel 10a nutzt API 35 (laut Hinweis tatsächlich 36), unbekannte Geräte 37, board API 32. Sechs Wochen und Ersatz-Patchwerte sind Schätzungen, keine Google-Zusage oder Zertifikatsgültigkeit.",
     "vending_priority": "SDK-Kompatibilität des Play Store hat Vorrang vor dem Fingerprint.",
     "vending_build_priority": "Die Build-Injektion im Play Store hat Vorrang vor dem SDK- und Fingerabdruckmodus.",
-    "pixel_patch_unknown": "Google-Build-Daten enthalten kein genaues Patchdatum; der Kandidat lässt es frei."
+    "pixel_patch_unknown": "Google-Build-Daten enthalten kein genaues Patchdatum; der Kandidat lässt es frei.",
+    "vending_sdk_side_effects": "Die Play-Store-SDK-Kompatibilität (<A13-Obergrenze) kann Navigation, App-Updates oder Google Wallet stören. Nur zur Fehlersuche verwenden.",
+    "props_disabled": "Build-Überschreibung ist aktiv, während Systemeigenschaften deaktiviert sind; Build-Felder und native Eigenschaften weichen in GMS ab.",
+    "rkp_first_api": "Erst-API-Level 36 und höher kann unter neueren Serverprüfungen eine RKP-Keybox erfordern; echte Akzeptanz muss am Gerät geprüft werden.",
+    "patch_stale": "Ein konfiguriertes Sicherheitspatch-Datum ist älter als 12 Monate. Strong Integrity ab Android 13 erfordert Updates innerhalb eines Jahres auf allen Partitionen.",
+    "invalid_patch": "Ein konfiguriertes Sicherheitspatch-Feld ist kein gültiges Datum im Format YYYY-MM-DD."
   },
   "strongHelp": "Setzt spoofProvider=0 für diesen Kandidaten. Build- und Eigenschafts-Patchwerte bleiben gleich; kein Urteil wird garantiert.",
   "recoveryTitle": "Konfigurationsänderung unterbrochen",
@@ -309,7 +315,10 @@
       "property_lock": "Bootloader-Sperre (Android-Eigenschaft)",
       "system_patch": "Systempatch (Eigenschaft)",
       "vendor_patch": "Hersteller-Patch (Eigenschaft)",
-      "boot_patch": "Boot-Image-Patch (Eigenschaft)"
+      "boot_patch": "Boot-Image-Patch (Eigenschaft)",
+      "vendor_api_level": "Vendor-API-Level (Eigenschaft)",
+      "tee_rkp_only": "TEE nur RKP (Eigenschaft)",
+      "strongbox_rkp_only": "StrongBox nur RKP (Eigenschaft)"
     },
     "attestation": {
       "title": "Unabhängiger Key Attestation-Beweis",
@@ -338,7 +347,8 @@
         "revoked": "Widerrufen",
         "suspended": "Ausgesetzt"
       }
-    }
+    },
+    "rkpOnlyNotice": "Dieses Gerät meldet rkp_only für TEE oder StrongBox. Statische Keyboxes erfordern möglicherweise RKP-Provisionierung oder rkp_only-Handling im Backend."
   },
   "guide": {
     "title": "Regeln und Quellen",
@@ -347,9 +357,11 @@
     "officialTitle": "Öffentliche Google-Anforderungen",
     "official": "Unter Android 13+ erfordert Device hardwaregestützt gesperrtes Booten und ein zertifiziertes OS. Strong erfordert zudem Updates innerhalb des letzten Jahres auf allen Partitionen. Optionale Labels hängen von der Play-Lizenz der anfragenden App ab. Die Auslieferungs-API ist nicht die aktuelle OS-Version; lokale Prüfungen belegen keine Serverakzeptanz.",
     "communityTitle": "Beobachtungen der Community",
-    "community": "Im Oktober 2026 wurden Verbesserungen ohne PIF und Erfolge mit einzelnen Konfigurationen gemeldet. Auch PixelOS meldete eine Serveränderung. Die genauen Prüfungen sind unbekannt; eine allgemeine Pixel-Sperre oder Erfolgsgarantie für API 32–35 ist nicht belegt.",
+    "community": "Berichte von Ende 2026 (PlayIntegrityFork v19, PIF Inject v4.9 und PixelOS) zeigen strengere Eigenschaftsprüfungen, RKP-Keybox-Anforderungen bei neueren Erst-APIs sowie Fälle, in denen das Deaktivieren von PIF oder scripts-only hilft. Die genauen Serverregeln sind nicht öffentlich.",
     "canary": "Lädt einen Pixel-Canary-Kandidaten. Neuer bedeutet nicht unbedingt besser geeignet. Die Erstellung bereitet nur eine Vorschau vor.",
-    "import": "Importierte oder eigene Konfiguration verwenden"
+    "import": "Importierte oder eigene Konfiguration verwenden",
+    "strongTitle": "Hardware-Attestierung & Strong-Setups",
+    "strong": "Community-Strong-Setups kombinieren ein Keystore-Backend (TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint) und eine gültige Hardware- oder RKP-Keybox mit abgestimmten System-, Vendor- und Boot-Patches (<12 Monate). spoofProvider deaktiviert lassen und spoofVendingSdk nur kurzzeitig nutzen."
   },
   "pixel": {
     "title": "Pixel-Fingerprints",
@@ -376,7 +388,15 @@
     "custom": "Eigener Play-Store-Fingerprint",
     "sdk": "SDK-Kompatibilitätsgrenze",
     "all": "Alle drei Überschreibungen vorbereiten",
-    "draft": "Änderungen gelten für den Entwurf. Vor dem Speichern prüfen und anwenden."
+    "draft": "Änderungen gelten für den Entwurf. Vor dem Speichern prüfen und anwenden.",
+    "presets": "Strong- & Kompatibilitäts-Vorlagen",
+    "preset": {
+      "strongFull": "A13+ Strong (Vollinjektion)",
+      "strongLegacy": "PIFork Strong (Klassisch)",
+      "basicProvider": "Ohne Keybox (Basic / Provider)",
+      "legacySdk": "Play Store <A13 SDK-Fallback"
+    },
+    "noPifHint": "Auf zertifizierten Stock-ROMs mit aktuellen Patches lässt sich PIF auch deaktivieren oder im scripts-only-Modus nur mit dem Keystore-Backend nutzen."
   },
   "activation": {
     "reboot": "Gespeichert. Gerät neu starten. Ein Neustart der PI-Prozesse reicht hierfür nicht aus.",

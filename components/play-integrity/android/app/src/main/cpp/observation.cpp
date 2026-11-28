@@ -135,13 +135,13 @@ void observe(JNIEnv *env,const std::string &raw,const std::string &process,
         auto type=env->FindClass(version?"android/os/Build$VERSION":"android/os/Build");
         if(error(env)||!type) continue;
         auto field=env->GetStaticFieldID(type,key,"Ljava/lang/String;");
-        if(error(env)||!field) continue;
+        if(error(env)||!field) {env->DeleteLocalRef(type);continue;}
         auto value=static_cast<jstring>(env->GetStaticObjectField(type,field));
-        if(error(env)) continue;
+        if(error(env)) {env->DeleteLocalRef(type);continue;}
         includeField(build,buildBudget,key,utf8(env,value));
         env->DeleteLocalRef(type); if(value) env->DeleteLocalRef(value);
     }
-    for(const auto *key:{"ro.product.first_api_level","ro.build.version.sdk","ro.build.fingerprint","ro.build.version.security_patch","ro.product.model","ro.product.brand","ro.product.manufacturer","ro.product.name","ro.product.device","ro.build.id","ro.build.version.release","ro.build.version.incremental","ro.build.type","ro.build.tags"}) {
+    for(const auto *key:{"ro.product.first_api_level","ro.board.first_api_level","ro.build.version.sdk","ro.build.fingerprint","ro.build.version.security_patch","ro.product.model","ro.product.brand","ro.product.manufacturer","ro.product.name","ro.product.device","ro.build.id","ro.build.version.release","ro.build.version.incremental","ro.build.type","ro.build.tags"}) {
         if(const auto *info=__system_property_find(key)) {
             struct Reading { std::string value; uint32_t serial = 0; } reading;
             __system_property_read_callback(info,[](void *cookie,const char *,const char *text,uint32_t serial) {

@@ -31,6 +31,7 @@
   "mode": "Modo del motor",
   "full": "Motor completo",
   "scriptsOnly": "Solo scripts",
+  "skipAdd": "Omitir adición de propiedades faltantes",
   "skipDelete": "Omitir eliminación de propiedades",
   "skipPersist": "Omitir cambios persistentes",
   "skipMatch": "Omitir coincidencia del dispositivo",
@@ -100,7 +101,12 @@
     "canary": "Canary conserva heurísticas originales: Pixel 10a usa API 35 (nota: real 36), dispositivos desconocidos 37, board API 32. Las seis semanas y el parche alternativo son estimaciones, no aceptación de Google ni vigencia de certificados.",
     "vending_priority": "La compatibilidad SDK de Play Store tiene prioridad sobre la huella.",
     "vending_build_priority": "La inyección Build de Play Store tiene prioridad sobre los modos SDK y huella.",
-    "pixel_patch_unknown": "Los datos de Google no indican la fecha exacta del parche; el candidato la deja sin establecer."
+    "pixel_patch_unknown": "Los datos de Google no indican la fecha exacta del parche; el candidato la deja sin establecer.",
+    "vending_sdk_side_effects": "La compatibilidad SDK de Play Store (límite <A13) puede romper la navegación, las actualizaciones o Google Wallet. Úsala solo para diagnóstico.",
+    "props_disabled": "La sustitución de Build está activa mientras la de propiedades del sistema está desactivada; Build y las propiedades nativas diferirán en GMS.",
+    "rkp_first_api": "El nivel de API inicial 36 o superior puede requerir un keybox RKP bajo comprobaciones recientes del servidor; verifícalo en el dispositivo.",
+    "patch_stale": "Una fecha de parche de seguridad configurada tiene más de 12 meses. Strong Integrity en Android 13+ exige parches de menos de un año en todas las particiones.",
+    "invalid_patch": "Un campo de parche de seguridad configurado no es una fecha válida YYYY-MM-DD."
   },
   "strongHelp": "Establece spoofProvider=0 para el candidato. Conserva valores de parche coherentes entre Build y propiedad; no garantiza resultados.",
   "recoveryTitle": "Actualización de configuración interrumpida",
@@ -309,7 +315,10 @@
       "property_lock": "Bloqueo del gestor de arranque (propiedad de Android)",
       "system_patch": "Parche del sistema (propiedad)",
       "vendor_patch": "Parche de proveedor (propiedad)",
-      "boot_patch": "Parche de imagen de arranque (propiedad)"
+      "boot_patch": "Parche de imagen de arranque (propiedad)",
+      "vendor_api_level": "Nivel de API vendor (propiedad)",
+      "tee_rkp_only": "TEE solo RKP (propiedad)",
+      "strongbox_rkp_only": "StrongBox solo RKP (propiedad)"
     },
     "attestation": {
       "title": "Evidencia independiente Key Attestation",
@@ -338,7 +347,8 @@
         "revoked": "Revocado",
         "suspended": "Suspendido"
       }
-    }
+    },
+    "rkpOnlyNotice": "Este dispositivo informa rkp_only activado en TEE o StrongBox. Los keybox estáticos pueden requerir aprovisionamiento RKP o manejo de rkp_only en el backend."
   },
   "guide": {
     "title": "Reglas y referencias",
@@ -347,9 +357,11 @@
     "officialTitle": "Requisitos públicos de Google",
     "official": "En Android 13+, Device requiere arranque bloqueado respaldado por hardware y un SO certificado. Strong también requiere actualizaciones del último año en todas las particiones. Las etiquetas opcionales dependen de la licencia Play de la aplicación. La API de lanzamiento difiere del SO actual; las comprobaciones locales no prueban la aceptación del servidor.",
     "communityTitle": "Observaciones de la comunidad",
-    "community": "En octubre de 2026 se informaron mejoras al desactivar PIF y éxitos con ciertas configuraciones. PixelOS también comunicó un cambio del servidor. Las comprobaciones exactas no son públicas; no se ha demostrado un bloqueo universal de Pixel ni éxito garantizado con API 32–35.",
+    "community": "Los informes de finales de 2026 (PlayIntegrityFork v19, PIF Inject v4.9 y PixelOS) señalan comprobaciones de propiedades más estrictas, presión por keybox RKP en APIs iniciales nuevas y casos donde desactivar PIF o usar scripts-only mejora el resultado. Las reglas exactas del servidor no son públicas.",
     "canary": "Descarga un candidato Pixel Canary. Más reciente no significa más adecuado para tu dispositivo. Solo prepara una vista previa.",
-    "import": "Usar una configuración importada o personalizada"
+    "import": "Usar una configuración importada o personalizada",
+    "strongTitle": "Atestación de hardware y configuraciones Strong",
+    "strong": "Las configuraciones Strong combinan un backend de keystore (TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint) y un keybox de hardware o RKP no revocado con parches alineados de system, vendor y boot de menos de 12 meses. Mantén spoofProvider desactivado y usa spoofVendingSdk solo temporalmente."
   },
   "pixel": {
     "title": "Huellas Pixel",
@@ -376,7 +388,15 @@
     "custom": "Huella personalizada de Play Store",
     "sdk": "Límite de compatibilidad SDK",
     "all": "Preparar las tres sustituciones",
-    "draft": "Los cambios afectan al borrador. Revisa y aplica para guardar."
+    "draft": "Los cambios afectan al borrador. Revisa y aplica para guardar.",
+    "presets": "Preajustes Strong y de compatibilidad",
+    "preset": {
+      "strongFull": "A13+ Strong (Inyección completa)",
+      "strongLegacy": "PIFork Strong (Clásico)",
+      "basicProvider": "Sin keybox (Basic / Provider)",
+      "legacySdk": "Play Store SDK <A13"
+    },
+    "noPifHint": "En ROMs de fábrica certificadas con parches recientes, también puedes desactivar PIF o usar solo scripts y confiar únicamente en el backend de keystore."
   },
   "activation": {
     "reboot": "Configuración guardada. Reinicia el dispositivo; reiniciar los procesos PI no basta.",

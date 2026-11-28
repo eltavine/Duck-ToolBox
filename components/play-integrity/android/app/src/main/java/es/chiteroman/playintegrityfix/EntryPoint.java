@@ -102,6 +102,10 @@ public final class EntryPoint {
 
         try {
             Provider provider = Security.getProvider(KEYSTORE);
+            if (provider == null) {
+                LOG("Couldn't find AndroidKeyStore provider");
+                return;
+            }
             KeyStore keyStore = KeyStore.getInstance(KEYSTORE);
 
             Field f = keyStore.getClass().getDeclaredField("keyStoreSpi");
@@ -139,7 +143,14 @@ public final class EntryPoint {
         try {
             Field creatorField = findField(PackageInfo.class, "CREATOR");
             creatorField.setAccessible(true);
-            creatorField.set(null, customCreator);
+            try {
+                Field accessFlagsField = Field.class.getDeclaredField("accessFlags");
+                accessFlagsField.setAccessible(true);
+                accessFlagsField.setInt(creatorField, creatorField.getModifiers() & ~java.lang.reflect.Modifier.FINAL);
+            } catch (NoSuchFieldException | IllegalAccessException e) {
+                LOG("Couldn't modify accessFlags for CREATOR: " + e);
+            }
+            setFieldNative(creatorField.getDeclaringClass(), creatorField, creatorField.getType().getName(), customCreator);
         } catch (Exception e) {
             LOG("Couldn't replace PackageInfoCreator: " + e);
         }
@@ -152,8 +163,10 @@ public final class EntryPoint {
             Field cacheField = findField(PackageManager.class, "sPackageInfoCache");
             cacheField.setAccessible(true);
             Object cache = cacheField.get(null);
-            Method clearMethod = cache.getClass().getMethod("clear");
-            clearMethod.invoke(cache);
+            if (cache != null) {
+                Method clearMethod = cache.getClass().getMethod("clear");
+                clearMethod.invoke(cache);
+            }
         } catch (Exception e) {
             LOG("Couldn't clear PackageInfoCache: " + e);
         }
@@ -162,7 +175,7 @@ public final class EntryPoint {
             Field creatorsField = findField(Parcel.class, "mCreators");
             creatorsField.setAccessible(true);
             Map<?, ?> mCreators = (Map<?, ?>) creatorsField.get(null);
-            mCreators.clear();
+            if (mCreators != null) mCreators.clear();
         } catch (Exception e) {
             LOG("Couldn't clear Parcel mCreators: " + e);
         }
@@ -171,13 +184,14 @@ public final class EntryPoint {
             Field creatorsField = findField(Parcel.class, "sPairedCreators");
             creatorsField.setAccessible(true);
             Map<?, ?> sPairedCreators = (Map<?, ?>) creatorsField.get(null);
-            sPairedCreators.clear();
+            if (sPairedCreators != null) sPairedCreators.clear();
         } catch (Exception e) {
             LOG("Couldn't clear Parcel sPairedCreators: " + e);
         }
     }
 
     private static Field findField(Class<?> currentClass, String fieldName) throws NoSuchFieldException {
+        Class<?> origin = currentClass;
         while (currentClass != null && !currentClass.equals(Object.class)) {
             try {
                 return currentClass.getDeclaredField(fieldName);
@@ -185,7 +199,7 @@ public final class EntryPoint {
                 currentClass = currentClass.getSuperclass();
             }
         }
-        throw new NoSuchFieldException("Field '" + fieldName + "' not found in class hierarchy of " + currentClass.getName());
+        throw new NoSuchFieldException("Field '" + fieldName + "' not found in class hierarchy of " + (origin != null ? origin.getName() : "null"));
     }
 
     private static boolean classContainsField(Class className, String fieldName) {

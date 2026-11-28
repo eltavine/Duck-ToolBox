@@ -8,6 +8,9 @@ const fields = [
   "system_sdk",
   "product_first_api",
   "board_first_api",
+  "vendor_api_level",
+  "tee_rkp_only",
+  "strongbox_rkp_only",
   "kernel_verified_boot",
   "kernel_lock",
   "property_verified_boot",
@@ -16,6 +19,7 @@ const fields = [
   "vendor_patch",
   "boot_patch",
 ] as const
+const isEnabled = (value: string | null | undefined) => value === "true" || value === "1"
 </script>
 
 <template>
@@ -25,6 +29,13 @@ const fields = [
       <dd dir="ltr" class="break-all">{{ evidence[field] ?? t("history.contextUnknown") }}</dd>
     </template>
   </dl>
+  <p
+    v-if="isEnabled(evidence.tee_rkp_only) || isEnabled(evidence.strongbox_rkp_only)"
+    class="mt-2 text-sm"
+    role="status"
+  >
+    {{ t("evidence.rkpOnlyNotice") }}
+  </p>
   <p
     v-if="
       (evidence.kernel_lock &&

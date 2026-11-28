@@ -92,12 +92,15 @@ pub fn parse(raw: &str, format: &str) -> Result<Entries> {
     }
     for (key, value) in &mut entries {
         if BOOLEAN_FLAGS.contains(&key.as_str())
-            || matches!(key.as_str(), "spoofVendingSdk" | "DEBUG")
+            || matches!(
+                key.as_str(),
+                "spoofVendingFinger" | "spoofVendingSdk" | "DEBUG"
+            )
         {
-            match value.as_str() {
-                "true" => *value = "1".into(),
-                "false" => *value = "0".into(),
-                _ => {}
+            if value.eq_ignore_ascii_case("true") {
+                *value = "1".into();
+            } else if value.eq_ignore_ascii_case("false") {
+                *value = "0".into();
             }
         }
     }
@@ -188,6 +191,7 @@ pub fn validate(entries: &Entries) -> Result<()> {
             key.as_str(),
             "DEVICE_INITIAL_SDK_INT"
                 | "SDK_INT"
+                | "SDK_INT_FULL"
                 | "PREVIEW_SDK_INT"
                 | "RESOURCES_SDK_INT"
                 | "MEDIA_PERFORMANCE_CLASS"
@@ -458,7 +462,7 @@ mod tests {
     #[test]
     fn kow_prop_flags_are_normalized_without_overwriting_explicit_choices() {
         let mut entries = parse(
-            "MODEL=Phone\nspoofBuild=true\nspoofProps=false\nspoofVendingBuild=true\nspoofVendingSdk=true\nDEBUG=false\nfullInjection=1\nEXTRA=true",
+            "MODEL=Phone\nspoofBuild=true\nspoofProps=false\nspoofVendingBuild=true\nspoofVendingFinger=false\nspoofVendingSdk=true\nDEBUG=false\nfullInjection=1\nEXTRA=true",
             "prop",
         )
         .unwrap();
@@ -466,6 +470,7 @@ mod tests {
         assert_eq!(entries["spoofBuild"], "1");
         assert_eq!(entries["spoofProps"], "0");
         assert_eq!(entries["spoofVendingBuild"], "1");
+        assert_eq!(entries["spoofVendingFinger"], "0");
         assert_eq!(entries["spoofVendingSdk"], "1");
         assert_eq!(entries["verboseLogs"], "0");
         assert_eq!(entries["EXTRA"], "true");

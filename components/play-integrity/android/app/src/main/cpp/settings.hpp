@@ -22,10 +22,14 @@ struct Settings {
     nlohmann::json build;
     PropertyValues properties;
     PropertyValues privateDefaults;
-    bool injectDex() const {
-        return (!nativeBuild && spoofBuild) || spoofProvider || spoofSignature || spoofVendingFinger || spoofVendingSdk;
+    bool nativeVending() const {
+        return vending && fullInjection && !nativeBuild && (spoofVendingFinger || spoofVendingSdk);
     }
-    bool injectJava() const { return nativeBuild || injectDex(); }
+    bool injectDex() const {
+        return (!nativeBuild && spoofBuild) || spoofProvider || spoofSignature
+            || (!fullInjection && (spoofVendingFinger || spoofVendingSdk));
+    }
+    bool injectJava() const { return nativeBuild || nativeVending() || injectDex(); }
 };
 Settings settings(nlohmann::json config, bool vending);
 }

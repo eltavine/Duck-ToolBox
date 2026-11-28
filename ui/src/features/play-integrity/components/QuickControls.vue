@@ -56,6 +56,53 @@ function all() {
     spoofVendingSdk: "0",
   }
 }
+const presets = {
+  strongFull: {
+    fullInjection: "1",
+    spoofBuild: "1",
+    spoofProps: "1",
+    spoofProvider: "0",
+    spoofSignature: "0",
+    spoofVendingBuild: "1",
+    spoofVendingFinger: "0",
+    spoofVendingSdk: "0",
+  },
+  strongLegacy: {
+    fullInjection: "0",
+    spoofBuild: "1",
+    spoofProps: "1",
+    spoofProvider: "0",
+    spoofSignature: "0",
+    spoofVendingBuild: "0",
+    spoofVendingFinger: "1",
+    spoofVendingSdk: "0",
+  },
+  basicProvider: {
+    fullInjection: "0",
+    spoofBuild: "1",
+    spoofProps: "1",
+    spoofProvider: "1",
+    spoofSignature: "0",
+    spoofVendingBuild: "0",
+    spoofVendingFinger: "0",
+    spoofVendingSdk: "0",
+  },
+  legacySdk: {
+    spoofBuild: "1",
+    spoofProps: "1",
+    spoofProvider: "0",
+    spoofSignature: "0",
+    spoofVendingBuild: "0",
+    spoofVendingFinger: "0",
+    spoofVendingSdk: "1",
+  },
+} as const
+type PresetId = keyof typeof presets
+function applyPreset(id: PresetId) {
+  customEditing.value = false
+  sdkEditing.value = false
+  entries.value = { ...entries.value, ...presets[id] }
+}
 </script>
 <template>
   <div class="flex flex-col gap-4 rounded-xl border p-4">
@@ -107,6 +154,19 @@ function all() {
       /><FieldDescription>{{ t("flagHelp.spoofVendingSdk") }}</FieldDescription></Field
     >
     <Button variant="secondary" class="self-start" @click="all">{{ t("quick.all") }}</Button>
+    <div class="flex flex-col gap-2 border-t pt-3">
+      <p class="text-sm font-medium">{{ t("quick.presets") }}</p>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-for="id in ['strongFull', 'strongLegacy', 'basicProvider', 'legacySdk'] as const"
+          :key="id"
+          variant="outline"
+          @click="applyPreset(id)"
+          >{{ t(`quick.preset.${id}`) }}</Button
+        >
+      </div>
+      <p class="text-muted-foreground text-xs leading-5">{{ t("quick.noPifHint") }}</p>
+    </div>
     <p class="text-muted-foreground text-sm">{{ t("quick.draft") }}</p>
   </div>
 </template>

@@ -48,17 +48,35 @@ pub(crate) fn device_evidence(engine: &Engine, system: &BTreeMap<String, String>
     };
     let boot_states = ["green", "yellow", "orange", "red"];
     let lock_states = ["locked", "unlocked"];
+    let rkp_flag = |name| {
+        property(name).and_then(|value| {
+            if value.eq_ignore_ascii_case("true") {
+                Some("true")
+            } else if value.eq_ignore_ascii_case("false") {
+                Some("false")
+            } else if value == "1" {
+                Some("1")
+            } else if value == "0" {
+                Some("0")
+            } else {
+                None
+            }
+        })
+    };
     json!({
         "system_sdk":sdk("ro.build.version.sdk"),
         "product_first_api":sdk("ro.product.first_api_level"),
         "board_first_api":sdk("ro.board.first_api_level"),
+        "vendor_api_level":sdk("ro.vendor.api_level"),
+        "tee_rkp_only":rkp_flag("remote_provisioning.tee.rkp_only"),
+        "strongbox_rkp_only":rkp_flag("remote_provisioning.strongbox.rkp_only"),
         "kernel_verified_boot":boot_value("androidboot.verifiedbootstate", &boot_states),
         "kernel_lock":boot_value("androidboot.vbmeta.device_state", &lock_states),
         "property_verified_boot":property("ro.boot.verifiedbootstate").filter(|value| boot_states.contains(value)),
         "property_lock":property("ro.boot.vbmeta.device_state").filter(|value| lock_states.contains(value)),
         "system_patch":property("ro.build.version.security_patch"),
         "vendor_patch":property("ro.vendor.build.security_patch"),
-        "boot_patch":property("ro.bootimage.build.version.security_patch"),
+        "boot_patch":property("ro.bootimage.build.version.security_patch").or_else(|| property("ro.vendor.boot_security_patch")),
     })
 }
 pub fn inspect(engine: &Engine) -> Result<Value> {
@@ -109,7 +127,7 @@ mod tests {
         )
         .unwrap();
         let system = properties(
-            "[ro.build.version.sdk]: [36]\n[ro.product.first_api_level]: [34]\n[ro.boot.verifiedbootstate]: [green]\n[ro.boot.vbmeta.device_state]: [locked]\n[ro.vendor.build.security_patch]: [2026-09-01]\n",
+            "[ro.build.version.sdk]: [36]\n[ro.product.first_api_level]: [34]\n[ro.vendor.api_level]: [202504]\n[remote_provisioning.tee.rkp_only]: [TRUE]\n[remote_provisioning.strongbox.rkp_only]: [0]\n[ro.boot.verifiedbootstate]: [green]\n[ro.boot.vbmeta.device_state]: [locked]\n[ro.vendor.build.security_patch]: [2026-09-01]\n[ro.vendor.boot_security_patch]: [2026-09-05]\n",
         );
         let value = device_evidence(&engine, &system);
         assert_eq!(value["kernel_verified_boot"], "orange");
@@ -118,8 +136,11 @@ mod tests {
         assert_eq!(value["property_lock"], "locked");
         assert_eq!(value["system_sdk"], 36);
         assert_eq!(value["product_first_api"], 34);
+        assert_eq!(value["vendor_api_level"], 202504);
+        assert_eq!(value["tee_rkp_only"], "true");
+        assert_eq!(value["strongbox_rkp_only"], "0");
         assert_eq!(value["vendor_patch"], "2026-09-01");
-        assert!(value["boot_patch"].is_null());
+        assert_eq!(value["boot_patch"], "2026-09-05");
         assert!(!value.to_string().contains("ignored"));
         std::fs::write(
             engine.device("/proc/bootconfig"),

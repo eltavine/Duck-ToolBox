@@ -1,6 +1,6 @@
 # Play Integrity 配置规则与实现边界
 
-核对日期：2026-10-31。上游引擎固定为 `23ec56c2440c4fd1a5e893a23ef7861d6366a828`。
+核对日期：2026-11-28。上游基线固定为 `23ec56c2440c4fd1a5e893a23ef7861d6366a828`，并已对照 `osm0sis/PlayIntegrityFork@4a9609e`（v19）、`KOWX712/PlayIntegrityFix@d224e30`（v4.9-inject-s）与 AOSP / Google 源码复核修正。
 本文记录可复核的规则依据、兼容选择及验证边界，不提供可保证通过的设备配置。
 
 ## 判定的依据
@@ -31,7 +31,9 @@ Android 13 及以上的 Basic 要求证明的 root of trust 由 Google 提供；
 | 首发 SDK 与 board API | 普通配置和迁移不注入 25／32；可以通过字段编辑器或原文设置，缺少时提示。保留已有值。首发 API 与当前系统 SDK 含义不同；不能用首发 SDK 直接推断服务端采用哪一组 Android 版本条件。 |
 | Provider | 新配置及显式迁移缺省写入 `spoofProvider=0`，不覆盖已有开关。历史配置没有该字段时保留原生兼容默认 1；界面可显式选择。此 hook 阻止 DroidGuard 读取证书链，不代表生成或增强硬件证明。 |
 | 签名 | `spoofSignature` 默认关闭；仅改变进程内包信息，不能改变服务端应用许可或签名认证。 |
-| Play 商店 | 指纹开关 0 关闭、1 使用配置指纹，也可指定自定义指纹；SDK 为 0 时关闭、1 对应上游兼容值 32，其余正数为目标 SDK 上限。SDK 兼容优先于指纹，不声称改变真实系统版本。 |
+| Play 商店 | 指纹开关 0 关闭、1 使用配置指纹，也可指定自定义指纹；`true`／`false` 在解析和原生配置中规范化为 1／0，避免把 `spoofVendingFinger=false` 误判为自定义指纹。SDK 为 0 时关闭、1 对应上游兼容值 32，其余正数为目标 SDK 上限。`fullInjection=1` 时 Play 商店的指纹与 SDK 兼容均通过原生 JNI 完成，不加载 `classes.dex`；SDK 降级同时对 Android 16+ 的 `Build.VERSION.SDK_INT_FULL` 施加对应上限（`targetSdk * 100000`）。SDK 兼容优先于指纹，不声称改变真实系统版本；未被 Play 商店 Build 注入覆盖时预览给出副作用提示。 |
+| 诊断与社区三绿预设 | 预览提供非侵入式诊断：检测首发 API（含 `DEVICE_INITIAL_SDK_INT`、`ro.product.first_api_level`、`ro.board.first_api_level` 的 `36..=100` 区间，排除 `YYYYMM` 格式）的 RKP Keybox 提示（`rkp_first_api`）、`spoofBuild=1` 但 `spoofProps=0` 的属性分离提示（`props_disabled`）、Play 商店 `<A13` SDK 降级副作用（`vending_sdk_side_effects`）、以及全分区安全补丁的格式校验（`invalid_patch`）与 12 个月新鲜度提示（`patch_stale`，时钟异常时跳过）。界面快捷预设仅修改草稿，不自动应用或启用，也不承诺服务端通过。 |
+| 冲突检测 | 同时检查 `playintegrityfix`、`playintegrityfork`、`safetynet-fix` 与 `integrity-box` 的活动状态（CLI 与原生 companion 保持一致）。 |
 | 属性通配符 | 只支持前导 `*` 的后缀匹配，精确键优先；其他形式提示不支持。仅 hook 已存在属性的 `__system_property_read_callback` 路径，不创建属性，不覆盖所有原生读取 API。 |
 | Canary | 按既定兼容选择保留上游映射：Pixel 10a 使用 35（上游注释声称实际 36），未知设备使用 37，board API 使用 32。发布日期来自 HTTPS 响应头，六周失效及无法取到精确补丁时的回退日期均为估计。生成时保留一致的 Build／属性补丁值，不再依据 keystore 目录注释属性项；可在字段编辑器自行移除。预览明确说明，不据此判断证书有效期或服务端接受。 |
 | 导入与迁移 | GPL CLI 将配置作为数据解析，不执行 `eval`；保留未知字段和源文件，输出覆盖前保留备份。生成只准备预览，不发布配置或修改 keystore 策略。 |
@@ -46,7 +48,7 @@ Android 13 及以上的 Basic 要求证明的 root of trust 由 Google 提供；
 | 无配置 | 完整模式须先应用有效非空配置，才执行全局兼容脚本；明确保存 scripts-only 后可独立运行。缺配置时旧敏感属性处理器保留所有权；boot hash 仍由原处理器持有。 |
 | ROM 遮罩 | 仅允许受支持分区 app／priv-app／overlay 下单个条目；根目录、父目录、overlay 通配符和 config 目录均拒绝。CLI 保存与脚本运行前均校验，包括展开后的名称。 |
 | DenyList | 保留上游自动管理：完整模式在强制名单开启时移除 GMS／Play 商店；scripts-only 模式添加。CLI 按包名和进程记录原值、预期值及未完成操作，写入前保存，写后读回。关闭仅恢复可核对的自有改动；外部编辑保留并提示。Magisk 在强制名单开启时添加条目可能终止相应进程，恢复操作也可能触发。未记录的历史改动不推测原值。 |
-| 早期启动 | 在模块挂载之前准备 ROM 冲突遮罩及早期 OEM 属性。使用 `resetprop -n` 避免触发 init 属性服务；不联网、不等开机完成。PI 无配置、停用、冲突或失败的回退路径也只处理早期属性；锁定状态、AVB 默认值及保存的 boot hash 等待开机完成。 |
+| 早期启动 | 在模块挂载之前准备 ROM 冲突遮罩（含 `persist.sys.pp.vending`）及早期 OEM 属性。非 GRF 设备缺失 `ro.board.first_api_level` 时按上游做法补充空属性占位（受 `skipaddprop` 开关控制，不覆盖已有值），避免 Bionic `__system_property_find` 返回空指针导致进程内私有属性与 callback 均无法生效。使用 `resetprop -n` 避免触发 init 属性服务；不联网、不等开机完成。PI 无配置、停用、冲突或失败的回退路径也只处理早期属性；锁定状态、AVB 默认值及保存的 boot hash 等待开机完成。 |
 | 开机完成 | 入口与 PI 阶段适配层均要求 `sys.boot_completed=1`，未完成时拒绝执行晚期处理。延后处理 verified boot、锁定状态等 OEM 敏感属性，保持上游避免指纹识别／显示模式故障的时序。 |
 | KernelSU late-load | 由 `late-load.sh` 代替早期阶段；当前 KernelSU 源码随后加载属性并调用 metamodule 挂载，再执行后续阶段。挂载实现与 OEM 行为须实机验证。 |
 | SELinux | 保留 permissive 时限制 enforce/policy 文件读取权限的兼容行为；不是切换内核 enforcing。记录原始权限，关闭时仅恢复未被外部修改的权限；持久属性恢复记录对引号等字符作 shell 数据转义，按上游写回原值，可能覆盖后续对相同持久属性的修改；此行为在关闭界面明确告知。 |

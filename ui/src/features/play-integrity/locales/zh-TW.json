@@ -31,6 +31,7 @@
   "mode": "引擎模式",
   "full": "完整引擎",
   "scriptsOnly": "僅指令碼",
+  "skipAdd": "跳過補充缺失屬性",
   "skipDelete": "略過屬性刪除",
   "skipPersist": "略過持續屬性修改",
   "skipMatch": "略過裝置比對",
@@ -100,7 +101,12 @@
     "canary": "Canary 保留上游經驗規則：Pixel 10a 使用 API 35（上游註解實際為 36），未知機型使用 37，board API 使用 32。六週失效日期及修補程式回退值皆為估計，不代表 Google 接受或憑證效期。",
     "vending_priority": "Play 商店 SDK 相容模式優先於指紋覆寫。",
     "vending_build_priority": "Play 商店 Build 注入優先於 SDK 和指紋模式。",
-    "pixel_patch_unknown": "Google 建構資料未提供精確安全修補日期，候選設定將其留空。"
+    "pixel_patch_unknown": "Google 建構資料未提供精確安全修補日期，候選設定將其留空。",
+    "vending_sdk_side_effects": "Play 商店 SDK 相容（<A13 上限）可能導致 Play 商店導覽、更新或 Google Wallet 異常，僅建議排障時暫時啟用。",
+    "props_disabled": "已啟用 Build 覆寫但關閉了系統屬性覆寫，GMS 行程內 Java Build 與系統屬性讀數會不一致。",
+    "rkp_first_api": "首發 API 36 及以上在近期伺服器校驗下可能需要 RKP Keybox 才能通過，實際結果仍須實機驗證。",
+    "patch_stale": "設定中的安全性修補程式日期已超過 12 個月；Android 13+ Strong 完整性要求所有分區安全更新在一年以內。",
+    "invalid_patch": "設定中的安全性修補程式欄位不是有效的 YYYY-MM-DD 日曆日期。"
   },
   "strongHelp": "為候選設定 spoofProvider=0；保留一致的 Build／屬性修補程式值，不保證完整性判定結果。",
   "recoveryTitle": "設定更新中斷",
@@ -309,7 +315,10 @@
       "property_lock": "引導程式鎖定（Android 屬性）",
       "system_patch": "系統補丁（屬性）",
       "vendor_patch": "供應商補丁（屬性）",
-      "boot_patch": "啟動映像補丁（屬性）"
+      "boot_patch": "啟動映像補丁（屬性）",
+      "vendor_api_level": "Vendor API 層級（屬性）",
+      "tee_rkp_only": "TEE 僅 RKP（屬性）",
+      "strongbox_rkp_only": "StrongBox 僅 RKP（屬性）"
     },
     "attestation": {
       "title": "獨立的 Key Attestation 證據",
@@ -338,7 +347,8 @@
         "revoked": "已撤銷",
         "suspended": "暫停"
       }
-    }
+    },
+    "rkpOnlyNotice": "本機 TEE 或 StrongBox 回報啟用了 rkp_only；靜態出廠 Keybox 可能需要 RKP 簽發或後端 rkp_only 適配。"
   },
   "guide": {
     "title": "規則與依據",
@@ -347,9 +357,11 @@
     "officialTitle": "Google 公開要求",
     "official": "Android 13 以上的 Device 要求硬體支持的鎖定開機與認證系統；Strong 還要求各分割區最近一年內的安全更新。選用標籤受請求應用程式的 Play 授權影響。首發 API 不同於目前系統版本，本機檢查無法證明伺服器接受。",
     "communityTitle": "社群觀察",
-    "community": "2026 年 10 月的記錄包含關閉 PIF 後改善及特定設定仍有效等不同結果，PixelOS 也報告伺服器變更。具體檢查未公開，尚不能歸納為 Pixel 全封或 API 32–35 必過。",
+    "community": "2026 年底社群（含 PlayIntegrityFork v19、PIF Inject v4.9 與 PixelOS）回報伺服器強化了屬性一致性校驗、對部分新首發 API 產生 RKP Keybox 壓力，也包含關閉 PIF 或僅腳本模式改善的案例。具體檢查未公開，尚無法歸納成 Pixel 全封或 API 32–35 必過。",
     "canary": "此處取得 Pixel Canary 候選，較新不一定更適合目前裝置。產生後先預覽，不會直接套用。",
-    "import": "使用匯入或自訂設定"
+    "import": "使用匯入或自訂設定",
+    "strongTitle": "硬體證明與三綠方案",
+    "strong": "社群三綠方案通常以 Keystore 後端（TrickyStore / TrickyStoreOSS / TEESimulator / OhMyKeymint）與未撤銷的硬體或 RKP Keybox 為底座，並保持 system、vendor、boot 分區修補日期在 12 個月內一致。硬體證明路徑須關閉 spoofProvider；spoofVendingSdk 僅作暫時排障，常開易導致 Play 商店或 Wallet 異常。"
   },
   "pixel": {
     "title": "Pixel 指紋取得",
@@ -376,7 +388,15 @@
     "custom": "自訂 Play 商店指紋",
     "sdk": "SDK 相容上限",
     "all": "準備開啟三項覆寫",
-    "draft": "變更僅影響草稿，預覽並套用後才會儲存。"
+    "draft": "變更僅影響草稿，預覽並套用後才會儲存。",
+    "presets": "社群三綠與相容預設",
+    "preset": {
+      "strongFull": "A13+ 三綠（全注入）",
+      "strongLegacy": "PIFork 經典三綠",
+      "basicProvider": "無 Keybox（基礎／Provider）",
+      "legacySdk": "Play 商店 <A13 SDK 降級"
+    },
+    "noPifHint": "在原廠認證且修補日期較新的 ROM 上，也可於頂部關閉 PIF 或改用僅腳本模式，僅保留 Keystore 後端。"
   },
   "activation": {
     "reboot": "設定已儲存，請重新啟動裝置；重啟 PI 程序無法清除此要求。",

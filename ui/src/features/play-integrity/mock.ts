@@ -80,6 +80,9 @@ const testDevice = {
   system_sdk: 36,
   product_first_api: 34,
   board_first_api: 34,
+  vendor_api_level: 202504,
+  tee_rkp_only: "false",
+  strongbox_rkp_only: "0",
   kernel_verified_boot: "orange",
   kernel_lock: "unlocked",
   property_verified_boot: "green",
@@ -91,6 +94,7 @@ const testDevice = {
 const options: Options = {
   enabled: new URLSearchParams(location.search).get("pif-enabled") === "1",
   mode: "full",
+  skipaddprop: false,
   skipdelprop: false,
   skippersistprop: false,
   skipmatchdevice: false,

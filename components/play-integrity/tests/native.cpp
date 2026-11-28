@@ -63,7 +63,7 @@ static void gateTests() {
     write("data/custom.pif.json","{\"MODEL\":\"A\",\"fullInjection\":\"0\"}"); assert(received(true));
     write("data/custom.pif.json","{\"MODEL\":\"A\",\"spoofProvider\":\"1\"}"); assert(received(true));
     write("data/custom.pif.json","{\"MODEL\":\"A\"}"); assert(received());
-    for (const auto *key : {"skipdelprop", "skippersistprop", "skipmatchdevice"}) {
+    for (const auto *key : {"skipaddprop", "skipdelprop", "skippersistprop", "skipmatchdevice"}) {
         std::ofstream(root / "data/options.json") << "{\"enabled\":true,\"" << key << "\":\"false\"}";
         assert(!received());
         std::ofstream(root / "data/options.json") << "{\"enabled\":true,\"" << key << "\":false}";
@@ -77,7 +77,19 @@ static void gateTests() {
     write("data/options.json","{broken"); assert(!received());
     write("data/options.json","{\"enabled\":true,\"mode\":\"scripts-only\"}"); assert(!received());
     write("data/options.json","{\"enabled\":true}"); write("module/disable",""); assert(!received());
-    fs::remove(root / "module/disable"); write("data/custom.pif.json",""); assert(!received());
+    fs::remove(root / "module/disable");
+#ifdef PIF_MODULES_DIR
+    for (const auto *id : {"playintegrityfix", "playintegrityfork", "safetynet-fix", "integrity-box"}) {
+        const auto dir = fs::path(PIF_MODULES_DIR) / id;
+        fs::create_directories(dir);
+        std::ofstream(dir / "module.prop") << "id=" << id;
+        assert(!received());
+        std::ofstream(dir / "disable") << "";
+        assert(received());
+        fs::remove_all(dir);
+    }
+#endif
+    write("data/custom.pif.json",""); assert(!received());
 }
 #endif
 int main() {
@@ -113,9 +125,20 @@ int main() {
     assert(gms.nativeBuild && !gms.injectDex());
     assert(gms.privateDefaults.at("ro.product.first_api_level") == "36");
     assert(gms.privateDefaults.at("ro.board.first_api_level") == "32");
+    assert(gms.privateDefaults.at("ro.build.version.release") == "CANARY");
+    assert(gms.privateDefaults.at("ro.build.version.incremental") == "123");
+    assert(gms.privateDefaults.at("ro.build.type") == "user");
+    assert(gms.privateDefaults.at("ro.build.tags") == "release-keys");
     assert(pif::settings(pif::parse("MODEL=Phone"),true).nativeBuild);
-    assert(pif::settings(pif::parse("MODEL=Phone\nspoofVendingSdk=1"),true).spoofVendingSdk == 1);
+    auto vendingSdkFull = pif::settings(pif::parse("MODEL=Phone\nspoofVendingSdk=1"),true);
+    assert(vendingSdkFull.spoofVendingSdk == 1 && vendingSdkFull.nativeVending() && !vendingSdkFull.injectDex() && vendingSdkFull.injectJava());
+    auto vendingSdkLegacy = pif::settings(pif::parse("MODEL=Phone\nfullInjection=0\nspoofVendingSdk=1"),true);
+    assert(vendingSdkLegacy.spoofVendingSdk == 1 && !vendingSdkLegacy.nativeVending() && vendingSdkLegacy.injectDex() && vendingSdkLegacy.injectJava());
     assert(!pif::settings(pif::parse("MODEL=Phone\nspoofVendingBuild=0"),true).injectJava());
+    auto falseFinger = pif::settings(pif::parse("MODEL=Phone\nFINGERPRINT=a/b/c:16/ID/1:user/release-keys\nspoofVendingBuild=0\nspoofVendingFinger=false"),true);
+    assert(!falseFinger.spoofVendingFinger && !falseFinger.injectJava());
+    auto trueFinger = pif::settings(pif::parse("MODEL=Phone\nFINGERPRINT=a/b/c:16/ID/1:user/release-keys\nspoofVendingBuild=0\nspoofVendingFinger=true"),true);
+    assert(trueFinger.spoofVendingFinger == 1 && trueFinger.vendingFingerprint == "a/b/c:16/ID/1:user/release-keys" && trueFinger.nativeVending() && !trueFinger.injectDex());
     auto legacy = pif::settings(pif::parse("MODEL=Phone\nfullInjection=0"),false);
     assert(!legacy.nativeBuild && legacy.injectDex() && legacy.privateDefaults.empty());
     auto patch = pif::parse("SECURITY_PATCH=2026-10-05\nro.build.version.security_patch=2026-09-05\n*.security_patch=2026-08-05\nsystemPatchProperty=system");

@@ -253,6 +253,14 @@ fn options_conflicts_and_stale_apply_are_explicit() {
         "conflict"
     );
     fs::write(conflict.join("disable"), "").unwrap();
+    let box_conflict = root.path().join("sys/data/adb/modules/integrity-box");
+    fs::create_dir_all(&box_conflict).unwrap();
+    fs::write(box_conflict.join("module.prop"), "id=integrity-box").unwrap();
+    assert_eq!(
+        request(root.path(), "status", json!({}))["data"]["conflicts"],
+        json!(["integrity-box"])
+    );
+    fs::write(box_conflict.join("disable"), "").unwrap();
     let preview = request(root.path(), "preview", json!({"content":"MODEL=A"}));
     let applied = request(
         root.path(),
