@@ -9,9 +9,9 @@ use crate::proto::google::rpc::{BadRequest, ErrorInfo, RetryInfo};
 
 #[derive(Debug, Error)]
 pub enum FreeKeyboxError {
-    #[error("EltavineKeybox is not signed in")]
+    #[error("BudapestKeybox is not signed in")]
     NotSignedIn,
-    #[error("invalid EltavineKeybox server URL: {0}")]
+    #[error("invalid BudapestKeybox server URL: {0}")]
     InvalidEndpoint(String),
     #[error("invalid API key: {0}")]
     InvalidApiKey(String),
@@ -61,7 +61,7 @@ pub enum FreeKeyboxError {
         message: String,
         retry_after_seconds: Option<u64>,
     },
-    #[error("EltavineKeybox network error: {0}")]
+    #[error("BudapestKeybox network error: {0}")]
     Network(String),
 }
 
@@ -108,9 +108,9 @@ impl FreeKeyboxError {
 fn format_remote_error(code: &str, message: &str, retry_after: Option<u64>) -> String {
     match retry_after {
         Some(seconds) => {
-            format!("EltavineKeybox request failed ({code}, retry after {seconds}s): {message}")
+            format!("BudapestKeybox request failed ({code}, retry after {seconds}s): {message}")
         }
-        None => format!("EltavineKeybox request failed ({code}): {message}"),
+        None => format!("BudapestKeybox request failed ({code}): {message}"),
     }
 }
 

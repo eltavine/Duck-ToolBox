@@ -1,6 +1,6 @@
 [package]
 name = "duck-freekeybox"
-description = "EltavineKeybox client: vendored protobuf/Connect RPC, OAuth 2.1 device flow, and API key Keybox downloads"
+description = "BudapestKeybox client: vendored protobuf/Connect RPC, OAuth 2.1 device flow, and API key Keybox downloads"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

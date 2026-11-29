@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useMutation, useQueryClient } from "@tanstack/vue-query"
 import { useEventListener } from "@vueuse/core"
-import { Copy, ExternalLink, KeyRound, LogIn, LogOut, RotateCcw, Server } from "@lucide/vue"
+import { Copy, ExternalLink, KeyRound, LogIn, LogOut } from "@lucide/vue"
 import { computed, onScopeDispose, ref, watch } from "vue"
 import { useI18n } from "vue-i18n"
 import { toast } from "vue-sonner"
@@ -31,17 +31,10 @@ const { t: coreT } = useI18n()
 const client = useQueryClient()
 const copy = useCopy()
 
-const serverUrl = ref(props.status.base_url)
 const apiKeyInput = ref("")
 const authTab = ref<"oauth" | "api_key">("oauth")
 const pending = ref<FreeKeyboxPendingDevice | null>(props.status.pending_device)
 
-watch(
-  () => props.status.base_url,
-  (url) => {
-    serverUrl.value = url
-  },
-)
 watch(
   () => props.status.pending_device,
   (flow) => {
@@ -56,15 +49,7 @@ watch(
   },
 )
 
-const normalizedInputUrl = computed(() => serverUrl.value.trim().replace(/\/+$/, ""))
 const isSignedIn = computed(() => props.status.auth_mode !== "none")
-const isDefaultUrl = computed(
-  () =>
-    (normalizedInputUrl.value || props.status.default_base_url) === props.status.default_base_url,
-)
-const urlDirty = computed(
-  () => (normalizedInputUrl.value || props.status.default_base_url) !== props.status.base_url,
-)
 
 const accountRows = computed(() => {
   const rows: { label: string; value: string; mono?: boolean }[] = [
@@ -88,7 +73,6 @@ const accountRows = computed(() => {
       mono: true,
     })
   }
-  rows.push({ label: t("freekeybox.serverUrl"), value: props.status.base_url, mono: true })
   return rows
 })
 
@@ -109,17 +93,6 @@ function stopPolling() {
     pollTimer = null
   }
 }
-
-const saveUrl = useMutation({
-  mutationFn: (url: string) => freeKeyboxApi.setConfig(url),
-  onSuccess: (next) => {
-    stopPolling()
-    serverUrl.value = next.base_url
-    pending.value = next.pending_device
-    setStatus(next)
-    notifySuccess(t("freekeybox.serverSaved"))
-  },
-})
 
 const saveApiKey = useMutation({
   mutationFn: (key: string) => freeKeyboxApi.setApiKey(key),
@@ -250,17 +223,6 @@ useEventListener(document, "visibilitychange", () => {
 
 onScopeDispose(stopPolling)
 
-function submitUrl() {
-  saveUrl.mutate(serverUrl.value.trim())
-}
-
-function resetUrl() {
-  serverUrl.value = props.status.default_base_url
-  if (props.status.base_url !== props.status.default_base_url) {
-    saveUrl.mutate(props.status.default_base_url)
-  }
-}
-
 function submitApiKey() {
   if (!apiKeyInput.value.trim()) return
   saveApiKey.mutate(apiKeyInput.value.trim())
@@ -268,7 +230,7 @@ function submitApiKey() {
 </script>
 
 <template>
-  <SectionCard :title="t('freekeybox.connection')">
+  <SectionCard :title="t('freekeybox.accountName')">
     <template #action>
       <Badge :variant="isSignedIn ? 'secondary' : 'outline'">
         {{ isSignedIn ? t("freekeybox.connected") : t("freekeybox.disconnected") }}
@@ -387,45 +349,6 @@ function submitApiKey() {
           </form>
         </TabsContent>
       </Tabs>
-
-      <form class="border-border flex flex-col gap-3 border-t pt-4" @submit.prevent="submitUrl">
-        <Field>
-          <FieldLabel for="freekeybox-server-url">{{ t("freekeybox.serverUrl") }}</FieldLabel>
-          <div class="flex flex-wrap gap-2">
-            <Input
-              id="freekeybox-server-url"
-              v-model="serverUrl"
-              type="url"
-              dir="ltr"
-              autocapitalize="off"
-              spellcheck="false"
-              :placeholder="props.status.default_base_url"
-              class="min-w-0 flex-1 font-mono text-sm"
-            />
-            <Button
-              type="submit"
-              variant="secondary"
-              :disabled="!urlDirty || saveUrl.isPending.value"
-            >
-              <Spinner v-if="saveUrl.isPending.value" />
-              <Server v-else />
-              {{ t("ta.functional_button_save") }}
-            </Button>
-            <Button
-              v-if="!isDefaultUrl"
-              type="button"
-              variant="ghost"
-              size="icon"
-              :aria-label="t('freekeybox.resetServer')"
-              :disabled="saveUrl.isPending.value"
-              @click="resetUrl"
-            >
-              <RotateCcw class="size-4" />
-            </Button>
-          </div>
-          <FieldDescription>{{ t("freekeybox.serverUrlHint") }}</FieldDescription>
-        </Field>
-      </form>
     </div>
   </SectionCard>
 </template>

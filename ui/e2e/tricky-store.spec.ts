@@ -213,14 +213,14 @@ test.describe("keybox", () => {
   })
 })
 
-test.describe("EltavineKeybox", () => {
+test.describe("BudapestKeybox", () => {
   test("signs in with OAuth device flow, redeems entitlements, and installs a Keybox", async ({
     page,
     open,
   }) => {
     await open("/tricky-store/keybox")
-    await page.getByRole("button", { name: /EltavineKeybox/ }).click()
-    await expect(page).toHaveURL(/#\/tricky-store\/keybox\/eltavine-keybox$/)
+    await page.getByRole("button", { name: /BudapestKeybox/ }).click()
+    await expect(page).toHaveURL(/#\/tricky-store\/keybox\/budapest-keybox$/)
 
     await page.getByRole("button", { name: "Sign in with browser" }).click()
     await expect(page.getByText("DUCK-2026")).toBeVisible()
@@ -241,14 +241,14 @@ test.describe("EltavineKeybox", () => {
     await expect(page.getByText("Afdian order claimed")).toBeVisible()
 
     await page.getByRole("button", { name: "Fetch & install Keybox" }).click()
-    await expect(page.getByText("EltavineKeybox Keybox installed").first()).toBeVisible()
+    await expect(page.getByText("BudapestKeybox Keybox installed").first()).toBeVisible()
 
     await page.getByRole("button", { name: "Sign out" }).click()
-    await expect(page.getByText("Signed out of EltavineKeybox")).toBeVisible()
+    await expect(page.getByText("Signed out of BudapestKeybox")).toBeVisible()
   })
 
   test("saves a personal API key and installs a Keybox directly", async ({ page, open }) => {
-    await open("/tricky-store/keybox/eltavine-keybox")
+    await open("/tricky-store/keybox/budapest-keybox")
     await page.getByRole("tab", { name: "Personal API Key" }).click()
     const input = page.getByRole("textbox", { name: "Personal API key" })
     await input.fill("bad-key")
@@ -261,36 +261,36 @@ test.describe("EltavineKeybox", () => {
     await expect(page.getByText("fk_key_e2e_s…")).toBeVisible()
 
     await page.getByRole("button", { name: "Fetch & install Keybox" }).click()
-    await expect(page.getByText("EltavineKeybox Keybox installed").first()).toBeVisible()
+    await expect(page.getByText("BudapestKeybox Keybox installed").first()).toBeVisible()
   })
 
   test("shows expired-session alert even after auth mode resets to signed out", async ({
     page,
     open,
   }) => {
-    await open("/tricky-store/keybox/eltavine-keybox", { query: { fkb: "expired" } })
-    await expect(page.getByText("EltavineKeybox session expired; sign in again")).toBeVisible()
+    await open("/tricky-store/keybox/budapest-keybox", { query: { fkb: "expired" } })
+    await expect(page.getByText("BudapestKeybox session expired; sign in again")).toBeVisible()
     await expect(page.getByRole("button", { name: "Sign in with browser" })).toBeVisible()
   })
 
   test("handles required and optional registration activation gates", async ({ page, open }) => {
-    await open("/tricky-store/keybox/eltavine-keybox", { query: { fkb: "gate-required" } })
+    await open("/tricky-store/keybox/budapest-keybox", { query: { fkb: "gate-required" } })
     await expect(page.getByText("Account activation required")).toBeVisible()
     await expect(page.getByRole("button", { name: "Fetch & install Keybox" })).toBeDisabled()
     await expect(page.getByRole("button", { name: "Skip activation" })).toHaveCount(0)
 
-    await open("/tricky-store/keybox/eltavine-keybox", { query: { fkb: "gate-optional" } })
+    await open("/tricky-store/keybox/budapest-keybox", { query: { fkb: "gate-optional" } })
     await expect(page.getByText("Account activation required")).toBeVisible()
     await page.getByRole("button", { name: "Skip activation" }).click()
     await expect(page.getByText("Activation step skipped")).toBeVisible()
     await expect(page.getByText(/No active subscription or remaining Keybox uses/)).toBeVisible()
   })
 
-  test("asks for OMK compatibility confirmation before installing from EltavineKeybox", async ({
+  test("asks for OMK compatibility confirmation before installing from BudapestKeybox", async ({
     page,
     open,
   }) => {
-    await open("/tricky-store/keybox/eltavine-keybox", { query: { backend: "oh-my-keymint" } })
+    await open("/tricky-store/keybox/budapest-keybox", { query: { backend: "oh-my-keymint" } })
     await page.getByRole("tab", { name: "Personal API Key" }).click()
     await page.getByRole("textbox", { name: "Personal API key" }).fill("fk_key_omk_secret_12345")
     await page.getByRole("button", { name: "Save API key" }).click()
@@ -298,17 +298,20 @@ test.describe("EltavineKeybox", () => {
     const dialog = page.getByRole("alertdialog")
     await expect(dialog.getByText("OMK keybox compatibility", { exact: true })).toBeVisible()
     await dialog.getByRole("button", { name: "Continue installation", exact: true }).click()
-    await expect(page.getByText("EltavineKeybox Keybox installed").first()).toBeVisible()
+    await expect(page.getByText("BudapestKeybox Keybox installed").first()).toBeVisible()
   })
 
-  test("updates and resets custom server URL", async ({ page, open }) => {
-    await open("/tricky-store/keybox/eltavine-keybox")
-    const input = page.getByLabel("Server URL")
-    await input.fill("https://custom.example.com")
-    await page.getByRole("button", { name: "Save" }).click()
-    await expect(page.getByText("Server URL saved")).toBeVisible()
-    await page.getByRole("button", { name: "Reset to default server" }).click()
-    await expect(input).toHaveValue("https://keybox.eltavine.com")
+  test("hides server URL settings and display", async ({ page, open }) => {
+    await open("/tricky-store/keybox/budapest-keybox")
+    await expect(page.getByLabel("Server URL")).toHaveCount(0)
+    await expect(page.getByText("https://keybox.eltavine.com")).toHaveCount(0)
+
+    await page.getByRole("tab", { name: "Personal API Key" }).click()
+    await page.getByRole("textbox", { name: "Personal API key" }).fill("fk_key_hide_url_123456")
+    await page.getByRole("button", { name: "Save API key" }).click()
+    await expect(page.getByText("Personal API key saved")).toBeVisible()
+    await expect(page.getByText("Server URL")).toHaveCount(0)
+    await expect(page.getByText("https://keybox.eltavine.com")).toHaveCount(0)
   })
 })
 

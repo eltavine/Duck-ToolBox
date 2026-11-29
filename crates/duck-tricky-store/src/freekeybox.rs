@@ -16,7 +16,7 @@ use crate::{
 pub enum FreeKeyboxCommand {
     /// Show configured endpoint, sign-in mode and live account/access/quota status.
     Status(StatusArgs),
-    /// Save the EltavineKeybox server URL (`{ "base_url": "..." }` on stdin).
+    /// Save the BudapestKeybox server URL (`{ "base_url": "..." }` on stdin).
     Config(StdinArgs),
     /// Save a personal API key (`{ "api_key": "fk_key_..." }` on stdin).
     ApiKey(StdinArgs),

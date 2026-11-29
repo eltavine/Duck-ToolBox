@@ -48,7 +48,7 @@ fn build_client() -> Result<Client> {
         builder
     };
 
-    builder.build().context("build EltavineKeybox HTTP client")
+    builder.build().context("build BudapestKeybox HTTP client")
 }
 
 /// Streams a `reqwest::Response` body while strictly enforcing `max_bytes`, rejecting

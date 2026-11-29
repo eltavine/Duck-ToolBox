@@ -91,7 +91,7 @@ pub enum KeyboxCommand {
         #[command(subcommand)]
         command: ProviderCommand,
     },
-    /// EltavineKeybox account sign-in, entitlements and authenticated Keybox download.
+    /// BudapestKeybox account sign-in, entitlements and authenticated Keybox download.
     Freekeybox {
         #[command(subcommand)]
         command: freekeybox::FreeKeyboxCommand,
