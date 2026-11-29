@@ -397,11 +397,13 @@ Mobile Safari/537.36"
     let mut gsf_bytes = [0u8; 8];
     expand(&seed, "gsf-id", &user_context, &mut gsf_bytes);
     let gsf_id = if options.spoof_gsf_id {
-        clean(&overrides.gsf_id).map(str::to_owned).unwrap_or_else(|| {
-            let value = (u64::from_be_bytes(gsf_bytes) & 0x7fff_ffff_ffff_ffff)
-                | 0x1000_0000_0000_0000;
-            value.to_string()
-        })
+        clean(&overrides.gsf_id)
+            .map(str::to_owned)
+            .unwrap_or_else(|| {
+                let value =
+                    (u64::from_be_bytes(gsf_bytes) & 0x7fff_ffff_ffff_ffff) | 0x1000_0000_0000_0000;
+                value.to_string()
+            })
     } else {
         String::new()
     };

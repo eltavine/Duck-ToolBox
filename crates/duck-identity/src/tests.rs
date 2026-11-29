@@ -458,7 +458,10 @@ fn gsf_device_name_boot_and_carrier_preservation_follow_scope() {
     // Brand-aware TAC suggestions return valid 8-digit OEM TACs.
     assert_eq!(suggested_tac(Some("google"), Some("Pixel 9")), "35444980");
     assert_eq!(suggested_tac(Some("samsung"), Some("SM-S928B")), "35280911");
-    assert_eq!(suggested_tac(Some("Xiaomi"), Some("24031PN0DC")), "86822706");
+    assert_eq!(
+        suggested_tac(Some("Xiaomi"), Some("24031PN0DC")),
+        "86822706"
+    );
     assert_eq!(suggested_tac(Some("OnePlus"), Some("CPH2581")), "86971806");
     assert_eq!(suggested_tac(Some("unknown"), None), "35391805");
 }
