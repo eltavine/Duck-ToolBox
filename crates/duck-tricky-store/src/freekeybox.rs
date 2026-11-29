@@ -38,6 +38,12 @@ pub enum FreeKeyboxCommand {
     ClaimOrder(StdinArgs),
     /// Download the account's Keybox and install it to the active keystore backend.
     Fetch,
+    /// Reserve one fresh Keybox and hold one quota use awaiting explicit confirmation.
+    Reserve,
+    /// Confirm a pending Keybox reservation (`{ "reservation_id": "..." }` on stdin), spend one use and install it.
+    Confirm(StdinArgs),
+    /// Release a pending Keybox reservation (`{ "reservation_id": "..." }` on stdin) and refund its held use.
+    Release(StdinArgs),
 }
 
 #[derive(Debug, Args, Clone)]
@@ -64,6 +70,11 @@ struct RedeemRequest {
 #[derive(Debug, Deserialize)]
 struct ClaimOrderRequest {
     order_number: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct ReservationRequest {
+    reservation_id: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -137,6 +148,27 @@ pub async fn run(command: FreeKeyboxCommand, ctx: &Context) -> CommandResult {
         FreeKeyboxCommand::Fetch => fetch_and_install(ctx)
             .await
             .into_command("tricky-store.keybox.freekeybox.fetch", code_of),
+        FreeKeyboxCommand::Reserve => reserve_for_install(ctx)
+            .await
+            .into_command("tricky-store.keybox.freekeybox.reserve", code_of),
+        FreeKeyboxCommand::Confirm(args) => {
+            match read_stdin_json::<ReservationRequest>(args.stdin_json) {
+                Ok(req) => confirm_and_install(ctx, &req.reservation_id)
+                    .await
+                    .into_command("tricky-store.keybox.freekeybox.confirm", code_of),
+                Err(error) => Err::<serde_json::Value, _>(error)
+                    .into_command("tricky-store.keybox.freekeybox.confirm", code_of),
+            }
+        }
+        FreeKeyboxCommand::Release(args) => {
+            match read_stdin_json::<ReservationRequest>(args.stdin_json) {
+                Ok(req) => duck_freekeybox::release_keybox(&ctx.paths, &req.reservation_id)
+                    .await
+                    .into_command("tricky-store.keybox.freekeybox.release", code_of),
+                Err(error) => Err::<serde_json::Value, _>(error)
+                    .into_command("tricky-store.keybox.freekeybox.release", code_of),
+            }
+        }
     }
 }
 
@@ -153,11 +185,28 @@ async fn fetch_and_install(ctx: &Context) -> Result<FreeKeyboxInstallData> {
     })
 }
 
+async fn reserve_for_install(ctx: &Context) -> Result<duck_freekeybox::KeyboxReservation> {
+    // Ensure a keystore module exists before holding a Keybox or quota use on the server.
+    let _ = active_adapter(&ctx.sysroot)?;
+    duck_freekeybox::reserve_keybox(&ctx.paths).await
+}
+
+async fn confirm_and_install(ctx: &Context, reservation_id: &str) -> Result<FreeKeyboxInstallData> {
+    let _ = active_adapter(&ctx.sysroot)?;
+    let downloaded = duck_freekeybox::confirm_keybox(&ctx.paths, reservation_id).await?;
+    let install = keybox::install(ctx, &downloaded.xml, "freekeybox")?;
+    Ok(FreeKeyboxInstallData {
+        install,
+        cached: downloaded.cached,
+        quota_remaining: downloaded.quota_remaining,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use duck_core::{AppPaths, Context, Sysroot};
 
-    use super::fetch_and_install;
+    use super::{confirm_and_install, fetch_and_install, reserve_for_install};
     use crate::error::code_of;
 
     #[tokio::test]
@@ -179,5 +228,9 @@ mod tests {
             .unwrap();
         let err = fetch_and_install(&ctx).await.unwrap_err();
         assert_eq!(code_of(&err), "no_backend");
+        let reserve_err = reserve_for_install(&ctx).await.unwrap_err();
+        assert_eq!(code_of(&reserve_err), "no_backend");
+        let confirm_err = confirm_and_install(&ctx, "res-1").await.unwrap_err();
+        assert_eq!(code_of(&confirm_err), "no_backend");
     }
 }

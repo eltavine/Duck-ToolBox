@@ -411,6 +411,34 @@ describe.skipIf(!hasDuckd)("Tricky Store API against the real duckd", CONTRACT, 
         res.end(AOSP_KEYBOX)
         return
       }
+      if (req.method === "POST" && req.url === "/api/v1/paid/keybox/reserve") {
+        res.writeHead(201, { "content-type": "application/json; charset=utf-8" })
+        res.end(
+          JSON.stringify({
+            reservationId: "res-contract-1",
+            expiresAt: 1_800_000_600_000,
+            keyboxExpiresAt: 1_900_000_000_000,
+            quotaRemaining: 4,
+          }),
+        )
+        return
+      }
+      if (req.method === "POST" && req.url === "/api/v1/paid/keybox/confirm") {
+        res.writeHead(200, {
+          "content-type": "application/xml; charset=utf-8",
+          "repr-digest": digest,
+          "x-keybox-cached": "false",
+          "x-quota-remaining": "4",
+          "x-keybox-reservation-id": "res-contract-1",
+        })
+        res.end(AOSP_KEYBOX)
+        return
+      }
+      if (req.method === "POST" && req.url === "/api/v1/paid/keybox/release") {
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8" })
+        res.end(JSON.stringify({ released: true, quotaRemaining: 5 }))
+        return
+      }
       res.writeHead(404)
       res.end()
     })
@@ -442,6 +470,17 @@ describe.skipIf(!hasDuckd)("Tricky Store API against the real duckd", CONTRACT, 
     const installed = await freeKeyboxApi.fetch()
     expect(installed.cached).toBe(true)
     expect(installed.quota_remaining).toBe(5)
+
+    const reserved = await freeKeyboxApi.reserve()
+    expect(reserved.reservation_id).toBe("res-contract-1")
+    expect(reserved.quota_remaining).toBe(4)
+
+    const confirmed = await freeKeyboxApi.confirm(reserved.reservation_id)
+    expect(confirmed.cached).toBe(false)
+    expect(confirmed.quota_remaining).toBe(4)
+
+    const released = await freeKeyboxApi.release("res-contract-2")
+    expect(released).toEqual({ released: true, quota_remaining: 5 })
     expect((await freeKeyboxApi.logout()).auth_mode).toBe("none")
   })
 })

@@ -1,9 +1,18 @@
 <script setup lang="ts">
 import { useMutation, useQueryClient } from "@tanstack/vue-query"
 import { AlertTriangle, CloudDownload, RefreshCw, ShieldCheck, Sparkles } from "@lucide/vue"
-import { computed, ref, watch } from "vue"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
+import { useI18n } from "vue-i18n"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import KeyboxCompatibilityDialog from "@/core/components/KeyboxCompatibilityDialog.vue"
@@ -15,7 +24,7 @@ import { useKeyboxInstallConfirmation } from "@/core/keybox"
 import { notifySuccess } from "@/core/notify"
 
 import { trickyStoreApi } from "../api"
-import type { FreeKeyboxInstall, FreeKeyboxStatus } from "../freekeybox-api"
+import type { FreeKeyboxInstall, FreeKeyboxReservation, FreeKeyboxStatus } from "../freekeybox-api"
 import { freeKeyboxApi } from "../freekeybox-api"
 import { useTrickyI18n } from "../i18n"
 import { keyboxCompatibilityWarning } from "../keybox-compatibility"
@@ -25,16 +34,29 @@ const props = defineProps<{ status: FreeKeyboxStatus; refreshing: boolean }>()
 const emit = defineEmits<{ refresh: [] }>()
 
 const { t, dynamic } = useTrickyI18n()
+const { t: tCore } = useI18n()
 const client = useQueryClient()
 const compatibility = useKeyboxInstallConfirmation()
 const lastInstall = ref<FreeKeyboxInstall | null>(null)
+const pendingReservation = ref<FreeKeyboxReservation | null>(null)
+
+function releaseInBackground(reservation: FreeKeyboxReservation | null) {
+  if (!reservation) return
+  void freeKeyboxApi.release(reservation.reservation_id).catch(() => {})
+}
 
 watch(
   () => `${props.status.base_url}|${props.status.auth_mode}|${props.status.account?.id ?? ""}`,
   () => {
     lastInstall.value = null
+    releaseInBackground(pendingReservation.value)
+    pendingReservation.value = null
   },
 )
+
+onBeforeUnmount(() => {
+  releaseInBackground(pendingReservation.value)
+})
 
 const gateBlocked = computed(
   () =>
@@ -141,6 +163,13 @@ const canFetch = computed(() => {
   return props.status.access?.entitled === true || Boolean(props.status.access?.keybox_expire_unix)
 })
 
+const usesTwoPhaseReservation = computed(() => {
+  if (props.status.auth_mode === "api_key") return true
+  if (props.status.auth_mode !== "oauth") return false
+  if (activeSub.value) return false
+  return (props.status.quota?.remaining ?? props.status.access?.quota_remaining ?? 0) > 0
+})
+
 function syncStatusOnAuthError(error: unknown) {
   if (
     isDuckError(error) &&
@@ -149,12 +178,35 @@ function syncStatusOnAuthError(error: unknown) {
       error.code === "freekeybox_unauthenticated" ||
       error.code === "freekeybox_registration_required")
   ) {
+    pendingReservation.value = null
     void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })
   }
 }
 
+function recordInstallSuccess(result: FreeKeyboxInstall) {
+  lastInstall.value = result
+  const details = [
+    t("keybox.installedDetail", {
+      count: result.summary.keyboxes,
+      path: result.target_path,
+    }),
+    result.backup_path ? t("keybox.backup", { path: result.backup_path }) : "",
+    result.cached ? t("freekeybox.deliveredCached") : t("freekeybox.deliveredFresh"),
+    result.quota_remaining !== null
+      ? t("freekeybox.quotaRemainingNotice", { count: result.quota_remaining })
+      : "",
+  ]
+  notifySuccess(t("freekeybox.fetchSuccess"), details.filter(Boolean).join("\n"))
+  void client.invalidateQueries({ queryKey: STATUS_KEY })
+  void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })
+}
+
 const fetchKeybox = useMutation({
-  mutationFn: async () => {
+  mutationFn: async (): Promise<
+    | { kind: "installed"; install: FreeKeyboxInstall }
+    | { kind: "reserved"; reservation: FreeKeyboxReservation }
+    | null
+  > => {
     const confirmed = await compatibility.confirm(async () => {
       const storeStatus = await client.fetchQuery({
         queryKey: STATUS_KEY,
@@ -164,31 +216,71 @@ const fetchKeybox = useMutation({
       return keyboxCompatibilityWarning(storeStatus.active?.backend)
     })
     if (!confirmed) return null
-    return freeKeyboxApi.fetch()
+    if (usesTwoPhaseReservation.value) {
+      const reservation = await freeKeyboxApi.reserve()
+      return { kind: "reserved", reservation }
+    }
+    const install = await freeKeyboxApi.fetch()
+    return { kind: "installed", install }
   },
   meta: { errorTitle: () => t("freekeybox.fetchFailed") },
   onSettled: (_data, error) => {
     if (error) syncStatusOnAuthError(error)
   },
+  onSuccess: (outcome) => {
+    if (!outcome) return
+    if (outcome.kind === "reserved") {
+      pendingReservation.value = outcome.reservation
+      void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })
+      return
+    }
+    recordInstallSuccess(outcome.install)
+  },
+})
+
+const confirmReservation = useMutation({
+  mutationFn: (reservationId: string) => freeKeyboxApi.confirm(reservationId),
+  meta: { errorTitle: () => t("freekeybox.fetchFailed") },
+  onSettled: (_data, error) => {
+    if (!error) return
+    syncStatusOnAuthError(error)
+    // If the reservation expired or disappeared on the server, close the dialog and
+    // refresh balance instead of leaving a dead reservation open for retry.
+    if (isDuckError(error) && error.code === "freekeybox_keybox_unavailable") {
+      pendingReservation.value = null
+      void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })
+    }
+  },
+  onSuccess: (install) => {
+    pendingReservation.value = null
+    recordInstallSuccess(install)
+  },
+})
+
+const releaseReservation = useMutation({
+  mutationFn: (reservationId: string) => freeKeyboxApi.release(reservationId),
+  meta: { errorTitle: () => t("freekeybox.releaseFailed") },
+  onSettled: (_data, error) => {
+    if (error) syncStatusOnAuthError(error)
+  },
   onSuccess: (result) => {
-    if (!result) return
-    lastInstall.value = result
-    const details = [
-      t("keybox.installedDetail", {
-        count: result.summary.keyboxes,
-        path: result.target_path,
-      }),
-      result.backup_path ? t("keybox.backup", { path: result.backup_path }) : "",
-      result.cached ? t("freekeybox.deliveredCached") : t("freekeybox.deliveredFresh"),
-      result.quota_remaining !== null
-        ? t("freekeybox.quotaRemainingNotice", { count: result.quota_remaining })
-        : "",
-    ]
-    notifySuccess(t("freekeybox.fetchSuccess"), details.filter(Boolean).join("\n"))
-    void client.invalidateQueries({ queryKey: STATUS_KEY })
+    pendingReservation.value = null
+    if (result.released) {
+      notifySuccess(t("freekeybox.reservationReleased"))
+    }
     void client.invalidateQueries({ queryKey: FREEKEYBOX_STATUS_KEY })
   },
 })
+
+const reservationBusy = computed(
+  () => confirmReservation.isPending.value || releaseReservation.isPending.value,
+)
+
+function cancelPendingReservation() {
+  const reservation = pendingReservation.value
+  if (!reservation || reservationBusy.value) return
+  releaseReservation.mutate(reservation.reservation_id)
+}
 
 const skipRegistration = useMutation({
   mutationFn: freeKeyboxApi.skipRegistration,
@@ -303,7 +395,12 @@ const assignProfile = useMutation({
 
       <div class="flex flex-wrap gap-2">
         <Button
-          :disabled="!canFetch || fetchKeybox.isPending.value || assignProfile.isPending.value"
+          :disabled="
+            !canFetch ||
+            fetchKeybox.isPending.value ||
+            assignProfile.isPending.value ||
+            reservationBusy
+          "
           @click="fetchKeybox.mutate()"
         >
           <Spinner v-if="fetchKeybox.isPending.value" />
@@ -327,6 +424,39 @@ const assignProfile = useMutation({
         </Button>
       </div>
     </div>
+
+    <AlertDialog
+      :open="pendingReservation !== null"
+      @update:open="(open) => !open && cancelPendingReservation()"
+    >
+      <AlertDialogContent v-if="pendingReservation">
+        <AlertDialogHeader>
+          <AlertDialogTitle>{{ t("freekeybox.confirmSpendTitle") }}</AlertDialogTitle>
+          <AlertDialogDescription class="whitespace-pre-line">
+            {{
+              t("freekeybox.confirmSpendDescription", {
+                remaining: pendingReservation.quota_remaining,
+                keyboxExpire: formatDateTime(pendingReservation.keybox_expires_at_unix),
+                reserveExpire: formatDateTime(pendingReservation.expires_at_unix),
+              })
+            }}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <Button variant="outline" :disabled="reservationBusy" @click="cancelPendingReservation">
+            <Spinner v-if="releaseReservation.isPending.value" />
+            {{ tCore("core.actions.cancel") }}
+          </Button>
+          <Button
+            :disabled="reservationBusy"
+            @click="confirmReservation.mutate(pendingReservation.reservation_id)"
+          >
+            <Spinner v-if="confirmReservation.isPending.value" />
+            {{ t("freekeybox.confirmSpendAction") }}
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
 
     <KeyboxCompatibilityDialog :confirmation="compatibility" />
   </SectionCard>

@@ -8,7 +8,7 @@ use serde::Serialize;
 use crate::{
     DEFAULT_BASE_URL,
     connect::call_account_rpc,
-    download::{self, DownloadedKeybox},
+    download::{self, DownloadedKeybox, KeyboxReservation, ReleaseReservationResult},
     error::FreeKeyboxError,
     oauth::{self, DevicePollView, DeviceStartView},
     proto::freekeybox::{
@@ -493,6 +493,21 @@ pub async fn claim_order(paths: &AppPaths, order_number: &str) -> Result<ClaimOr
 
 pub async fn download_keybox(paths: &AppPaths) -> Result<DownloadedKeybox> {
     download::download_keybox(paths).await
+}
+
+pub async fn reserve_keybox(paths: &AppPaths) -> Result<KeyboxReservation> {
+    download::reserve_keybox(paths).await
+}
+
+pub async fn confirm_keybox(paths: &AppPaths, reservation_id: &str) -> Result<DownloadedKeybox> {
+    download::confirm_keybox(paths, reservation_id).await
+}
+
+pub async fn release_keybox(
+    paths: &AppPaths,
+    reservation_id: &str,
+) -> Result<ReleaseReservationResult> {
+    download::release_keybox(paths, reservation_id).await
 }
 
 fn keybox_access_view(access: KeyboxAccess) -> KeyboxAccessView {

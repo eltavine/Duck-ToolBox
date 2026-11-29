@@ -314,6 +314,11 @@
     "claimOrder": "认领订单",
     "claimSuccess": "爱发电订单认领成功",
     "grantedUses": "{plan}：+{count} 次",
-    "grantedPlan": "已开通 {plan}"
+    "grantedPlan": "已开通 {plan}",
+    "confirmSpendTitle": "确认消耗 1 次额度",
+    "confirmSpendDescription": "已为你预留 1 个全新的 Keybox。\n确认后将正式消耗 1 次额度并立即安装到本机。\nKeybox 过期时间：{keyboxExpire}\n预留有效期至：{reserveExpire}\n确认后剩余次数：{remaining} 次",
+    "confirmSpendAction": "确认消耗 1 次并安装",
+    "reservationReleased": "已取消预留并退回 1 次额度",
+    "releaseFailed": "取消预留失败"
   }
 }

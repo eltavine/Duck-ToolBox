@@ -261,6 +261,11 @@
     "claimOrder": "注文を紐付け",
     "claimSuccess": "Afdian 注文を紐付けました",
     "grantedUses": "{plan}: +{count} 回",
-    "grantedPlan": "{plan} を有効化しました"
+    "grantedPlan": "{plan} を有効化しました",
+    "confirmSpendTitle": "Confirm Keybox delivery",
+    "confirmSpendDescription": "A fresh Keybox has been reserved for you.\nConfirming will spend 1 use and install it immediately.\nKeybox expires: {keyboxExpire}\nReservation holds until: {reserveExpire}\nRemaining after confirmation: {remaining}",
+    "confirmSpendAction": "Confirm & install (-1 use)",
+    "reservationReleased": "Reservation cancelled and 1 use returned",
+    "releaseFailed": "Failed to cancel Keybox reservation"
   }
 }

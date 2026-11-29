@@ -314,6 +314,11 @@
     "claimOrder": "認領訂單",
     "claimSuccess": "愛發電訂單認領成功",
     "grantedUses": "{plan}：+{count} 次",
-    "grantedPlan": "已啟用 {plan}"
+    "grantedPlan": "已啟用 {plan}",
+    "confirmSpendTitle": "確認消耗 1 次額度",
+    "confirmSpendDescription": "已為你預留 1 個全新的 Keybox。\n確認後將正式消耗 1 次額度並立即安裝到本機。\nKeybox 過期時間：{keyboxExpire}\n預留有效期至：{reserveExpire}\n確認後剩餘次數：{remaining} 次",
+    "confirmSpendAction": "確認消耗 1 次並安裝",
+    "reservationReleased": "已取消預留並退回 1 次額度",
+    "releaseFailed": "取消預留失敗"
   }
 }

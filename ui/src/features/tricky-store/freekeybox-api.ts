@@ -108,6 +108,20 @@ const freeKeyboxInstallSchema = z.object({
 })
 export type FreeKeyboxInstall = z.infer<typeof freeKeyboxInstallSchema>
 
+const freeKeyboxReservationSchema = z.object({
+  reservation_id: z.string(),
+  expires_at_unix: z.number(),
+  keybox_expires_at_unix: z.number(),
+  quota_remaining: z.number(),
+})
+export type FreeKeyboxReservation = z.infer<typeof freeKeyboxReservationSchema>
+
+const freeKeyboxReleaseSchema = z.object({
+  released: z.boolean(),
+  quota_remaining: z.number(),
+})
+export type FreeKeyboxRelease = z.infer<typeof freeKeyboxReleaseSchema>
+
 const fkb = (...args: string[]) => ["tricky-store", "keybox", "freekeybox", ...args]
 
 export const freeKeyboxApi = {
@@ -127,4 +141,9 @@ export const freeKeyboxApi = {
   claimOrder: (order_number: string) =>
     duckd(fkb("claim-order"), { input: { order_number }, schema: claimOrderResultSchema }),
   fetch: () => duckd(fkb("fetch"), { schema: freeKeyboxInstallSchema }),
+  reserve: () => duckd(fkb("reserve"), { schema: freeKeyboxReservationSchema }),
+  confirm: (reservation_id: string) =>
+    duckd(fkb("confirm"), { input: { reservation_id }, schema: freeKeyboxInstallSchema }),
+  release: (reservation_id: string) =>
+    duckd(fkb("release"), { input: { reservation_id }, schema: freeKeyboxReleaseSchema }),
 }

@@ -314,6 +314,11 @@
     "claimOrder": "Nhận đơn",
     "claimSuccess": "Đã nhận đơn Afdian",
     "grantedUses": "{plan}: +{count} lượt",
-    "grantedPlan": "Đã kích hoạt {plan}"
+    "grantedPlan": "Đã kích hoạt {plan}",
+    "confirmSpendTitle": "Confirm Keybox delivery",
+    "confirmSpendDescription": "A fresh Keybox has been reserved for you.\nConfirming will spend 1 use and install it immediately.\nKeybox expires: {keyboxExpire}\nReservation holds until: {reserveExpire}\nRemaining after confirmation: {remaining}",
+    "confirmSpendAction": "Confirm & install (-1 use)",
+    "reservationReleased": "Reservation cancelled and 1 use returned",
+    "releaseFailed": "Failed to cancel Keybox reservation"
   }
 }

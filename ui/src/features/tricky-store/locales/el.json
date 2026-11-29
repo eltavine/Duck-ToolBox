@@ -27,5 +27,12 @@
     "security_patch_invalid_all": "Μη έγκυρη μορφή",
     "add_system_app_title": "Πρόσθεσε Εφαρμογή Συστήματος",
     "customkb_remove_title": "Επιβεβαίωση Αφαίρεσης?"
+  },
+  "freekeybox": {
+    "confirmSpendTitle": "Confirm Keybox delivery",
+    "confirmSpendDescription": "A fresh Keybox has been reserved for you.\nConfirming will spend 1 use and install it immediately.\nKeybox expires: {keyboxExpire}\nReservation holds until: {reserveExpire}\nRemaining after confirmation: {remaining}",
+    "confirmSpendAction": "Confirm & install (-1 use)",
+    "reservationReleased": "Reservation cancelled and 1 use returned",
+    "releaseFailed": "Failed to cancel Keybox reservation"
   }
 }

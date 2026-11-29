@@ -288,5 +288,59 @@ export function freeKeyboxMockHandlers(
         quota_remaining: remaining,
       }
     },
+    "tricky-store.keybox.freekeybox.reserve": () => {
+      if (state.auth_mode === "none") {
+        throw new MockFailure("freekeybox_not_signed_in", "BudapestKeybox is not signed in")
+      }
+      if (state.quota && state.quota.remaining <= 0) {
+        throw new MockFailure("freekeybox_quota_exhausted", "no Keybox uses remain")
+      }
+      const remaining = state.quota ? Math.max(0, state.quota.remaining - 1) : 2
+      if (state.quota) {
+        state = {
+          ...state,
+          quota: { ...state.quota, remaining },
+          access: state.access ? { ...state.access, quota_remaining: remaining } : null,
+        }
+      }
+      const now = Math.floor(Date.now() / 1000)
+      return {
+        reservation_id: "mock-res-001",
+        expires_at_unix: now + 600,
+        keybox_expires_at_unix: now + 30 * 86400,
+        quota_remaining: remaining,
+      }
+    },
+    "tricky-store.keybox.freekeybox.confirm": () => {
+      if (state.auth_mode === "none") {
+        throw new MockFailure("freekeybox_not_signed_in", "BudapestKeybox is not signed in")
+      }
+      const remaining = state.quota ? state.quota.remaining : 2
+      if (state.quota) {
+        state = {
+          ...state,
+          quota: { ...state.quota, used: state.quota.used + 1 },
+        }
+      }
+      return {
+        ...installed("freekeybox"),
+        cached: false,
+        quota_remaining: remaining,
+      }
+    },
+    "tricky-store.keybox.freekeybox.release": () => {
+      if (state.auth_mode === "none") {
+        throw new MockFailure("freekeybox_not_signed_in", "BudapestKeybox is not signed in")
+      }
+      const remaining = state.quota ? state.quota.remaining + 1 : 3
+      if (state.quota) {
+        state = {
+          ...state,
+          quota: { ...state.quota, remaining },
+          access: state.access ? { ...state.access, quota_remaining: remaining } : null,
+        }
+      }
+      return { released: true, quota_remaining: remaining }
+    },
   }
 }

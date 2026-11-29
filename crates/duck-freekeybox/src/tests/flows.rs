@@ -384,3 +384,84 @@ async fn oauth_device_flow_single_refresh_rotation_and_entitlements_round_trip()
         Some(FreeKeyboxError::NotSignedIn)
     ));
 }
+
+#[tokio::test]
+async fn two_phase_reserve_confirm_and_release_flow() {
+    let xml = b"<?xml version=\"1.0\"?><AndroidAttestation><NumberOfKeyboxes>1</NumberOfKeyboxes><Keybox DeviceID=\"duck-kb-fresh\"/></AndroidAttestation>".to_vec();
+    let digest = sha256_repr_digest(&xml);
+    let xml_for_server = xml.clone();
+    let digest_for_server = digest.clone();
+
+    let base_url = spawn_server(move |req| {
+        assert_eq!(
+            req.headers.get("authorization").map(String::as_str),
+            Some("Bearer fk_key_two_phase_secret")
+        );
+        match (req.method.as_str(), req.path.as_str()) {
+            ("POST", "/api/v1/paid/keybox/reserve") => MockReply::json(
+                201,
+                serde_json::json!({
+                    "reservationId": "res-001",
+                    "expiresAt": 1_800_000_600_000u64,
+                    "keyboxExpiresAt": 1_900_000_000_000u64,
+                    "quotaRemaining": 9
+                }),
+            ),
+            ("POST", "/api/v1/paid/keybox/confirm") => {
+                let body: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
+                assert_eq!(body["reservationId"], "res-001");
+                MockReply {
+                    status: 200,
+                    content_type: "application/xml; charset=utf-8".into(),
+                    headers: vec![
+                        ("Repr-Digest".into(), digest_for_server.clone()),
+                        ("X-Keybox-Cached".into(), "false".into()),
+                        ("X-Quota-Remaining".into(), "9".into()),
+                        ("X-Keybox-Reservation-Id".into(), "res-001".into()),
+                    ],
+                    body: xml_for_server.clone(),
+                }
+            }
+            ("POST", "/api/v1/paid/keybox/release") => {
+                let body: serde_json::Value = serde_json::from_slice(&req.body).unwrap();
+                assert_eq!(body["reservationId"], "res-002");
+                MockReply::json(
+                    200,
+                    serde_json::json!({
+                        "released": true,
+                        "quotaRemaining": 10
+                    }),
+                )
+            }
+            other => panic!("unexpected request: {other:?}"),
+        }
+    })
+    .await;
+
+    let paths = fixture_paths("two-phase");
+    set_base_url(&paths, &base_url).await.unwrap();
+    set_api_key(&paths, "fk_key_two_phase_secret")
+        .await
+        .unwrap();
+
+    let reserved = crate::reserve_keybox(&paths).await.unwrap();
+    assert_eq!(reserved.reservation_id, "res-001");
+    assert_eq!(reserved.expires_at_unix, 1_800_000_600);
+    assert_eq!(reserved.keybox_expires_at_unix, 1_900_000_000);
+    assert_eq!(reserved.quota_remaining, 9);
+
+    let confirmed = crate::confirm_keybox(&paths, " res-001 ").await.unwrap();
+    assert!(!confirmed.cached);
+    assert_eq!(confirmed.quota_remaining, Some(9));
+    assert_eq!(confirmed.xml.as_bytes(), xml.as_slice());
+
+    let released = crate::release_keybox(&paths, "res-002").await.unwrap();
+    assert!(released.released);
+    assert_eq!(released.quota_remaining, 10);
+
+    let empty_confirm = crate::confirm_keybox(&paths, "   ").await.unwrap_err();
+    assert!(matches!(
+        empty_confirm.downcast_ref::<FreeKeyboxError>(),
+        Some(FreeKeyboxError::InvalidInput(_))
+    ));
+}
