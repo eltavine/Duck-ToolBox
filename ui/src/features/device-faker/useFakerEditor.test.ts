@@ -327,3 +327,18 @@ it.each([true, false])(
     expect(editor.error.value).toBe("")
   },
 )
+
+it("strips root apps = [] and preserves top-level keys when appending a profile", async () => {
+  const { editor } = await setup()
+  editor.draft.value =
+    'debug = false\ndefault_force_denylist_unmount = false\napps = []\n\n[templates.phone]\npackages = ["com.example.one"]\nmodel = "Pixel 9"\n'
+  editor.appendProfile(
+    '\n[[apps]]\npackage = "com.example.two"\nrandom_device_id = true\nmodel = "Pixel 7"\n',
+  )
+  expect(editor.draft.value).not.toMatch(/^apps\s*=/m)
+  expect(editor.draft.value.indexOf("debug = false")).toBeLessThan(
+    editor.draft.value.indexOf("[identity]"),
+  )
+  expect(editor.draft.value).toContain("[[apps]]")
+  expect(editor.draft.value).toContain('package = "com.example.two"')
+})

@@ -6,7 +6,7 @@ import { fakerApi } from "./api"
 import type { Preview } from "./api"
 import { useFakerI18n } from "./i18n"
 import { readDraft, MAX_CONFIG_BYTES, MAX_DRAFT_BYTES, type Draft } from "./draft"
-import { ensureIdentitySeed } from "./profile"
+import { appendProfileToDraft } from "./profile"
 
 const errorCodes = [
   "engine_failed",
@@ -124,15 +124,12 @@ export function useFakerEditor() {
     { flush: "sync" },
   )
   function appendProfile(content: string) {
-    const identity =
-      /random_device_id\s*=\s*true/.test(content) && !/(^|\n)\s*\[identity\]/.test(draft.value)
-        ? ensureIdentitySeed(content)
-        : content
-    if (new TextEncoder().encode(draft.value + identity).length > MAX_CONFIG_BYTES) {
+    const next = appendProfileToDraft(draft.value, content)
+    if (new TextEncoder().encode(next).length > MAX_CONFIG_BYTES) {
       error.value = t("tooLarge")
       return
     }
-    draft.value += identity
+    draft.value = next
   }
   async function action(work: () => Promise<unknown>) {
     if (busy.value) return

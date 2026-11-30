@@ -1,4 +1,14 @@
-import { ensureIdentitySeed, randomIdentitySeed } from "./profile"
+import {
+  createTomlScanState,
+  ensureIdentitySeed,
+  parseTomlHeader,
+  parseTomlKeyToken,
+  randomIdentitySeed,
+  scanTomlLine,
+  stripRootEmptyDeclaration,
+  tomlString,
+  type ParsedTomlHeader,
+} from "./profile"
 
 export const SURFACE_KEYS = [
   "spoof_advertising_id",
@@ -70,44 +80,33 @@ export function defaultIdentityState(): IdentityFormState {
 }
 
 interface SectionRange {
-  header: string
+  parsed: ParsedTomlHeader
   startLine: number
   endLine: number
 }
 
 function scanSections(lines: string[]): SectionRange[] {
   const sections: SectionRange[] = []
+  const state = createTomlScanState()
   for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i]!.trim()
-    if (trimmed.startsWith("[") && !trimmed.startsWith("#")) {
-      const cleaned = stripInlineComment(trimmed)
-      if (cleaned.startsWith("[") && cleaned.endsWith("]")) {
-        if (sections.length) sections[sections.length - 1]!.endLine = i
-        sections.push({ header: cleaned, startLine: i, endLine: lines.length })
-      }
-    }
+    const { code, startedInMultiline, startedInBrackets } = scanTomlLine(lines[i]!, state)
+    if (startedInMultiline || startedInBrackets) continue
+    const parsed = parseTomlHeader(code)
+    if (!parsed) continue
+    if (sections.length) sections[sections.length - 1]!.endLine = i
+    sections.push({ parsed, startLine: i, endLine: lines.length })
   }
   return sections
 }
 
-function stripInlineComment(line: string): string {
-  let quote: '"' | "'" | null = null
-  let escape = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]!
-    if (quote === '"') {
-      if (escape) escape = false
-      else if (ch === "\\") escape = true
-      else if (ch === '"') quote = null
-    } else if (quote === "'") {
-      if (ch === "'") quote = null
-    } else if (ch === '"' || ch === "'") {
-      quote = ch
-    } else if (ch === "#") {
-      return line.slice(0, i).trim()
-    }
-  }
-  return line.trim()
+function isTable(section: SectionRange, ...path: string[]): boolean {
+  const { isArray, segments } = section.parsed
+  return !isArray && segments.length === path.length && path.every((s, n) => segments[n] === s)
+}
+
+function isArrayTable(section: SectionRange, name: string): boolean {
+  const { isArray, segments } = section.parsed
+  return isArray && segments.length === 1 && segments[0] === name
 }
 
 function parseTomlString(raw: string): string {
@@ -126,47 +125,31 @@ function parseTomlString(raw: string): string {
   return trimmed
 }
 
-function bracketDelta(text: string): number {
-  let delta = 0
-  let quote: '"' | "'" | null = null
-  let escape = false
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i]!
-    if (quote === '"') {
-      if (escape) escape = false
-      else if (ch === "\\") escape = true
-      else if (ch === '"') quote = null
-    } else if (quote === "'") {
-      if (ch === "'") quote = null
-    } else if (ch === '"' || ch === "'") {
-      quote = ch
-    } else if (ch === "[") {
-      delta++
-    } else if (ch === "]") {
-      delta--
-    }
-  }
-  return delta
-}
-
 function parseKeyValues(lines: string[], startLine: number, endLine: number): Map<string, string> {
   const map = new Map<string, string>()
+  const state = createTomlScanState()
+  let pendingKey: string | null = null
+  let pendingValue = ""
   for (let i = startLine + 1; i < endLine; i++) {
-    const cleaned = stripInlineComment(lines[i]!)
-    if (!cleaned) continue
-    const eq = cleaned.indexOf("=")
-    if (eq <= 0) continue
-    const key = cleaned.slice(0, eq).trim()
-    let value = cleaned.slice(eq + 1).trim()
-    if (value.startsWith("[")) {
-      let depth = bracketDelta(value)
-      while (depth > 0 && i + 1 < endLine) {
-        i++
-        const nextLine = stripInlineComment(lines[i]!)
-        if (!nextLine) continue
-        value += ` ${nextLine}`
-        depth += bracketDelta(nextLine)
+    const { code } = scanTomlLine(lines[i]!, state)
+    if (pendingKey !== null) {
+      if (code) pendingValue += ` ${code}`
+      if (state.bracketDepth === 0 && state.multiline === null) {
+        map.set(pendingKey, pendingValue)
+        pendingKey = null
       }
+      continue
+    }
+    if (!code) continue
+    const eq = code.indexOf("=")
+    if (eq <= 0) continue
+    const key = parseTomlKeyToken(code.slice(0, eq))
+    if (key === null) continue
+    const value = code.slice(eq + 1).trim()
+    if (state.bracketDepth > 0 || state.multiline !== null) {
+      pendingKey = key
+      pendingValue = value
+      continue
     }
     map.set(key, value)
   }
@@ -187,7 +170,7 @@ export function parseIdentityFromToml(content: string): IdentityFormState {
   const state = defaultIdentityState()
   const lines = content.split(/\r?\n/)
   for (const section of scanSections(lines)) {
-    if (section.header === "[identity]") {
+    if (isTable(section, "identity")) {
       const values = parseKeyValues(lines, section.startLine, section.endLine)
       if (values.has("seed")) state.seed = parseTomlString(values.get("seed")!)
       if (values.has("tac")) state.tac = parseTomlString(values.get("tac")!)
@@ -198,7 +181,7 @@ export function parseIdentityFromToml(content: string): IdentityFormState {
       for (const key of SURFACE_KEYS) {
         if (values.has(key)) state.surfaces[key] = values.get(key) !== "false"
       }
-    } else if (section.header === "[identity.overrides]") {
+    } else if (isTable(section, "identity", "overrides")) {
       const values = parseKeyValues(lines, section.startLine, section.endLine)
       for (const key of OVERRIDE_KEYS) {
         if (values.has(key)) state.overrides[key] = parseTomlString(values.get(key)!)
@@ -212,11 +195,11 @@ function renderIdentityBlock(state: IdentityFormState): string[] {
   const out: string[] = []
   const baseLines: string[] = []
   const sanitize = (raw: string) => raw.replace(/[\r\n]+/g, " ")
-  if (state.seed.trim()) baseLines.push(`seed = ${JSON.stringify(state.seed.trim())}`)
-  if (state.tac.trim()) baseLines.push(`tac = ${JSON.stringify(state.tac.trim())}`)
-  if (state.mcc_mnc.trim()) baseLines.push(`mcc_mnc = ${JSON.stringify(state.mcc_mnc.trim())}`)
+  if (state.seed.trim()) baseLines.push(`seed = ${tomlString(state.seed.trim())}`)
+  if (state.tac.trim()) baseLines.push(`tac = ${tomlString(state.tac.trim())}`)
+  if (state.mcc_mnc.trim()) baseLines.push(`mcc_mnc = ${tomlString(state.mcc_mnc.trim())}`)
   if (state.webview_full_version.trim()) {
-    baseLines.push(`webview_full_version = ${JSON.stringify(state.webview_full_version.trim())}`)
+    baseLines.push(`webview_full_version = ${tomlString(state.webview_full_version.trim())}`)
   }
   for (const key of SURFACE_KEYS) {
     if (!state.surfaces[key]) baseLines.push(`${key} = false`)
@@ -226,7 +209,7 @@ function renderIdentityBlock(state: IdentityFormState): string[] {
     const raw = sanitize(state.overrides[key])
     if (raw.trim()) {
       const value = key === "webview_user_agent" ? raw : raw.trim()
-      overrideLines.push(`${key} = ${JSON.stringify(value)}`)
+      overrideLines.push(`${key} = ${tomlString(value)}`)
     }
   }
   if (baseLines.length || overrideLines.length) {
@@ -239,20 +222,21 @@ function renderIdentityBlock(state: IdentityFormState): string[] {
 }
 
 export function writeIdentityToToml(content: string, state: IdentityFormState): string {
-  const lines = content.split(/\r?\n/)
+  const block = renderIdentityBlock(state)
+  const source = block.length ? stripRootEmptyDeclaration(content, "identity", "{", "}") : content
+  const lines = source.split(/\r?\n/)
   const sections = scanSections(lines)
   const kept: string[] = []
   const skip = new Set<number>()
   let insertAt = -1
 
   for (const section of sections) {
-    if (section.header === "[identity]" || section.header === "[identity.overrides]") {
+    if (isTable(section, "identity") || isTable(section, "identity", "overrides")) {
       if (insertAt < 0) insertAt = section.startLine
       for (let i = section.startLine; i < section.endLine; i++) skip.add(i)
     }
   }
 
-  const block = renderIdentityBlock(state)
   let inserted = false
   for (let i = 0; i < lines.length; i++) {
     if (i === insertAt && block.length && !inserted) {
@@ -281,12 +265,18 @@ export function listProfilesFromToml(content: string): ProfileEntry[] {
   const profiles: ProfileEntry[] = []
   let appIndex = 0
   for (const section of scanSections(lines)) {
+    const templateSegments = section.parsed.segments
+    const isTemplate =
+      !section.parsed.isArray &&
+      templateSegments.length === 2 &&
+      templateSegments[0] === "templates"
+    const isApp = isArrayTable(section, "apps")
+    if (!isTemplate && !isApp) continue
     const values = parseKeyValues(lines, section.startLine, section.endLine)
     const model = values.has("model") ? parseTomlString(values.get("model")!) : ""
     const randomDeviceId = values.get("random_device_id") === "true"
-    const templateMatch = section.header.match(/^\[templates\.(.+)\]$/)
-    if (templateMatch) {
-      const name = parseTomlString(templateMatch[1]!)
+    if (isTemplate) {
+      const name = templateSegments[1]!
       const packages = parseStringArray(values.get("packages"))
       profiles.push({
         id: `template:${section.startLine}:${name}`,
@@ -298,7 +288,7 @@ export function listProfilesFromToml(content: string): ProfileEntry[] {
         headerLine: section.startLine,
         endLine: section.endLine,
       })
-    } else if (section.header === "[[apps]]") {
+    } else {
       const pkg = values.has("package") ? parseTomlString(values.get("package")!) : ""
       profiles.push({
         id: `app:${section.startLine}:${appIndex++}`,
@@ -324,18 +314,22 @@ export function setProfileRandomDeviceId(
   const target = profiles.find((item) => item.id === profileId)
   if (!target) return content
   const lines = content.split(/\r?\n/)
+  const state = createTomlScanState()
+  const value = `random_device_id = ${enabled ? "true" : "false"}`
   let updated = false
   for (let i = target.headerLine + 1; i < target.endLine; i++) {
-    const cleaned = stripInlineComment(lines[i]!)
-    if (/^random_device_id\s*=/.test(cleaned)) {
-      lines[i] = `random_device_id = ${enabled ? "true" : "false"}`
+    const { code, startedInMultiline, startedInBrackets } = scanTomlLine(lines[i]!, state)
+    if (startedInMultiline || startedInBrackets) continue
+    const eq = code.indexOf("=")
+    if (eq > 0 && parseTomlKeyToken(code.slice(0, eq)) === "random_device_id") {
+      lines[i] = value
       updated = true
       break
     }
   }
   if (!updated) {
     // Insert right after the table header so multi-line arrays with blank lines are never split.
-    lines.splice(target.headerLine + 1, 0, `random_device_id = ${enabled ? "true" : "false"}`)
+    lines.splice(target.headerLine + 1, 0, value)
   }
   let next = lines.join("\n")
   if (enabled) next = ensureIdentitySeed(next, randomIdentitySeed())

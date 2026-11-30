@@ -77,6 +77,66 @@ describe("identity TOML helpers and generators", () => {
     )
   })
 
+  it("keeps root-level keys above [identity] when enabling random_device_id and removes empty identity = {}", () => {
+    const base =
+      'debug = false\ndefault_force_denylist_unmount = false\nidentity = {}\n\n[[apps]]\npackage = "com.example.app"\nmodel = "Pixel 7"\n'
+    const profiles = listProfilesFromToml(base)
+    const enabled = setProfileRandomDeviceId(base, profiles[0]!.id, true)
+    expect(enabled).not.toMatch(/^identity\s*=/m)
+    expect(enabled.indexOf("debug = false")).toBeLessThan(enabled.indexOf("[identity]"))
+    expect(enabled.indexOf("default_force_denylist_unmount = false")).toBeLessThan(
+      enabled.indexOf("[identity]"),
+    )
+    expect(enabled.indexOf("[identity]")).toBeLessThan(enabled.indexOf("[[apps]]"))
+
+    const state = defaultIdentityState()
+    state.seed = "11".repeat(32)
+    const written = writeIdentityToToml(base, state)
+    expect(written).not.toMatch(/^identity\s*=/m)
+    expect(written).toContain("[identity]")
+  })
+
+  it("parses headers with whitespace, quoted keys and nested sub-tables correctly", () => {
+    const toml = [
+      "[ identity ]",
+      'seed = "' + "ab".repeat(32) + '"',
+      "",
+      '[ templates . "My Phone" ]',
+      'packages = ["com.a"]',
+      'model = "X"',
+      "",
+      '[templates."My Phone".custom_props]',
+      '"ro.x" = "1"',
+      "",
+      "[[ apps ]]",
+      'package = "com.b"',
+      "",
+    ].join("\n")
+    expect(parseIdentityFromToml(toml).seed).toBe("ab".repeat(32))
+    const profiles = listProfilesFromToml(toml)
+    expect(profiles.map((p) => [p.kind, p.name])).toEqual([
+      ["template", "My Phone"],
+      ["app", "com.b"],
+    ])
+  })
+
+  it("does not treat lines inside multi-line strings or arrays as headers", () => {
+    const toml = [
+      "[[apps]]",
+      'package = "com.a"',
+      'custom_props = { note = "x" }',
+      'model = """',
+      "[[apps]]",
+      "[identity]",
+      '"""',
+      "",
+    ].join("\n")
+    const profiles = listProfilesFromToml(toml)
+    expect(profiles).toHaveLength(1)
+    expect(profiles[0]!.packages).toEqual(["com.a"])
+    expect(parseIdentityFromToml(toml).seed).toBe("")
+  })
+
   it("generates platform-valid values for every override field", () => {
     const validators: Record<(typeof OVERRIDE_KEYS)[number], (v: string) => boolean> = {
       serial: (v) => /^[0-9][A-HJ-NP-Z0-9]{13}$/.test(v),
