@@ -68,8 +68,7 @@ function save() {
       }}</Button>
     </div>
     <div class="space-y-2">
-      <Label :for="`linux-config-name-${id}`">{{ t("name") }}</Label
-      ><Input
+      <Label :for="`linux-config-name-${id}`">{{ t("name") }}</Label><Input
         :id="`linux-config-name-${id}`"
         v-model="draft.name"
         :disabled="disabled"
@@ -85,8 +84,7 @@ function save() {
       ><Switch v-model="draft.auto_start" :disabled="disabled" :aria-label="t('boot')"
     /></label>
     <div class="space-y-2">
-      <Label :for="`linux-dns-${id}`">{{ t("dns") }}</Label
-      ><Textarea
+      <Label :for="`linux-dns-${id}`">{{ t("dns") }}</Label><Textarea
         :id="`linux-dns-${id}`"
         v-model="dns"
         dir="ltr"
@@ -103,8 +101,7 @@ function save() {
       class="border-border min-w-0 space-y-3 rounded-lg border p-4"
     >
       <div class="space-y-2">
-        <Label :for="`linux-service-${id}-${index}`">{{ t("id") }}</Label
-        ><Input
+        <Label :for="`linux-service-${id}-${index}`">{{ t("id") }}</Label><Input
           :id="`linux-service-${id}-${index}`"
           v-model="service.id"
           dir="ltr"
@@ -117,8 +114,7 @@ function save() {
         </p>
       </div>
       <div class="space-y-2">
-        <Label :for="`linux-command-${id}-${index}`">{{ t("command") }}</Label
-        ><Textarea
+        <Label :for="`linux-command-${id}-${index}`">{{ t("command") }}</Label><Textarea
           :id="`linux-command-${id}-${index}`"
           v-model="service.command"
           dir="ltr"

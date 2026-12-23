@@ -10,7 +10,7 @@ from urllib.parse import quote, unquote
 
 import yaml
 
-SYFT_VERSION = "1.55.0"
+SYFT_VERSION = "1.58.0"
 PNPM_LOCKFILE = "ui/pnpm-lock.yaml"
 GRADLE_LOCKFILE = "components/play-integrity/android/app/gradle.lockfile"
 LOCKFILES = (

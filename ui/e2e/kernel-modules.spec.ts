@@ -60,6 +60,7 @@ test("inspects a module, loads it after confirmation and clears stale inspection
     .getByRole("alertdialog")
     .getByRole("button", { name: /^(Unload|Load module)$/, exact: true })
     .click()
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Load module", exact: true })).toBeDisabled()
   await page.getByRole("tab", { name: "Runtime", exact: true }).click()
   await expect(page.locator('[data-module="sample"]')).toBeVisible()
@@ -151,7 +152,11 @@ test("announces a pending operation and keeps draft parameters across tabs", asy
     .getByRole("button", { name: /^(Unload|Load module)$/, exact: true })
     .click()
   await expect(page.getByTestId("kernel-operation-pending")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Load module", exact: true })).toBeDisabled()
+  await expect(
+    page
+      .getByRole("tabpanel", { name: "Module files", exact: true })
+      .getByRole("button", { name: "Load module", exact: true }),
+  ).toBeDisabled()
   await expect(page.getByTestId("kernel-operation-pending")).toHaveCount(0)
 })
 

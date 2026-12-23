@@ -10,18 +10,18 @@ publish = false
 
 [dependencies]
 duck-identity = { path = "../../../crates/duck-identity" }
-libc = "0.2.191"
-anyhow = "1.0.104"
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
-toml = { version = "1.1.8", features = ["parse", "preserve_order"] }
-indexmap = { version = "2.14.2", features = ["serde"] }
-sha2 = "0.11.1"
+libc = "0.2.192"
+anyhow = "1.0.105"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+toml = { version = "1.2.3", features = ["parse", "preserve_order"] }
+indexmap = { version = "2.15.0", features = ["serde"] }
+sha2 = "0.11.3"
 tempfile = "3.27.0"
 
 [dev-dependencies]
-base64 = "0.22"
-jni = { version = "0.22.4", default-features = false }
+base64 = "0.23.1"
+jni = { version = "0.22.5", default-features = false }
 log = "0.4.35"
 
 [profile.release]

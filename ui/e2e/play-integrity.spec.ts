@@ -145,6 +145,7 @@ test("requires confirmation to recover an interrupted backend transaction", asyn
   await page.getByRole("button", { name: "Confirm recovery", exact: true }).click()
   await expect(page.getByRole("alertdialog")).toBeVisible()
   await page.getByRole("alertdialog").getByRole("button", { name: "Cancel", exact: true }).click()
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
   await expect(
     page.getByRole("button", { name: "Apply configuration", exact: true }),
   ).toBeDisabled()
@@ -215,7 +216,7 @@ test("Play Integrity back navigates home from every tab", async ({ page, open })
   ]
   for (const path of paths) {
     await open(path)
-    await page.getByRole("button", { name: "Back" }).click()
+    await page.getByRole("button", { name: "Back", exact: true }).click()
     await expect(page).toHaveURL(/#\/$/)
   }
 })

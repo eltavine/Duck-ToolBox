@@ -27,8 +27,9 @@ const templateNames = computed(() =>
       class="text-muted-foreground text-sm [overflow-wrap:anywhere]"
     >
       <template v-for="(part, index) in templateNames" :key="index">
-        <bdi v-if="part.type === 'element'" dir="auto">{{ part.value }}</bdi
-        ><span v-else>{{ part.value }}</span>
+        <bdi v-if="part.type === 'element'" dir="auto">{{ part.value }}</bdi><span v-else>{{
+          part.value
+        }}</span>
       </template>
     </p>
     <ul

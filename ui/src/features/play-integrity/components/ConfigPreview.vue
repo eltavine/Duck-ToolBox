@@ -147,8 +147,12 @@ async function saveCandidate() {
       >
     </div>
     <div class="mt-4 flex flex-wrap gap-2">
-      <Button :disabled="busy" @click="emit('apply')">{{ t("apply") }}</Button
-      ><Button variant="outline" :disabled="busy" @click="emit('close')">{{ t("dismiss") }}</Button>
+      <Button :disabled="busy" @click="emit('apply')">{{ t("apply") }}</Button><Button
+        variant="outline"
+        :disabled="busy"
+        @click="emit('close')"
+        >{{ t("dismiss") }}</Button
+      >
     </div>
   </SectionCard>
 </template>

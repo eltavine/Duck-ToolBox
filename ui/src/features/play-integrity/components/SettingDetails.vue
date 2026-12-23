@@ -11,8 +11,7 @@ defineProps<{ title: string }>()
         variant="ghost"
         class="group min-h-12 w-full justify-between px-3 text-start whitespace-normal"
       >
-        <span>{{ title }}</span
-        ><ChevronDown
+        <span>{{ title }}</span><ChevronDown
           class="shrink-0 transition-transform group-data-[state=open]:rotate-180 motion-reduce:transition-none"
         />
       </Button>

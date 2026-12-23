@@ -14,8 +14,8 @@ duck-core.workspace = true
 duck-platform.workspace = true
 getrandom.workspace = true
 hex.workspace = true
-prost = "0.14"
-prost-types = "0.14"
+prost = "0.14.6"
+prost-types = "0.14.6"
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -26,8 +26,8 @@ toml.workspace = true
 zeroize.workspace = true
 
 [build-dependencies]
-prost-build = "0.14"
-protox = "0.9"
+prost-build = "0.14.6"
+protox = "0.10.0"
 
 [lints]
 workspace = true

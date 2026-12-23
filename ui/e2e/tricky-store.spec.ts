@@ -71,6 +71,7 @@ test.describe("target list", () => {
     const dialog = page.getByRole("dialog")
     await dialog.getByRole("checkbox", { name: /Chrome/ }).click()
     await dialog.getByRole("button", { name: "Save" }).click()
+    await expect(dialog).toHaveCount(0)
     await expect(page.getByRole("checkbox", { name: /Chrome/ })).toHaveAttribute(
       "aria-checked",
       "true",
@@ -241,6 +242,9 @@ test.describe("BudapestKeybox", () => {
     await expect(page.getByText("Afdian order claimed")).toBeVisible()
 
     await page.getByRole("button", { name: "Fetch & install Keybox" }).click()
+    const reserveDialog = page.getByRole("alertdialog")
+    await expect(reserveDialog.getByText("Confirm Keybox delivery", { exact: true })).toBeVisible()
+    await reserveDialog.getByRole("button", { name: "Confirm & install (-1 use)" }).click()
     await expect(page.getByText("BudapestKeybox Keybox installed").first()).toBeVisible()
 
     await page.getByRole("button", { name: "Sign out" }).click()
@@ -261,6 +265,9 @@ test.describe("BudapestKeybox", () => {
     await expect(page.getByText("fk_key_e2e_s…")).toBeVisible()
 
     await page.getByRole("button", { name: "Fetch & install Keybox" }).click()
+    const reserveDialog = page.getByRole("alertdialog")
+    await expect(reserveDialog.getByText("Confirm Keybox delivery", { exact: true })).toBeVisible()
+    await reserveDialog.getByRole("button", { name: "Confirm & install (-1 use)" }).click()
     await expect(page.getByText("BudapestKeybox Keybox installed").first()).toBeVisible()
   })
 
@@ -298,6 +305,8 @@ test.describe("BudapestKeybox", () => {
     const dialog = page.getByRole("alertdialog")
     await expect(dialog.getByText("OMK keybox compatibility", { exact: true })).toBeVisible()
     await dialog.getByRole("button", { name: "Continue installation", exact: true }).click()
+    await expect(dialog.getByText("Confirm Keybox delivery", { exact: true })).toBeVisible()
+    await dialog.getByRole("button", { name: "Confirm & install (-1 use)" }).click()
     await expect(page.getByText("BudapestKeybox Keybox installed").first()).toBeVisible()
   })
 

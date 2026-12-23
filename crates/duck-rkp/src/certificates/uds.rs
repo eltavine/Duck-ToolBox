@@ -115,7 +115,7 @@ mod tests {
     #[test]
     fn validates_root_to_leaf_uds_paths_bound_to_the_dice_root() {
         let root = issuer("uds-root");
-        let pair = KeyPair::generate().unwrap();
+        let pair = KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
         let leaf = CertificateParams::default()
             .signed_by(&pair, &root)
             .unwrap();

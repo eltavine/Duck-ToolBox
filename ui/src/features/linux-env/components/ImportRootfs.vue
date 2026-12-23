@@ -77,8 +77,7 @@ function request() {
   <SectionCard :title="t('import')" :description="t('importHelp')">
     <div class="grid min-w-0 gap-4 sm:grid-cols-2">
       <div class="space-y-2">
-        <Label for="linux-name">{{ t("name") }}</Label
-        ><Input
+        <Label for="linux-name">{{ t("name") }}</Label><Input
           id="linux-name"
           v-model="name"
           :disabled="blocked"
@@ -89,8 +88,7 @@ function request() {
         <p id="linux-name-help" class="text-muted-foreground text-xs">{{ t("nameHelp") }}</p>
       </div>
       <div class="space-y-2">
-        <Label for="linux-id">{{ t("id") }}</Label
-        ><Input
+        <Label for="linux-id">{{ t("id") }}</Label><Input
           id="linux-id"
           v-model="id"
           dir="ltr"
@@ -102,13 +100,16 @@ function request() {
       </div>
     </div>
     <div class="mt-4 space-y-2">
-      <Label for="linux-archive">{{ t("archive") }}</Label
-      ><Input id="linux-archive" v-model="path" dir="ltr" :disabled="blocked" />
+      <Label for="linux-archive">{{ t("archive") }}</Label><Input
+        id="linux-archive"
+        v-model="path"
+        dir="ltr"
+        :disabled="blocked"
+      />
       <div class="flex flex-wrap gap-2">
         <Button variant="outline" class="min-h-12" :disabled="blocked" @click="picker = true">{{
           t("browse")
-        }}</Button
-        ><Button
+        }}</Button><Button
           variant="outline"
           class="min-h-12"
           :disabled="blocked || !path.startsWith('/')"

@@ -8,18 +8,18 @@ description = "Deterministic, format-correct device identity derivation for Devi
 
 [dependencies]
 anyhow.workspace = true
-base64 = "0.22"
+base64 = "0.23.1"
 hex.workspace = true
 hmac = "0.13.0"
 hkdf.workspace = true
-prost = "0.14"
+prost = "0.14.6"
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 
 [build-dependencies]
-prost-build = "0.14"
-protox = "0.9"
+prost-build = "0.14.6"
+protox = "0.10.0"
 
 [lints]
 workspace = true

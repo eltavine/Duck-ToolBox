@@ -12,6 +12,7 @@ test("applies only after confirmation, restores original parameters and compares
   const dialog = page.getByRole("alertdialog")
   await expect(dialog).toBeVisible()
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click()
+  await expect(dialog).toHaveCount(0)
   await expect(size).toHaveValue("2048")
   await expect(page.getByRole("button", { name: "Apply now", exact: true })).toBeFocused()
   await page.getByRole("button", { name: "Apply now", exact: true }).click()

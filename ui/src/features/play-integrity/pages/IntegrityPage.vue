@@ -298,10 +298,12 @@ function importFile(event: Event) {
                 <div class="flex flex-wrap gap-2">
                   <Button variant="outline" @click="picker = true">{{
                     global.t("core.actions.browse")
-                  }}</Button
-                  ><Button variant="outline" :disabled="s.busy.value" @click="importSource">{{
-                    t("deviceFile")
-                  }}</Button>
+                  }}</Button><Button
+                    variant="outline"
+                    :disabled="s.busy.value"
+                    @click="importSource"
+                    >{{ t("deviceFile") }}</Button
+                  >
                 </div>
               </div>
             </SettingDetails>
@@ -361,8 +363,7 @@ function importFile(event: Event) {
             <Button
               :disabled="s.busy.value || !!s.taskId.value || data?.options.enabled === false"
               @click="s.generate(strong, match)"
-              >{{ t("generate") }}</Button
-            ><Button
+              >{{ t("generate") }}</Button><Button
               v-if="s.taskId.value"
               variant="outline"
               :disabled="s.busy.value"
@@ -420,8 +421,10 @@ function importFile(event: Event) {
               :key="item[0]"
               orientation="horizontal"
             >
-              <FieldLabel :for="`pif-${item[0]}`">{{ t(item[1]) }}</FieldLabel
-              ><Switch :id="`pif-${item[0]}`" v-model="s.options.value[item[0]]" />
+              <FieldLabel :for="`pif-${item[0]}`">{{ t(item[1]) }}</FieldLabel><Switch
+                :id="`pif-${item[0]}`"
+                v-model="s.options.value[item[0]]"
+              />
             </Field>
             <p class="text-muted-foreground text-sm">{{ t("denylistHelp") }}</p>
             <p class="text-muted-foreground text-sm">{{ t("selinuxHelp") }}</p>
@@ -445,8 +448,9 @@ function importFile(event: Event) {
         >
           <SettingDetails :title="t('editing.logs')">
             <div class="flex flex-wrap gap-2">
-              <Button :disabled="s.busy.value" @click="s.diagnose()">{{ t("readLogs") }}</Button
-              ><Button variant="outline" :disabled="s.busy.value" @click="s.restart()">{{
+              <Button :disabled="s.busy.value" @click="s.diagnose()">{{
+                t("readLogs")
+              }}</Button><Button variant="outline" :disabled="s.busy.value" @click="s.restart()">{{
                 t("restart")
               }}</Button>
             </div>

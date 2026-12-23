@@ -43,6 +43,7 @@ test("clears a previous success when a later TrustKernel write fails", async ({ 
   await page.getByRole("switch", { name: "Dry run" }).click()
   await page.getByRole("button", { name: "Provision device IDs" }).click()
   await page.getByRole("alertdialog").getByRole("button", { name: "Provision device IDs" }).click()
+  await expect(page.getByRole("alertdialog")).toHaveCount(0)
   await expect(page.getByText(/KPH import failed for attestation_ids/)).toBeVisible()
   await expect(page.getByText("device-ids-20260928.json")).toBeHidden()
   await expect(page.getByRole("button", { name: "Provision device IDs" })).toBeEnabled()

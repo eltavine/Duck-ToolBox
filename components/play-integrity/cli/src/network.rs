@@ -3,16 +3,23 @@
 use crate::files;
 use anyhow::{Result, bail};
 use reqwest::{Client, Method};
+use rustls::crypto::aws_lc_rs;
 use rustls::{ClientConfig, RootCertStore};
-use std::{path::Path, time::Duration};
+use std::{path::Path, sync::Arc, time::Duration};
 
-pub fn client(timeout: Duration) -> Result<Client> {
+fn embedded_tls_config() -> Result<ClientConfig> {
     let mut roots = RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    let mut tls = ClientConfig::builder()
+    let mut tls = ClientConfig::builder_with_provider(Arc::new(aws_lc_rs::default_provider()))
+        .with_safe_default_protocol_versions()?
         .with_root_certificates(roots)
         .with_no_client_auth();
     tls.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+    Ok(tls)
+}
+
+pub fn client(timeout: Duration) -> Result<Client> {
+    let tls = embedded_tls_config()?;
     Ok(Client::builder()
         .https_only(true)
         .tls_backend_preconfigured(tls)
@@ -69,12 +76,7 @@ pub async fn fetch(args: &[String]) -> Result<()> {
     if url.scheme() != "https" {
         bail!("only HTTPS downloads are permitted");
     }
-    let mut roots = RootCertStore::empty();
-    roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    let mut tls = ClientConfig::builder()
-        .with_root_certificates(roots)
-        .with_no_client_auth();
-    tls.alpn_protocols = vec![b"h2".to_vec(), b"http/1.1".to_vec()];
+    let tls = embedded_tls_config()?;
     let client = Client::builder()
         .https_only(true)
         .tls_backend_preconfigured(tls)

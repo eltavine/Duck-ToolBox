@@ -133,7 +133,7 @@ def inventory(root, lockfiles=LOCKFILES):
         "documentNamespace": "https://example.com/sbom/test",
         "creationInfo": {
             "created": "2026-11-02T00:00:00Z",
-            "creators": ["Tool: syft-1.55.0"],
+            "creators": ["Tool: syft-1.58.0"],
         },
         "packages": packages,
         "files": files,

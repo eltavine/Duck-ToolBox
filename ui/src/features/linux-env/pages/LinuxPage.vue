@@ -305,8 +305,9 @@ function terminal(id: string) {
         />
         <p v-if="!pending.config.services.length" class="mt-3 text-sm">{{ t("noServices") }}</p>
         <div v-for="service in pending.config.services" :key="service.id" class="mt-3 text-sm">
-          <bdi class="font-mono" dir="ltr">{{ service.id }}</bdi
-          ><span> · {{ service.enabled ? t("enabled") : t("disabled") }}</span>
+          <bdi class="font-mono" dir="ltr">{{ service.id }}</bdi><span>
+            · {{ service.enabled ? t("enabled") : t("disabled") }}</span
+          >
           <pre
             class="bg-muted mt-1 max-h-48 overflow-auto rounded-lg p-3 text-xs"
             dir="ltr"

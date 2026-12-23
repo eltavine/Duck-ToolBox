@@ -437,7 +437,7 @@ mod tests {
     #[test]
     fn roundtrip_checks_private_key_certificates_counts_and_device_id() {
         use p256::pkcs8::DecodePrivateKey as _;
-        let pair = rcgen::KeyPair::generate().unwrap();
+        let pair = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap();
         let secret = SecretKey::from_pkcs8_der(pair.serialized_der()).unwrap();
         let mut parameters = rcgen::CertificateParams::default();
         parameters.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Constrained(0));

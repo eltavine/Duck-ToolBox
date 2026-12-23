@@ -18,11 +18,15 @@ fn attestation_target(name: &str) -> CertificateParams {
     value
 }
 
+fn p256_pair() -> KeyPair {
+    KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).unwrap()
+}
+
 pub(super) fn issuer(name: &str) -> CertifiedIssuer<'static, KeyPair> {
     let mut value = params(name);
     value.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
     value.key_usages = vec![KeyUsagePurpose::KeyCertSign];
-    CertifiedIssuer::self_signed(value, KeyPair::generate().unwrap()).unwrap()
+    CertifiedIssuer::self_signed(value, p256_pair()).unwrap()
 }
 
 fn chain() -> (SecretKey, Vec<u8>, Vec<u8>) {
@@ -31,7 +35,7 @@ fn chain() -> (SecretKey, Vec<u8>, Vec<u8>) {
 
 fn chain_with_target(target: CertificateParams) -> (SecretKey, Vec<u8>, Vec<u8>) {
     let root = issuer("root");
-    let pair = KeyPair::generate().unwrap();
+    let pair = p256_pair();
     let secret = SecretKey::from_pkcs8_der(pair.serialized_der()).unwrap();
     let leaf = target.signed_by(&pair, &root).unwrap();
     (secret, leaf.der().to_vec(), root.der().to_vec())
@@ -89,8 +93,8 @@ fn reserves_ancestor_path_length_for_the_future_application_certificate() {
         let mut root_params = params("root");
         root_params.is_ca = IsCa::Ca(BasicConstraints::Constrained(limit));
         root_params.key_usages = vec![KeyUsagePurpose::KeyCertSign];
-        let root = CertifiedIssuer::self_signed(root_params, KeyPair::generate().unwrap()).unwrap();
-        let pair = KeyPair::generate().unwrap();
+        let root = CertifiedIssuer::self_signed(root_params, p256_pair()).unwrap();
+        let pair = p256_pair();
         let target = attestation_target("attestation-target")
             .signed_by(&pair, &root)
             .unwrap();
@@ -134,8 +138,8 @@ fn rejects_signature_corruption_and_ambiguous_matching_responses() {
 
 #[test]
 fn rejects_non_ca_issuers_and_unrelated_certificates() {
-    let root = CertifiedIssuer::self_signed(params("root"), KeyPair::generate().unwrap()).unwrap();
-    let pair = KeyPair::generate().unwrap();
+    let root = CertifiedIssuer::self_signed(params("root"), p256_pair()).unwrap();
+    let pair = p256_pair();
     let secret = SecretKey::from_pkcs8_der(pair.serialized_der()).unwrap();
     let leaf = attestation_target("leaf").signed_by(&pair, &root).unwrap();
     let invalid = [leaf.der().as_ref(), root.der().as_ref()].concat();
@@ -158,9 +162,8 @@ fn keybox_preserves_self_issued_key_rotation_certificates() {
     let mut rotated_params = params("shared-name");
     rotated_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
     rotated_params.key_usages = vec![KeyUsagePurpose::KeyCertSign];
-    let rotated =
-        CertifiedIssuer::signed_by(rotated_params, KeyPair::generate().unwrap(), &root).unwrap();
-    let pair = KeyPair::generate().unwrap();
+    let rotated = CertifiedIssuer::signed_by(rotated_params, p256_pair(), &root).unwrap();
+    let pair = p256_pair();
     let secret = SecretKey::from_pkcs8_der(pair.serialized_der()).unwrap();
     let leaf = attestation_target("leaf")
         .signed_by(&pair, &rotated)
@@ -192,14 +195,13 @@ fn rejects_issuer_key_usage_and_path_length_violations() {
         let mut root_params = params("root");
         root_params.is_ca = IsCa::Ca(path_limit);
         root_params.key_usages = vec![usage];
-        let root = CertifiedIssuer::self_signed(root_params, KeyPair::generate().unwrap()).unwrap();
+        let root = CertifiedIssuer::self_signed(root_params, p256_pair()).unwrap();
         let mut intermediate_params = params("intermediate");
         intermediate_params.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
         intermediate_params.key_usages = vec![KeyUsagePurpose::KeyCertSign];
         let intermediate =
-            CertifiedIssuer::signed_by(intermediate_params, KeyPair::generate().unwrap(), &root)
-                .unwrap();
-        let pair = KeyPair::generate().unwrap();
+            CertifiedIssuer::signed_by(intermediate_params, p256_pair(), &root).unwrap();
+        let pair = p256_pair();
         let leaf = attestation_target("leaf")
             .signed_by(&pair, &intermediate)
             .unwrap();
@@ -217,7 +219,7 @@ fn rejects_issuer_key_usage_and_path_length_violations() {
 fn rejects_expired_certificates_and_unknown_critical_constraints() {
     for expired in [false, true] {
         let root = issuer("root");
-        let pair = KeyPair::generate().unwrap();
+        let pair = p256_pair();
         let mut leaf_params = attestation_target("leaf");
         if expired {
             leaf_params.not_after = rcgen::date_time_ymd(2001, 1, 1);
