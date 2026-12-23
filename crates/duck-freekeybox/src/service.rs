@@ -164,7 +164,7 @@ pub async fn status(paths: &AppPaths, offline: bool) -> Result<StatusView> {
         view.api_key_prefix = None;
         view.remote_error_code = Some("freekeybox_unauthenticated".to_owned());
         view.remote_error =
-            Some("stored BudapestKeybox credentials could not be read; sign in again".to_owned());
+            Some("stored EltavineBox credentials could not be read; sign in again".to_owned());
         return Ok(view);
     }
 

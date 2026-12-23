@@ -73,7 +73,7 @@ export function freeKeyboxMockHandlers(
       const raw = String((input as { base_url?: string }).base_url ?? "").trim()
       const nextUrl = raw ? raw.replace(/\/+$/, "") : DEFAULT_BASE_URL
       if (!/^https?:\/\/[^/\s]+$/.test(nextUrl)) {
-        throw new MockFailure("freekeybox_invalid_endpoint", "invalid BudapestKeybox server URL")
+        throw new MockFailure("freekeybox_invalid_endpoint", "invalid EltavineBox server URL")
       }
       if (nextUrl !== state.base_url) {
         state = {
@@ -271,7 +271,7 @@ export function freeKeyboxMockHandlers(
     },
     "tricky-store.keybox.freekeybox.fetch": () => {
       if (state.auth_mode === "none") {
-        throw new MockFailure("freekeybox_not_signed_in", "BudapestKeybox is not signed in")
+        throw new MockFailure("freekeybox_not_signed_in", "EltavineBox is not signed in")
       }
       const remaining = state.quota ? Math.max(0, state.quota.remaining - 1) : 2
       if (state.quota) {
@@ -290,7 +290,7 @@ export function freeKeyboxMockHandlers(
     },
     "tricky-store.keybox.freekeybox.reserve": () => {
       if (state.auth_mode === "none") {
-        throw new MockFailure("freekeybox_not_signed_in", "BudapestKeybox is not signed in")
+        throw new MockFailure("freekeybox_not_signed_in", "EltavineBox is not signed in")
       }
       if (state.quota && state.quota.remaining <= 0) {
         throw new MockFailure("freekeybox_quota_exhausted", "no Keybox uses remain")
@@ -313,7 +313,7 @@ export function freeKeyboxMockHandlers(
     },
     "tricky-store.keybox.freekeybox.confirm": () => {
       if (state.auth_mode === "none") {
-        throw new MockFailure("freekeybox_not_signed_in", "BudapestKeybox is not signed in")
+        throw new MockFailure("freekeybox_not_signed_in", "EltavineBox is not signed in")
       }
       const remaining = state.quota ? state.quota.remaining : 2
       if (state.quota) {
@@ -330,7 +330,7 @@ export function freeKeyboxMockHandlers(
     },
     "tricky-store.keybox.freekeybox.release": () => {
       if (state.auth_mode === "none") {
-        throw new MockFailure("freekeybox_not_signed_in", "BudapestKeybox is not signed in")
+        throw new MockFailure("freekeybox_not_signed_in", "EltavineBox is not signed in")
       }
       const remaining = state.quota ? state.quota.remaining + 1 : 3
       if (state.quota) {

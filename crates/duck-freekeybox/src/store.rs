@@ -150,7 +150,7 @@ pub fn load_config(paths: &AppPaths) -> Result<ConfigState> {
 
 pub fn save_config(paths: &AppPaths, config: &ConfigState) -> Result<()> {
     paths.ensure_runtime_dirs()?;
-    let body = toml::to_string_pretty(config).context("serialize BudapestKeybox config")?;
+    let body = toml::to_string_pretty(config).context("serialize EltavineBox config")?;
     write_string_atomic(&config_path(paths), &body)
 }
 
@@ -169,7 +169,7 @@ pub fn load_secrets(paths: &AppPaths) -> Result<SecretState> {
 pub fn save_secrets(paths: &AppPaths, secrets: &SecretState) -> Result<()> {
     paths.ensure_runtime_dirs()?;
     let path = secrets_path(paths);
-    let mut body = toml::to_string_pretty(secrets).context("serialize BudapestKeybox secrets")?;
+    let mut body = toml::to_string_pretty(secrets).context("serialize EltavineBox secrets")?;
     let write_res = write_secret_atomic(&path, body.as_bytes());
     body.zeroize();
     write_res

@@ -54,12 +54,12 @@ interface Source {
 
 const sources = computed<Source[]>(() => [
   {
-    id: "budapest-keybox",
+    id: "eltavine-box",
     icon: KeyRound,
     title: t("freekeybox.title"),
     description: t("freekeybox.sourceHint"),
     busy: () => false,
-    run: () => void router.push("/tricky-store/keybox/budapest-keybox"),
+    run: () => void router.push("/tricky-store/keybox/eltavine-box"),
   },
   {
     id: "aosp",

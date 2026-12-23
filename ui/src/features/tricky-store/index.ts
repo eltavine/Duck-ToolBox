@@ -31,7 +31,7 @@ export default defineFeature({
       meta: { ...title("keybox.repoTitle"), smallAppBar: true },
     },
     {
-      path: "keybox/budapest-keybox",
+      path: "keybox/eltavine-box",
       component: () => import("./pages/FreeKeyboxPage.vue"),
       meta: title("freekeybox.title"),
     },
