@@ -602,7 +602,7 @@ dependencies = [
 
 [[package]]
 name = "duck-core"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -612,7 +612,7 @@ dependencies = [
 
 [[package]]
 name = "duck-device-faker"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -624,7 +624,7 @@ dependencies = [
 
 [[package]]
 name = "duck-device-ids"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "ciborium",
@@ -643,7 +643,7 @@ dependencies = [
 
 [[package]]
 name = "duck-freekeybox"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64ct",
@@ -667,7 +667,7 @@ dependencies = [
 
 [[package]]
 name = "duck-identity"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64",
@@ -684,7 +684,7 @@ dependencies = [
 
 [[package]]
 name = "duck-kernel-modules"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -701,7 +701,7 @@ dependencies = [
 
 [[package]]
 name = "duck-linux-env"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -720,7 +720,7 @@ dependencies = [
 
 [[package]]
 name = "duck-misc"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -736,7 +736,7 @@ dependencies = [
 
 [[package]]
 name = "duck-platform"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "duck-core",
@@ -749,7 +749,7 @@ dependencies = [
 
 [[package]]
 name = "duck-play-integrity"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -761,7 +761,7 @@ dependencies = [
 
 [[package]]
 name = "duck-rkp"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "aes",
  "aes-gcm",
@@ -797,7 +797,7 @@ dependencies = [
 
 [[package]]
 name = "duck-rkp-device"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64ct",
@@ -827,7 +827,7 @@ dependencies = [
 
 [[package]]
 name = "duck-system"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -842,7 +842,7 @@ dependencies = [
 
 [[package]]
 name = "duck-tee-attestation"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64ct",
@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "duck-tricky-store"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64ct",
@@ -895,7 +895,7 @@ dependencies = [
 
 [[package]]
 name = "duck-zram"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",
@@ -912,7 +912,7 @@ dependencies = [
 
 [[package]]
 name = "duckd"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "clap",

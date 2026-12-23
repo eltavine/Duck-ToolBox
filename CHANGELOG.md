@@ -2,12 +2,20 @@
 
 ## Unreleased
 
+## 0.2.3-Stable - 2026-12-24
+
+### EltavineBox & Tricky Store
+
+- Add the EltavineBox Keybox client with vendored protobuf/Connect RPC, OAuth 2.1
+  device flow, personal API key support, and a two-phase reserve/confirm/release
+  Keybox delivery flow.
+
 ### Device Faker
 
 - Add opt-in random device identity per profile, derived from one saved seed
-  and applied only inside selected apps. Cover SSAID, MediaDrm, serial and
-  telephony identifiers while preserving the platform's access checks and
-  placeholder/denied results.
+  and applied only inside selected apps. Cover SSAID, MediaDrm, serial, Wi-Fi 7
+  link addresses, subscription ICCID/eUICC EID, and telephony identifiers while
+  preserving the platform's access checks and placeholder/denied results.
 - Start new profiles from a built-in Pixel 7 identity with matching hardware,
   SoC, display and build fields.
 - Derive MAC, sensor, storage-volume, MediaStore generation, WebView user agent,
@@ -16,9 +24,21 @@
 - Derive MediaStore directory versions and Pixel 7 UA-CH metadata for hosts
   that bundle AndroidX WebKit.
 - Export the matching serial/IMEI/MEID profile for KeyMint ID provisioning and
-  write it into an existing OhMyKeymint version 3 `[device]` section; writes
-  remain limited to devices that support OhMyKeymint or another provisionable
-  KeyMint/Keymaster trustlet.
+  write it into an existing OhMyKeymint version 3 `[device]` section scoped to
+  the target package; writes remain limited to devices that support OhMyKeymint
+  or another provisionable KeyMint/Keymaster trustlet.
+- Preserve recovery across interrupted saves and prevent duplicate-key TOML when
+  appending profiles.
+
+### Play Integrity
+
+- Add `skipaddprop`, native JNI vending modes, process/device diagnostics,
+  conflict checks, and improved snapshot library and verdict provenance handling.
+
+### Maintenance
+
+- Refresh dependencies across Rust, WebUI, Android/Gradle, Python supply-chain
+  validators, and CI workflows.
 
 ## 0.2.2-Stable - 2026-11-09
 

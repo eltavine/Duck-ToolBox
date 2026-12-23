@@ -437,7 +437,7 @@ dependencies = [
 
 [[package]]
 name = "duck-identity"
-version = "0.2.2-Stable"
+version = "0.2.3-Stable"
 dependencies = [
  "anyhow",
  "base64",
