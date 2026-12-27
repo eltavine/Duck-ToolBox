@@ -13,6 +13,8 @@ pub const SOURCE: &str = "https://github.com/VictorGabriel7Dev/build.prop";
 const RAW: &str = "https://raw.githubusercontent.com/VictorGabriel7Dev/build.prop";
 const CACHE: &str = "pixel-archive.json";
 const CHANNELS: &[&str] = &["release", "beta", "canary"];
+// The index keeps a build history per device and channel, so it grows with every release.
+const INDEX_LIMIT: usize = 1024 * 1024;
 
 #[derive(Deserialize, Serialize)]
 struct Build {
@@ -150,7 +152,7 @@ pub async fn catalog(engine: &Engine) -> Result<Value> {
             .get(format!("{RAW}/{revision}/index.json"))
             .send()
             .await?,
-        64 * 1024,
+        INDEX_LIMIT,
     )
     .await?;
     let index: Index = serde_json::from_str(&raw)?;
@@ -222,22 +224,25 @@ fn candidate(
 ) -> Result<Value> {
     let device = &catalog.index.devices[device_id];
     let build = &device.channels[channel];
-    let mut seen = std::collections::BTreeSet::new();
+    // Archived dumps hold every device property, including names that `config::parse`
+    // rejects (vendor keys with `-`). Only the fields read below are imported.
+    let mut props = BTreeMap::new();
     for line in raw
         .lines()
         .map(str::trim)
         .filter(|l| !l.is_empty() && !l.starts_with('#'))
     {
-        let key = line
+        let (key, value) = line
             .split_once('=')
-            .ok_or_else(|| anyhow::anyhow!("invalid archived property"))?
-            .0
-            .trim();
-        if !seen.insert(key) {
-            bail!("duplicate archived property: {key}");
+            .ok_or_else(|| anyhow::anyhow!("invalid archived property"))?;
+        let value = value.split('#').next().unwrap_or_default().trim();
+        if props
+            .insert(key.trim().to_owned(), value.to_owned())
+            .is_some()
+        {
+            bail!("duplicate archived property: {}", key.trim());
         }
     }
-    let props = config::parse(raw, "prop")?;
     let get = |key: &str| {
         props
             .get(key)

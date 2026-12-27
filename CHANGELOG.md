@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Play Integrity
+
+- Fix "Fetch property library" failing with `metadata response too large` after
+  the upstream Pixel index outgrew the 64 KiB download limit.
+- Fix Pixel property library previews failing with `invalid field name` for
+  archived dumps that contain vendor properties with `-` in their name.
+
 ## 0.2.3-Stable - 2026-12-24
 
 ### EltavineBox & Tricky Store
