@@ -102,6 +102,14 @@ fn archive_candidates_use_product_identity_and_preserve_power_and_configuration(
     }
 }
 #[test]
+fn archived_vendor_properties_with_hyphens_do_not_block_the_preview() {
+    let (_root, engine, catalog, raw) = fixture("beta");
+    let key = "ro.vendor.primarydisplay.google-tk4c.temperature_path";
+    let raw = format!("{raw}{key}=/sys/class/thermal\n");
+    let result = candidate(&engine, &catalog, "bluejay", "beta", &raw).unwrap();
+    assert!(result["entries"].get(key).is_none());
+}
+#[test]
 fn mismatched_identity_and_duplicate_properties_fail_closed() {
     let (_root, engine, catalog, raw) = fixture("canary");
     for invalid in [
