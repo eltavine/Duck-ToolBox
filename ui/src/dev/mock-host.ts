@@ -60,9 +60,10 @@ function builtin(label: string): unknown {
       binary_version: "0.1.0-dev",
       api: 1,
       features: modules.flatMap((module) =>
-        module.feature && module.feature.id !== missing
-          ? [{ id: module.feature.id, summary: "mock", contract: module.feature.contract }]
-          : [],
+        [module.feature ?? []]
+          .flat()
+          .filter((feature) => feature.id !== missing)
+          .map((feature) => ({ id: feature.id, summary: "mock", contract: feature.contract })),
       ),
     }
   }
